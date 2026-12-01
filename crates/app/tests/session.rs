@@ -230,7 +230,10 @@ fn category_count(s: &Session) -> usize {
 fn create_seeds_defaults() {
     let dir = tempfile::tempdir().unwrap();
     let s = fresh_session(dir.path());
-    assert_eq!(category_count(&s), 4);
+    assert_eq!(
+        category_count(&s),
+        verwaltung_core::repo::defaults::MEMBERSHIP_CATEGORIES.len()
+    );
 }
 
 #[test]

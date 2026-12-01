@@ -416,7 +416,10 @@ fn kein_mitglied_matches_default_category() {
         firm(3, "Brot AG", &[("Kategorie", t("MITGLIED MIT GESCHÄFT"))]),
     ]);
     apply(&mut conn, &p).unwrap();
-    assert_eq!(names(&conn, LookupKind::MembershipCategory).len(), 4);
+    assert_eq!(
+        names(&conn, LookupKind::MembershipCategory).len(),
+        defaults::MEMBERSHIP_CATEGORIES.len()
+    );
 }
 
 #[test]

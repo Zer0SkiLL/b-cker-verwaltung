@@ -6,10 +6,11 @@ use super::{labels, lookups};
 use crate::error::Result;
 use crate::model::{AppliesTo, LookupKind};
 
-pub const MEMBERSHIP_CATEGORIES: [&str; 4] = [
+pub const MEMBERSHIP_CATEGORIES: [&str; 5] = [
     "Mitglied mit Geschäft",
     "Mitglied ohne Geschäft",
     "Mitglied ohne SBC",
+    "Immobiliengesellschaft",
     "Kein Mitglied",
 ];
 pub const INTAKE_GROUP: &str = "Aufnahme";
@@ -46,6 +47,7 @@ mod tests {
         let conn = db::open_in_memory().unwrap();
         seed_new_file(&conn).unwrap();
         assert_eq!(names(&conn), MEMBERSHIP_CATEGORIES.to_vec());
+        assert_eq!(names(&conn)[3], "Immobiliengesellschaft");
     }
 
     #[test]
@@ -70,7 +72,7 @@ mod tests {
         let conn = db::open_in_memory().unwrap();
         seed_new_file(&conn).unwrap();
         seed_new_file(&conn).unwrap();
-        assert_eq!(names(&conn).len(), 4);
+        assert_eq!(names(&conn).len(), MEMBERSHIP_CATEGORIES.len());
         let group = labels::list_groups(&conn)
             .unwrap()
             .into_iter()
