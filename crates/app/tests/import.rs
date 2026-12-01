@@ -147,7 +147,10 @@ fn apply_creates_backup_then_undo_restores_empty_file() {
     let cats = s
         .read(|c| lookups::list(c, LookupKind::MembershipCategory))
         .unwrap();
-    assert_eq!(cats.len(), 4);
+    assert_eq!(
+        cats.len(),
+        verwaltung_core::repo::defaults::MEMBERSHIP_CATEGORIES.len()
+    );
 }
 
 #[test]
@@ -188,8 +191,8 @@ fn import_into_new_file_reuses_default_categories() {
     let cats = s
         .read(|c| lookups::list(c, LookupKind::MembershipCategory))
         .unwrap();
-    // 4 Vorgaben + „Ehrenmitglied“; „kein Mitglied“ landet bei „Kein Mitglied“.
-    assert_eq!(cats.len(), 5, "{cats:?}");
+    // 5 Vorgaben + „Ehrenmitglied“; „kein Mitglied“ landet bei „Kein Mitglied“.
+    assert_eq!(cats.len(), 6, "{cats:?}");
     let provisional = s
         .read(|c| {
             let groups = labels::list_groups(c)?;
@@ -361,4 +364,28 @@ fn preview_shows_org_notes_only_once() {
         "doppelt: {:?}",
         first.notes
     );
+}
+
+#[test]
+fn csv_with_new_headers_is_previewed_and_applied() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = fresh_session(dir.path());
+    let file = dir.path().join("liste.csv");
+    std::fs::write(
+        &file,
+        "\u{feff}OBC-ID;Kt;Mit Geschäft;Immog;Firma;Nachname;Vorname;Strasse;PLZ;Ort\r\n\
+         OBC-1;SG;FALSCH;WAHR;Muster Immobilien AG;Muster;Max;Weg 1;9000;St. Gallen\r\n",
+    )
+    .unwrap();
+    let p = import_preview(&mut s, &file, None).unwrap();
+    assert!(p.mapping.iter().all(|k| k != "ignore"), "{:?}", p.mapping);
+    assert_eq!(p.mapping[3], "cat_real_estate");
+    assert_eq!(p.organisations.len(), 1);
+    assert_eq!(p.persons, 1);
+    let summary = import_apply(&mut s, &file, p.mapping, Local::now()).unwrap();
+    assert_eq!(summary.organisations, 1);
+    let cats = s
+        .read(|c| lookups::list(c, LookupKind::MembershipCategory))
+        .unwrap();
+    assert!(cats.iter().any(|c| c.name == "Immobiliengesellschaft"));
 }

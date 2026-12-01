@@ -5,7 +5,9 @@ use std::collections::HashMap;
 
 use chrono::NaiveDate;
 
-use super::mapping::{column_index, Field, Mapping, ReportEntry, RowCtx, FLAG_FIELDS};
+use super::mapping::{
+    column_index, Field, Mapping, ReportEntry, RowCtx, CATEGORY_FLAGS, FLAG_FIELDS,
+};
 use super::sheet::Sheet;
 use crate::repo::organisations::OrganisationInput;
 use crate::repo::persons::PersonInput;
@@ -103,8 +105,12 @@ pub fn plan(sheet: &Sheet, mapping: &Mapping) -> ImportPlan {
         match &data.company {
             Some(company) => {
                 let key = (norm(company), norm_opt(&data.zip), norm_opt(&data.street));
-                match by_key.get(&key) {
-                    Some(&i) => merge_into(&mut ctx, &mut result.organisations[i], data, person),
+                let target = by_key
+                    .get(&key)
+                    .copied()
+                    .or_else(|| same_id_and_name(&mut ctx, &result.organisations, &data));
+                match target {
+                    Some(i) => merge_into(&mut ctx, &mut result.organisations[i], data, person),
                     None => {
                         let same_name = result
                             .organisations
@@ -179,6 +185,19 @@ fn read_row(ctx: &mut RowCtx) -> RowData {
         }
         _ => joined,
     };
+    let category = category(ctx);
+    let mut notes = ctx.text(Field::Notes);
+    let email = ctx.text(Field::Email).map(|mail| {
+        let (first, more) = split_mails(mail);
+        if !more.is_empty() {
+            append(&mut notes, format!("Weitere Mail: {}", more.join(", ")));
+            ctx.note(
+                Some(Field::Email),
+                "Mehrere Mailadressen: erste übernommen, weitere in den Bemerkungen".into(),
+            );
+        }
+        first
+    });
     RowData {
         line: ctx.row.line,
         company: ctx.text(Field::Company),
@@ -190,11 +209,11 @@ fn read_row(ctx: &mut RowCtx) -> RowData {
         street: ctx.text(Field::Street),
         zip: ctx.text(Field::Zip),
         city: ctx.text(Field::City),
-        category: ctx.text(Field::Category),
-        email: ctx.text(Field::Email),
+        category,
+        email,
         website: ctx.text(Field::Website),
         flags: flags(ctx),
-        notes: ctx.text(Field::Notes),
+        notes,
         joined,
         left,
         branches: ctx.int(Field::Branches),
@@ -205,6 +224,89 @@ fn read_row(ctx: &mut RowCtx) -> RowData {
         commercial_register_no: ctx.text(Field::CommercialRegisterNo),
         mandates: ctx.text(Field::Mandate).map(split_list).unwrap_or_default(),
     }
+}
+
+/// Kategorie aus der Spalte „Kategorie“ oder aus den Ja/Nein-Spalten (Spalte geht vor).
+fn category(ctx: &mut RowCtx) -> Option<String> {
+    let column = ctx.text(Field::Category);
+    let ticked: Vec<(&str, &str)> = CATEGORY_FLAGS
+        .iter()
+        .filter(|(field, _, _)| ctx.flag(*field))
+        .map(|(_, column, category)| (*column, *category))
+        .collect();
+    let from_flags = ticked.first().map(|(_, c)| c.to_string());
+    // „Ohne SBC“ ist eine Unterart von „Ohne Geschäft“: beide angekreuzt ist kein Widerspruch.
+    let sub_category = ticked.len() == 2
+        && ticked.iter().any(|(c, _)| *c == "Ohne SBC")
+        && ticked.iter().any(|(c, _)| *c == "Ohne Geschäft");
+    if let (true, Some(chosen)) = (ticked.len() > 1 && !sub_category, &from_flags) {
+        let names: Vec<&str> = ticked.iter().map(|(c, _)| *c).collect();
+        ctx.note(
+            None,
+            format!(
+                "Mehrere Kategorien angekreuzt ({}): „{chosen}“ übernommen",
+                names.join(", ")
+            ),
+        );
+    }
+    match (column, from_flags) {
+        (Some(c), Some(f)) => {
+            if norm(&c) != norm(&f) {
+                ctx.note(
+                    Some(Field::Category),
+                    format!("Kategorie „{c}“ gilt, angekreuzt ist „{f}“"),
+                );
+            }
+            Some(c)
+        }
+        (column, from_flags) => column.or(from_flags),
+    }
+}
+
+/// „a@x.ch, b@x.ch“ → erste Adresse und die weiteren. Ohne zweite Adresse bleibt der Text, wie er ist.
+fn split_mails(text: String) -> (String, Vec<String>) {
+    let parts: Vec<String> = text
+        .split(|c: char| c == ',' || c == ';' || c.is_whitespace())
+        .filter(|p| !p.is_empty())
+        .map(String::from)
+        .collect();
+    if parts.len() < 2 || parts.iter().filter(|p| p.contains('@')).count() < 2 {
+        return (text, Vec::new());
+    }
+    let mut parts = parts.into_iter();
+    let first = parts.next().unwrap_or_default();
+    (first, parts.collect())
+}
+
+/// Früherer Betrieb mit gleicher OBC-ID und gleichem Namen, aber anderer Adresse (z.B. Tippfehler).
+fn same_id_and_name(
+    ctx: &mut RowCtx,
+    organisations: &[PlannedOrganisation],
+    d: &RowData,
+) -> Option<usize> {
+    let id = norm(d.legacy_id.as_deref()?);
+    let name = norm(d.company.as_deref()?);
+    let i = organisations.iter().position(|o| {
+        o.input.legacy_id.as_deref().map(norm) == Some(id.clone()) && norm(&o.input.name) == name
+    })?;
+    let org = &organisations[i];
+    let address = |street: &Option<String>, zip: &Option<String>| {
+        [street, zip]
+            .iter()
+            .filter_map(|v| v.as_deref())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    ctx.note(
+        Some(Field::Street),
+        format!(
+            "Gleiche OBC-ID wie Zeile {}, andere Adresse: „{}“ (erste Zeile gilt: „{}“)",
+            org.lines[0],
+            address(&d.street, &d.zip),
+            address(&org.input.street, &org.input.zip)
+        ),
+    );
+    Some(i)
 }
 
 fn flags(ctx: &mut RowCtx) -> Vec<&'static str> {

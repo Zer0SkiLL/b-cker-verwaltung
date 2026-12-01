@@ -1,4 +1,4 @@
-//! Excel-Import der Mitgliederliste: Vorschau (Probelauf), Übernehmen, Rückgängig.
+//! Import der Mitgliederliste (Excel oder CSV): Vorschau (Probelauf), Übernehmen, Rückgängig.
 
 use std::path::Path;
 
@@ -22,7 +22,7 @@ use crate::session::Session;
 pub const MAPPING_MISMATCH: &str = "Die Zuordnung passt nicht zur Datei.";
 pub const UNDO_INVALID: &str = "Ungültige Sicherung für das Rückgängigmachen.";
 
-pub const ALL_FIELDS: [Field; 27] = [
+pub const ALL_FIELDS: [Field; 32] = [
     Field::Company,
     Field::LastName,
     Field::FirstName,
@@ -49,6 +49,11 @@ pub const ALL_FIELDS: [Field; 27] = [
     Field::CostCenterNo,
     Field::CommercialRegisterNo,
     Field::Mandate,
+    Field::CatWithShop,
+    Field::CatWithoutShop,
+    Field::CatWithoutSbc,
+    Field::CatRealEstate,
+    Field::CatNone,
     Field::Ignore,
 ];
 
@@ -112,6 +117,11 @@ pub fn field_key(field: Field) -> &'static str {
         Field::Mandate => "mandate",
         Field::CommercialRegisterNo => "commercial_register_no",
         Field::ApprenticeCount => "apprentice_count",
+        Field::CatWithShop => "cat_with_shop",
+        Field::CatWithoutShop => "cat_without_shop",
+        Field::CatWithoutSbc => "cat_without_sbc",
+        Field::CatRealEstate => "cat_real_estate",
+        Field::CatNone => "cat_none",
         Field::Ignore => "ignore",
     }
 }

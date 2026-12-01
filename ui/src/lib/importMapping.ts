@@ -27,6 +27,11 @@ export const FIELD_LABELS: Record<string, string> = {
   cost_center_no: 'Kostenstellen-Nr',
   commercial_register_no: 'Handelsregister-Nr',
   mandate: 'Mandat (Labels)',
+  cat_with_shop: 'Kategorie: Mit Geschäft (Ja/Nein)',
+  cat_without_shop: 'Kategorie: Ohne Geschäft (Ja/Nein)',
+  cat_without_sbc: 'Kategorie: Ohne SBC (Ja/Nein)',
+  cat_real_estate: 'Kategorie: Immog (Ja/Nein)',
+  cat_none: 'Kategorie: Kein Mitglied (Ja/Nein)',
   ignore: '– nicht übernehmen –',
 };
 

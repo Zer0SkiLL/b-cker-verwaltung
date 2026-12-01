@@ -5,14 +5,16 @@ const ALL_KEYS = [
   'company', 'last_name', 'first_name', 'addition', 'legacy_id', 'cantonal_association', 'street',
   'zip', 'city', 'category', 'email', 'website', 'phone', 'mobile', 'apprenticeship', 'fr_baeck',
   'fr_conf', 'dh', 'notes', 'joined', 'left', 'branches', 'apprentice_count', 'cost_center_no',
-  'commercial_register_no', 'mandate', 'ignore',
+  'commercial_register_no', 'mandate', 'cat_with_shop', 'cat_without_shop', 'cat_without_sbc',
+  'cat_real_estate', 'cat_none', 'ignore',
 ];
 
 test('jedes Feld hat einen deutschen Namen', () => {
-  expect(ALL_KEYS).toHaveLength(27);
+  expect(ALL_KEYS).toHaveLength(32);
   for (const key of ALL_KEYS) expect(FIELD_LABELS[key]).toBeTruthy();
   expect(FIELD_LABELS.company).toBe('Firma (Betrieb)');
   expect(FIELD_LABELS.ignore).toBe('– nicht übernehmen –');
+  expect(FIELD_LABELS.cat_real_estate).toBe('Kategorie: Immog (Ja/Nein)');
 });
 
 test('unbekannter Schlüssel wird unverändert angezeigt', () => {
