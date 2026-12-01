@@ -1,6 +1,6 @@
 # Excel-Import
 
-Mit dem Excel-Import übernehmen Sie die bisherige Mitgliederliste aus Excel ins Programm.
+Mit dem Excel-Import übernehmen Sie die bisherige Mitgliederliste aus Excel ins Programm. Statt einer Excel-Datei geht auch eine **CSV-Datei** (in Excel: **Speichern unter** › „CSV UTF-8“ oder „CSV (Trennzeichen-getrennt)“).
 
 Sie finden die Seite unter **Einstellungen** › **Excel-Import**. Der Import ist für den Umstieg gedacht und funktioniert nur in eine **leere Datei** – vorhandene Daten können also nie überschrieben werden.
 
@@ -14,7 +14,7 @@ Sie finden die Seite unter **Einstellungen** › **Excel-Import**. Der Import is
 
 ## Schritt für Schritt
 
-1. **1. Excel-Datei wählen…**: Das Programm liest das erste Tabellenblatt. Die erste Zeile muss die Spaltennamen enthalten.
+1. **1. Excel-Datei wählen…**: Wählen Sie die Excel- oder CSV-Datei. Das Programm liest das erste Tabellenblatt. Die erste Zeile muss die Spaltennamen enthalten.
 2. **2. Spalten zuordnen**: Die Spalten der Mitgliederliste werden automatisch erkannt. Die Überschrift nennt, wie viele Spalten es sind und wie viele nicht übernommen werden. Nur wenn eine Spalte falsch erkannt wurde, klappen Sie den Bereich auf und ändern die Zuordnung; die Vorschau passt sich sofort an.
 3. Darunter steht eine **Zusammenfassung**, zum Beispiel „290 Zeilen → 210 Betriebe (davon 15 aus mehreren Zeilen zusammengefasst), 240 Personen, 12 Einzelmitglieder, 0 Zeilen übersprungen“, und was **neu angelegt** würde (Kategorien, Kantonalverbände, Funktionen, Labels).
 4. Die **Vorschau** zeigt jeden Betrieb mit seinen Personen, danach die Einzelmitglieder und übersprungene Zeilen – mit der Zeilennummer aus der Excel-Datei. Mit **Nur mit Hinweisen** sehen Sie nur, was Sie ansehen sollten.
@@ -36,24 +36,28 @@ Unmittelbar vor dem Import legt das Programm eine Sicherung an. Nach dem Import 
 | Spalte | Wird zu |
 |---|---|
 | Firma | Betrieb |
-| Name, Vorname | Person, verknüpft mit dem Betrieb, Funktion **Kontaktperson** (danach änderbar) |
-| Zusatz/Inhaber (Handelsregister) | Zusatz des Betriebs |
+| Name oder Nachname, Vorname | Person, verknüpft mit dem Betrieb, Funktion **Kontaktperson** (danach änderbar) |
+| Zusatz/Inhaber (Handelsregister) oder Zusatz/Inhaber | Zusatz des Betriebs |
 | OBC-ID | Alt-ID des Betriebs |
-| Kt Verband, Adresse, PLZ, Ort, Mail, Home, Telefon, Filialen | Angaben des Betriebs |
-| Mobiltelefon | Mobiltelefon der Person |
+| Kt Verband oder Kt, Adresse oder Strasse, PLZ, Ort, Mail, Home oder Homepage, Telefon, Filialen | Angaben des Betriebs |
+| Mobiltelefon oder Mobil | Mobiltelefon der Person |
 | Kategorie, Eintritt, Austritt | Mitgliedschaft |
-| Fr Bäck, Fr Conf, DH | Labels in „Ausbildung Fachrichtung“ (bei „Lehrbetrieb“ ohne Fachrichtung erscheint ein Hinweis) |
+| Mit Geschäft, Ohne Geschäft, Ohne SBC, Immog, Kein Mitglied | Kategorie (siehe unten) |
+| Fr Bäck, Fr Conf, DH oder Fr DH | Labels in „Ausbildung Fachrichtung“ (bei „Lehrbetrieb“ bzw. „Lehrb.“ ohne Fachrichtung erscheint ein Hinweis) |
 | Mandat | Labels in „Mandat“ – bei der Person der Zeile, sonst beim Betrieb; mehrere mit Komma trennen |
-| Besonderes | Bemerkungen |
+| Besonderes oder Bemerkungen | Bemerkungen |
 | Handelsregister-Nr, Kostenstellen-Nr | gleichnamige Felder des Betriebs |
 | Adresszusatz | wird nicht übernommen |
 
 Dazu gelten diese Regeln:
 
-- **Mehrere Zeilen derselben Firma** an derselben Adresse werden **ein** Betrieb mit mehreren Personen. Gleich heissende Betriebe an anderer Adresse bleiben getrennt.
+- **Eine Zeile pro Person:** Hat ein Betrieb mehrere Ansprechpersonen, erhält jede Person eine eigene Zeile. Firma, Strasse und PLZ stehen in jeder dieser Zeilen gleich; Vorname, Nachname, Mail und Mobil gehören der Person.
+- **Mehrere Zeilen derselben Firma** an derselben Adresse werden **ein** Betrieb mit mehreren Personen. Stimmen Firma und OBC-ID überein, wird auch bei abweichender Adresse zusammengefasst (zum Beispiel bei einem Tippfehler); der Bericht nennt die Abweichung.
 - Weichen in einer weiteren Zeile **Mail, Telefon, Besonderes oder OBC-ID** vom Betrieb ab, gehören sie zur **Person dieser Zeile**. Weicht etwas ab, das nur einmal pro Betrieb gelten kann (zum Beispiel die Kategorie), gilt die erste Zeile, und der Bericht nennt die Abweichung.
 - **Zeilen ohne Firma**, aber mit Name werden **Einzelmitglieder** (Person mit eigener Mitgliedschaft).
 - Zeilen ganz ohne Firma und Name werden übersprungen und im Bericht genannt.
-- Gleicher Firmenname an **anderer** Adresse ergibt einen eigenen Betrieb; der Bericht weist darauf hin.
+- Gleicher Firmenname an **anderer** Adresse (und ohne gleiche OBC-ID) ergibt einen eigenen Betrieb; der Bericht weist darauf hin.
+- **Kategorie aus Ja/Nein-Spalten:** „Mit Geschäft“ wird zu „Mitglied mit Geschäft“, „Ohne Geschäft“ zu „Mitglied ohne Geschäft“, „Ohne SBC“ zu „Mitglied ohne SBC“, „Immog“ zu „Immobiliengesellschaft“ und „Kein Mitglied“ zu „Kein Mitglied“. Sind „Ohne Geschäft“ und „Ohne SBC“ angekreuzt, gilt „Mitglied ohne SBC“. Andere Mehrfachkreuze nennt der Bericht. Gibt es zusätzlich eine Spalte „Kategorie“, gilt diese.
+- **Mehrere Mailadressen** in einer Zelle: Die erste wird übernommen, die weiteren kommen in die Bemerkungen. Bitte legen Sie für jede Person besser eine eigene Zeile an.
 - Angaben, die es nur bei Betrieben gibt (zum Beispiel Kantonalverband oder Handelsregister-Nr), landen bei Einzelmitgliedern in den Bemerkungen.
 - Kategorien und Listen werden ohne Rücksicht auf Gross- und Kleinschreibung erkannt: „kein Mitglied“ wird zu „Kein Mitglied“.

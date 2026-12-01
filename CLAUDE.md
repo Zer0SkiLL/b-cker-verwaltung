@@ -73,7 +73,7 @@ Debug-Builds öffnen beim Start die Datei aus der Umgebungsvariable `MITGLIEDERV
 - **Immutable Daten,** kleine Dateien und Funktionen, Fehler mit verständlicher deutscher Meldung.
 - **Grössere Vorhaben:** Brainstorming → Design (`docs/superpowers/specs/`) → Plan (`docs/superpowers/plans/`) → Umsetzung → Review der ganzen Arbeit. Bei Unklarheiten über Abläufe des Vereins den User fragen, nicht raten.
 - **Schreiben nur mit Sperre:** Schreibende Aktionen laufen in `crates/app` über `Session::write`/`write_mut`; diese prüfen die Sperre. Die Oberfläche sperrt Änderungsknöpfe mit dem Store `readOnly`.
-- **Neue Dateien bringen Vorgaben mit:** `crates/core/src/repo/defaults.rs` mit den vier Mitgliederkategorien und dem Label „provisorisch“ in der Gruppe „Aufnahme“. Bestehende Dateien werden nie automatisch verändert.
+- **Neue Dateien bringen Vorgaben mit:** `crates/core/src/repo/defaults.rs` mit den fünf Mitgliederkategorien und dem Label „provisorisch“ in der Gruppe „Aufnahme“. Bestehende Dateien werden nie automatisch verändert.
 
 ## Handbuch pflegen
 

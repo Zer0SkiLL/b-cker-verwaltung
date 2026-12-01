@@ -36,6 +36,11 @@ pub enum Field {
     Mandate,
     CommercialRegisterNo,
     ApprenticeCount,
+    CatWithShop,
+    CatWithoutShop,
+    CatWithoutSbc,
+    CatRealEstate,
+    CatNone,
     Ignore,
 }
 
@@ -67,6 +72,35 @@ const DEFAULTS: &[(&str, Field)] = &[
     ("kostenstellen-nr", Field::CostCenterNo),
     ("mandat", Field::Mandate),
     ("handelsregister-nr", Field::CommercialRegisterNo),
+    // Überschriften der umgebauten Liste (Dezember 2026)
+    ("kt", Field::CantonalAssociation),
+    ("nachname", Field::LastName),
+    ("zusatz/inhaber", Field::Addition),
+    ("strasse", Field::Street),
+    ("lehrb.", Field::Apprenticeship),
+    ("fr dh", Field::Dh),
+    ("homepage", Field::Website),
+    ("mobil", Field::Mobile),
+    ("bemerkungen", Field::Notes),
+    ("mit geschäft", Field::CatWithShop),
+    ("ohne geschäft", Field::CatWithoutShop),
+    ("ohne sbc", Field::CatWithoutSbc),
+    ("immog", Field::CatRealEstate),
+    ("kein mitglied", Field::CatNone),
+];
+
+/// Ja/Nein-Spalten, aus denen die Mitgliederkategorie entsteht: (Feld, Spaltenname, Kategorie).
+/// Bei mehreren Kreuzen gilt die erste in dieser Reihenfolge.
+pub const CATEGORY_FLAGS: &[(Field, &str, &str)] = &[
+    (Field::CatWithShop, "Mit Geschäft", "Mitglied mit Geschäft"),
+    (Field::CatWithoutSbc, "Ohne SBC", "Mitglied ohne SBC"),
+    (
+        Field::CatWithoutShop,
+        "Ohne Geschäft",
+        "Mitglied ohne Geschäft",
+    ),
+    (Field::CatRealEstate, "Immog", "Immobiliengesellschaft"),
+    (Field::CatNone, "Kein Mitglied", "Kein Mitglied"),
 ];
 
 /// Fachrichtungs-Spalten und die daraus entstehenden Labels.

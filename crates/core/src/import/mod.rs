@@ -1,6 +1,7 @@
-//! Einmaliger Import der bestehenden Excel-Mitgliederliste.
+//! Einmaliger Import der bestehenden Mitgliederliste (Excel oder CSV).
 
 pub mod apply;
+mod delimited;
 pub mod lookup;
 pub mod mapping;
 pub mod plan;

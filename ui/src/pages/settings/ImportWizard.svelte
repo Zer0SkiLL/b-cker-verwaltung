@@ -34,7 +34,7 @@
 
   const choose = () =>
     run(async () => {
-      const picked = await pickFile('Excel', ['xlsx', 'xlsm', 'xls', 'ods']);
+      const picked = await pickFile('Excel oder CSV', ['xlsx', 'xlsm', 'xls', 'ods', 'csv']);
       if (!picked) return;
       path = picked;
       summary = null;
@@ -86,7 +86,7 @@
 
 <h2>Excel-Import</h2>
 <p class="muted">
-  Übernimmt die bisherige Mitgliederliste (erstes Tabellenblatt, erste Zeile = Spaltennamen).
+  Übernimmt die bisherige Mitgliederliste als Excel- oder CSV-Datei (erstes Tabellenblatt, erste Zeile = Spaltennamen).
   Zuerst wird nur geprüft; übernommen wird erst mit „Übernehmen“ – und nur in eine leere Datei.
 </p>
 {#if error}<div class="form-error">{error}</div>{/if}

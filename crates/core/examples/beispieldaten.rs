@@ -36,7 +36,7 @@ const BETRIEBE: [(&str, &str, &str, &str, usize); 15] = [
     ("Confiserie Testmann", "Arbon", "9320", "TG", 1),
     ("Beck Beispielhof", "Rapperswil", "8640", "SG", 1),
     ("Bäckerei Musterli", "Trogen", "9043", "AR", 2),
-    ("Lehrbäckerei Demo", "Landquart", "7302", "GR", 3),
+    ("Lehrbäckerei Demo", "Landquart", "7302", "GR", 4),
     ("Bäckerei Neuanfang", "Gossau", "9200", "SG", 0),
     ("Confiserie Frischling", "Weinfelden", "8570", "TG", 1),
     ("Bäckerei Abschied", "Buchs", "9470", "SG", 0),

@@ -20,7 +20,7 @@ Nur nötig, wenn es noch gar keine Datei gibt, etwa beim allerersten Einsatz.
 1. Klicken Sie auf **Neue Datei anlegen…**.
 2. Wählen Sie Ort und Namen, zum Beispiel `Mitglieder.sqlite` auf dem Netzlaufwerk.
 
-Eine neue Datei enthält bereits die vier Mitgliederkategorien und das Label „provisorisch“ in der Label-Gruppe „Aufnahme“.
+Eine neue Datei enthält bereits die fünf Mitgliederkategorien und das Label „provisorisch“ in der Label-Gruppe „Aufnahme“.
 
 ## „Nur lesen“: wenn jemand anderes die Datei offen hat
 

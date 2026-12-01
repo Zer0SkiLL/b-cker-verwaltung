@@ -35,7 +35,7 @@ Die Hilfe bleibt offen, während Sie arbeiten. So können Sie einen Ablauf Schri
 | **Person** | Ein Mensch mit Kontaktdaten. Eine Person kann zu mehreren Betrieben gehören. |
 | **Funktion** | Die Rolle einer Person in einem Betrieb, zum Beispiel „Inhaber/in“. |
 | **Mitgliedschaft** | Hält fest, dass ein Betrieb (oder eine Einzelperson) Mitglied ist: mit **Kategorie**, **Eintritt** und **Austritt**. |
-| **Kategorie** | Art der Mitgliedschaft: „Mitglied mit Geschäft“, „Mitglied ohne Geschäft“, „Mitglied ohne SBC“ oder „Kein Mitglied“. |
+| **Kategorie** | Art der Mitgliedschaft: „Mitglied mit Geschäft“, „Mitglied ohne Geschäft“, „Mitglied ohne SBC“, „Immobiliengesellschaft“ oder „Kein Mitglied“. |
 | **Label** | Ein frei wählbares Merkmal, zum Beispiel „Lehrbetrieb“ oder „provisorisch“. Labels sind in **Label-Gruppen** geordnet. |
 | **Gruppe** | Ein gespeicherter Filter, zum Beispiel „Vorstand“. Damit rufen Sie wiederkehrende Empfängerlisten schnell auf. |
 | **Team** | Eine feste Zusammenstellung von Personen mit Rolle, zum Beispiel die Prüfungsexperten. |
