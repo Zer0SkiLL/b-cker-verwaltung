@@ -2,6 +2,14 @@
 
 Hier steht, was in jeder Version neu ist. Die neueste Version steht oben.
 
+## [0.7.0] – 01.12.2026
+
+### Neu
+
+- Import liest auch CSV-Dateien (UTF-8 oder Windows-1252, Trennzeichen wird erkannt)
+- Import erkennt die neuen Spalten der umgebauten Liste, Kategorie aus Ja/Nein-Spalten und mehrere Mailadressen
+- Neue Dateien enthalten die Kategorie „Immobiliengesellschaft“
+
 ## [0.6.0] – 27.11.2026
 
 ### Neu
