@@ -28,6 +28,7 @@ Neue Dateien enthalten die Vorgaben bereits. In einer älteren Datei legen Sie s
    - Mitglied mit Geschäft
    - Mitglied ohne Geschäft
    - Mitglied ohne SBC
+   - Immobiliengesellschaft
    - Kein Mitglied
 2. **Labels** wählen. Neue Gruppe „Aufnahme“ für **beide** anlegen und darin das Label „provisorisch“.
 
