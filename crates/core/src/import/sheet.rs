@@ -38,8 +38,14 @@ impl Cell {
     }
 }
 
-/// Liest das erste Tabellenblatt einer .xlsx/.xls-Datei.
+/// Liest das erste Tabellenblatt einer .xlsx/.xls/.ods-Datei oder eine CSV-Datei.
 pub fn read_first_sheet(path: &Path) -> Result<Sheet> {
+    let is_csv = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("csv"));
+    if is_csv {
+        return super::delimited::read_csv(path);
+    }
     let mut workbook = open_workbook_auto(path)
         .map_err(|e| CoreError::Import(format!("Datei kann nicht geöffnet werden: {e}")))?;
     let range = workbook
