@@ -81,6 +81,11 @@ fn group_of_orgs(conn: &Connection) -> i64 {
 fn fixture() -> Fixture {
     let conn = test_conn();
     let org = org(&conn, "Beck am Bach", Some("info@beck.test"));
+    conn.execute(
+        "UPDATE organisations SET city = 'Chur' WHERE id = ?1",
+        [org],
+    )
+    .unwrap();
     let invoice = org_emails::add(&conn, org, "buchhaltung@beck.test", Some("Rechnung"))
         .unwrap()
         .id;
@@ -151,6 +156,7 @@ fn multi_option_is_open_until_chosen() {
     let list = recipients::for_group(&f.conn, f.group, today()).unwrap();
     assert_eq!(list.len(), 1);
     assert_eq!(list[0].name, "Beck am Bach");
+    assert_eq!(list[0].city.as_deref(), Some("Chur"));
     assert_eq!(list[0].chosen, None);
     recipients::set(
         &f.conn,

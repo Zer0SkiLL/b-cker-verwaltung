@@ -49,6 +49,8 @@ pub struct RecipientOption {
 pub struct OrgRecipients {
     pub organisation_id: i64,
     pub name: String,
+    /// Ort, damit gleich klingende Betriebe im Fenster unterscheidbar sind.
+    pub city: Option<String>,
     pub options: Vec<RecipientOption>,
     pub chosen: Option<RecipientChoice>,
 }
@@ -182,6 +184,7 @@ pub fn for_group(conn: &Connection, group_id: i64, today: NaiveDate) -> Result<V
         list.push(OrgRecipients {
             organisation_id: row.id,
             name: row.display_name,
+            city: row.city,
             options,
             chosen,
         });

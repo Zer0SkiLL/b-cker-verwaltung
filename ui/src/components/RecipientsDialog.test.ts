@@ -7,6 +7,7 @@ const list: OrgRecipients[] = [
   {
     organisation_id: 1,
     name: 'Beck am Bach',
+    city: 'Chur',
     options: [
       { choice: { kind: 'Main' }, email: 'info@beck.test', label: 'info@beck.test (Hauptmail)', main: true },
       { choice: { kind: 'Email', id: 5 }, email: 'rechnung@beck.test', label: 'rechnung@beck.test – Rechnung', main: false },
@@ -31,6 +32,7 @@ test('zeigt Titel, Text und die Möglichkeiten', async () => {
   render(RecipientsDialog, { groupId: 3, groupName: 'Lehrbetriebe GV', onclose: vi.fn() });
   expect(screen.getByRole('heading', { name: 'Empfänger festlegen – Gruppe „Lehrbetriebe GV“' })).toBeInTheDocument();
   expect(await screen.findByText('1 Betrieb hat mehrere Mails oder Personen. Wer soll die Mails dieser Gruppe erhalten?')).toBeInTheDocument();
+  expect(screen.getByText('Beck am Bach · Chur')).toBeInTheDocument();
   expect(screen.getByLabelText('info@beck.test (Hauptmail)')).toBeChecked();
   expect(screen.getByLabelText('Hans Müller – Inhaber – hans@beck.test')).not.toBeChecked();
   expect(api.groupRecipients).toHaveBeenCalledWith(3);

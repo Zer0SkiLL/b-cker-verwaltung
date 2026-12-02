@@ -6,6 +6,7 @@ const recipients = [
   {
     organisation_id: 1,
     name: 'Beck am Bach',
+    city: null,
     options: [
       { choice: { kind: 'Main' }, email: 'info@beck.test', label: 'info@beck.test (Hauptmail)', main: true },
       { choice: { kind: 'Email', id: 5 }, email: 'r@beck.test', label: 'r@beck.test – Rechnung', main: false },

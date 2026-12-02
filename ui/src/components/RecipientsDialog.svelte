@@ -77,7 +77,7 @@
         {#each list as org (org.organisation_id)}
           {@const current = selection[org.organisation_id]}
           <fieldset>
-            <legend>{org.name}{#if org.chosen === null}&nbsp;<span class="muted">· offen</span>{/if}</legend>
+            <legend>{org.city ? `${org.name} · ${org.city}` : org.name}{#if org.chosen === null}&nbsp;<span class="muted">· offen</span>{/if}</legend>
             {#each org.options as option ('id' in option.choice ? `${option.choice.kind}-${option.choice.id}` : option.choice.kind)}
               <label class="choice">
                 <input
@@ -130,7 +130,7 @@
 <style>
   .backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.25); display: grid; place-items: center; z-index: 50; }
   dialog { position: static; width: min(760px, 94vw); max-height: 90vh; overflow: auto; border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
-  fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 0 0 0.5rem; padding: 0.4rem 0.75rem; }
+  fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 0 0 0.9rem; padding: 0.4rem 0.75rem; }
   legend { font-weight: 600; }
   .choice { display: flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0; }
   .other input[type='email'] { flex: 1; }

@@ -11,18 +11,21 @@ const option = (choice: OrgRecipients['options'][number]['choice'], email: strin
 const beck: OrgRecipients = {
   organisation_id: 1,
   name: 'Beck am Bach',
+  city: null,
   options: [option({ kind: 'Main' }, 'info@beck.test'), option({ kind: 'Email', id: 5 }, 'rechnung@beck.test')],
   chosen: null,
 };
 const brot: OrgRecipients = {
   organisation_id: 2,
   name: 'Brotkorb',
+  city: null,
   options: [option({ kind: 'Person', id: 7 }, 'hans@brot.test'), option({ kind: 'Person', id: 8 }, 'anna@brot.test')],
   chosen: { kind: 'Person', id: 8 },
 };
 const ohne: OrgRecipients = {
   organisation_id: 3,
   name: 'Ohne Mail AG',
+  city: null,
   options: [option({ kind: 'Person', id: 9 }, 'a@ohne.test'), option({ kind: 'Person', id: 10 }, 'b@ohne.test')],
   chosen: null,
 };

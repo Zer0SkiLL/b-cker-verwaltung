@@ -149,6 +149,7 @@ export interface RecipientOption {
 export interface OrgRecipients {
   organisation_id: number;
   name: string;
+  city: string | null;
   options: RecipientOption[];
   chosen: RecipientChoice | null;
 }
