@@ -3,6 +3,7 @@
 pub mod affiliations;
 pub mod assignments;
 pub mod defaults;
+pub mod duplicates;
 pub mod labels;
 pub mod lookups;
 pub mod memberships;
