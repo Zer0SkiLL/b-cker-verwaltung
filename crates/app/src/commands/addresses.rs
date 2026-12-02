@@ -4,9 +4,10 @@ use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use verwaltung_core::contact::{email_list, mailto_bcc};
 use verwaltung_core::export::{contact_table, write_csv, write_xlsx};
-use verwaltung_core::model::{Label, LabelGroup, LookupKind, LookupValue};
-use verwaltung_core::query::filter::{search, ContactRow, Filter};
+use verwaltung_core::model::{Label, LabelGroup, LookupKind, LookupValue, MemberRef};
+use verwaltung_core::query::filter::{search, ContactRow, EntryKind, Filter};
 use verwaltung_core::query::saved_groups;
+use verwaltung_core::repo::memberships::CategoryChange;
 use verwaltung_core::repo::teams::Team;
 use verwaltung_core::repo::{labels, lookups, memberships, teams};
 
@@ -99,6 +100,46 @@ pub fn export_addresses(
         started.elapsed().as_millis()
     );
     Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+pub struct CategorySummary {
+    pub changed: usize,
+    pub created: usize,
+    pub skipped: usize,
+}
+
+/// Setzt die Kategorie aller Einträge der gefilterten Liste (alles oder nichts).
+pub fn change_category(
+    s: &mut Session,
+    filter: &Filter,
+    category_id: Option<i64>,
+    today: NaiveDate,
+) -> AppResult<CategorySummary> {
+    let summary = s.write_mut(|c| {
+        let tx = c.transaction()?;
+        let mut summary = CategorySummary::default();
+        for row in search(&tx, filter, today)? {
+            let member = match row.kind {
+                EntryKind::Organisation => MemberRef::Organisation(row.id),
+                EntryKind::Person => MemberRef::Person(row.id),
+            };
+            match memberships::set_category(&tx, &member, category_id, today)? {
+                CategoryChange::Changed => summary.changed += 1,
+                CategoryChange::Created => summary.created += 1,
+                CategoryChange::Skipped => summary.skipped += 1,
+            }
+        }
+        tx.commit()?;
+        Ok(summary)
+    })?;
+    log::info!(
+        "Kategorie geändert: {} geändert, {} neu, {} übersprungen",
+        summary.changed,
+        summary.created,
+        summary.skipped
+    );
+    Ok(summary)
 }
 
 pub fn list_groups(s: &Session) -> AppResult<Vec<GroupDto>> {

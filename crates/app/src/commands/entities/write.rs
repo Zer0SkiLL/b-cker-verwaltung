@@ -55,6 +55,16 @@ pub fn create_membership(s: &mut Session, input: &MembershipInput) -> AppResult<
     s.write(|c| memberships::create(c, input))
 }
 
+/// Kategorie direkt im Eintrag ändern (aktive Mitgliedschaft oder neue ohne Eintritt).
+pub fn set_member_category(
+    s: &mut Session,
+    member: &verwaltung_core::model::MemberRef,
+    category_id: Option<i64>,
+    today: chrono::NaiveDate,
+) -> AppResult<memberships::CategoryChange> {
+    s.write(|c| memberships::set_category(c, member, category_id, today))
+}
+
 pub fn update_membership(
     s: &mut Session,
     id: i64,

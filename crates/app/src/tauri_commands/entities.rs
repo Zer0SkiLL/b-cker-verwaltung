@@ -1,7 +1,8 @@
 use tauri::State;
 use verwaltung_core::repo::affiliations::{Affiliation, AffiliationInput};
 use verwaltung_core::repo::assignments::{Assignment, AssignmentInput};
-use verwaltung_core::repo::memberships::{Membership, MembershipInput};
+use verwaltung_core::model::MemberRef;
+use verwaltung_core::repo::memberships::{CategoryChange, Membership, MembershipInput};
 use verwaltung_core::repo::organisations::{Organisation, OrganisationInput};
 use verwaltung_core::repo::persons::{Person, PersonInput};
 
@@ -108,6 +109,15 @@ pub fn update_membership(
     input: MembershipInput,
 ) -> AppResult<Membership> {
     state.with(|s| cmd::update_membership(s, id, &input))
+}
+
+#[tauri::command(async)]
+pub fn set_member_category(
+    state: State<AppState>,
+    member: MemberRef,
+    category_id: Option<i64>,
+) -> AppResult<CategoryChange> {
+    state.with(|s| cmd::set_member_category(s, &member, category_id, today()))
 }
 
 #[tauri::command(async)]

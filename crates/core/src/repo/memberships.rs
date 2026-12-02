@@ -101,6 +101,57 @@ pub fn for_member(conn: &Connection, member: &MemberRef) -> Result<Vec<Membershi
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
+/// Ergebnis von [`set_category`] für ein Mitglied.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CategoryChange {
+    /// Kategorie der aktiven Mitgliedschaft(en) ersetzt.
+    Changed,
+    /// Neue Mitgliedschaft ohne Eintrittsdatum angelegt.
+    Created,
+    /// Nichts geändert: ausgetreten, oder Person ist über einen aktuellen Betrieb dabei.
+    Skipped,
+}
+
+/// Setzt die Kategorie der aktiven Mitgliedschaft(en). Ohne Mitgliedschaft entsteht eine neue,
+/// ausser bei Personen mit aktuellem Betrieb; beendete Mitgliedschaften bleiben unverändert.
+pub fn set_category(
+    conn: &Connection,
+    member: &MemberRef,
+    category_id: Option<i64>,
+    today: NaiveDate,
+) -> Result<CategoryChange> {
+    let all = for_member(conn, member)?;
+    let active: Vec<&Membership> = all.iter().filter(|m| m.is_active(today)).collect();
+    if !active.is_empty() {
+        for m in active {
+            conn.execute(
+                "UPDATE memberships SET category_id = ?1 WHERE id = ?2",
+                params![category_id, m.id],
+            )?;
+        }
+        return Ok(CategoryChange::Changed);
+    }
+    let via_organisation = match *member {
+        MemberRef::Person(id) => {
+            !super::affiliations::for_person(conn, id, false, today)?.is_empty()
+        }
+        MemberRef::Organisation(_) => false,
+    };
+    if !all.is_empty() || via_organisation {
+        return Ok(CategoryChange::Skipped);
+    }
+    create(
+        conn,
+        &MembershipInput {
+            member: *member,
+            category_id,
+            joined_on: None,
+            left_on: None,
+        },
+    )?;
+    Ok(CategoryChange::Created)
+}
+
 fn validate(input: &MembershipInput) -> Result<()> {
     check_date_order(
         input.joined_on,

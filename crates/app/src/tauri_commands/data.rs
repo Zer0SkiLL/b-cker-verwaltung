@@ -31,6 +31,15 @@ pub fn export_addresses(
 }
 
 #[tauri::command(async)]
+pub fn change_category(
+    state: State<AppState>,
+    filter: Filter,
+    category_id: Option<i64>,
+) -> AppResult<adr::CategorySummary> {
+    state.with(|s| adr::change_category(s, &filter, category_id, today()))
+}
+
+#[tauri::command(async)]
 pub fn list_groups(state: State<AppState>) -> AppResult<Vec<adr::GroupDto>> {
     state.with(|s| adr::list_groups(s))
 }

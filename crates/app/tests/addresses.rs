@@ -161,3 +161,72 @@ fn count_active_members_reads_only_and_counts_members() {
     .unwrap();
     assert_eq!(count_active_members(&s, today()).unwrap(), 1);
 }
+
+#[test]
+fn change_category_for_the_whole_list() {
+    use verwaltung_app::commands::addresses::{change_category, CategorySummary};
+    use verwaltung_core::model::{LookupKind, MemberRef};
+    use verwaltung_core::repo::{lookups, memberships};
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = fresh_session(dir.path());
+    let immog = s
+        .read(|c| lookups::list(c, LookupKind::MembershipCategory))
+        .unwrap()
+        .into_iter()
+        .find(|v| v.name == "Immobiliengesellschaft")
+        .unwrap()
+        .id;
+    let a = s
+        .write(|c| organisations::create(c, &org_input("A AG")))
+        .unwrap()
+        .id;
+    s.write(|c| organisations::create(c, &org_input("B AG")))
+        .unwrap();
+    s.write(|c| {
+        memberships::create(
+            c,
+            &memberships::MembershipInput {
+                member: MemberRef::Organisation(a),
+                category_id: None,
+                joined_on: None,
+                left_on: Some(NaiveDate::from_ymd_opt(2020, 1, 1).unwrap()),
+            },
+        )
+    })
+    .unwrap();
+    let filter = Filter {
+        text: Some("AG".into()),
+        ..Default::default()
+    };
+    let summary = change_category(&mut s, &filter, Some(immog), today()).unwrap();
+    assert_eq!(
+        summary,
+        CategorySummary {
+            changed: 0,
+            created: 1,
+            skipped: 1
+        }
+    );
+    let filter = Filter {
+        category_ids: vec![immog],
+        ..Default::default()
+    };
+    let names: Vec<String> = search_addresses(&s, &filter, today())
+        .unwrap()
+        .rows
+        .into_iter()
+        .map(|r| r.display_name)
+        .collect();
+    assert_eq!(names, vec!["B AG"]);
+}
+
+#[test]
+fn change_category_needs_write_access() {
+    use verwaltung_app::commands::addresses::change_category;
+    let dir = tempfile::tempdir().unwrap();
+    let _anna = fresh_session(dir.path());
+    let mut ben = Session::default();
+    ben.open(&db_path(dir.path()), &who("ben")).unwrap();
+    let err = change_category(&mut ben, &Filter::default(), None, today()).unwrap_err();
+    assert_eq!(err.0, READ_ONLY);
+}

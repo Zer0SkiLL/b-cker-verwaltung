@@ -111,3 +111,34 @@ fn affiliation_membership_and_label_update_and_delete() {
     assert!(detail.memberships.is_empty());
     assert!(detail.labels.is_empty());
 }
+
+#[test]
+fn category_can_be_set_directly_in_the_entry() {
+    use verwaltung_app::commands::entities::set_member_category;
+    use verwaltung_core::model::{LookupKind, MemberRef};
+    use verwaltung_core::repo::memberships::CategoryChange;
+    use verwaltung_core::repo::{lookups, memberships};
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = common::fresh_session(dir.path());
+    let cat = s
+        .read(|c| lookups::list(c, LookupKind::MembershipCategory))
+        .unwrap()[0]
+        .id;
+    let org = s
+        .write(|c| verwaltung_core::repo::organisations::create(c, &common::org_input("A AG")))
+        .unwrap()
+        .id;
+    let member = MemberRef::Organisation(org);
+    let today = chrono::NaiveDate::from_ymd_opt(2026, 12, 2).unwrap();
+    assert_eq!(
+        set_member_category(&mut s, &member, Some(cat), today).unwrap(),
+        CategoryChange::Created
+    );
+    assert_eq!(
+        set_member_category(&mut s, &member, None, today).unwrap(),
+        CategoryChange::Changed
+    );
+    let list = s.read(|c| memberships::for_member(c, &member)).unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].category_id, None);
+}
