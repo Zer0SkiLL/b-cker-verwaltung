@@ -4,7 +4,7 @@ import type { Route, SettingsTab } from './router';
 const slugs = () => CHAPTERS.map((c) => c.slug);
 
 test('jede Seite und jeder Einstellungs-Tab hat ein vorhandenes Kapitel', () => {
-  const tabs: SettingsTab[] = ['catalog', 'backup', 'import', 'export', 'about'];
+  const tabs: SettingsTab[] = ['catalog', 'backup', 'import', 'export', 'duplicates', 'about'];
   const routes: Route[] = [
     { page: 'start' },
     { page: 'addresses' },
@@ -22,11 +22,12 @@ test('jede Seite und jeder Einstellungs-Tab hat ein vorhandenes Kapitel', () => 
 });
 
 test('Kapitel folgen inhalt.json und sind nicht leer', () => {
-  expect(CHAPTERS).toHaveLength(22);
+  expect(CHAPTERS).toHaveLength(23);
   expect(slugs()[0]).toBe('01-willkommen');
   expect(slugs()[2]).toBe('02b-einrichten');
-  expect(slugs()[20]).toBe('20-haeufige-fragen');
-  expect(slugs()[21]).toBe('21-problem-melden');
+  expect(slugs()).toContain('12b-doppelte-personen');
+  expect(slugs()[21]).toBe('20-haeufige-fragen');
+  expect(slugs()[22]).toBe('21-problem-melden');
   expect(CHAPTERS[3].part).toBe('Abläufe');
   for (const c of CHAPTERS) expect(c.markdown.trim()).not.toBe('');
 });

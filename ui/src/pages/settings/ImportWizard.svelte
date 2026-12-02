@@ -151,6 +151,9 @@
     {plural(summary.organisations, 'Betrieb', 'Betriebe')}, {plural(summary.persons, 'Person', 'Personen')} und
     {plural(summary.individuals, 'Einzelmitglied', 'Einzelmitglieder')} übernommen.
     Unklare Zeilen bitte anhand des Berichts nachbearbeiten.
+    {#if summary.sameNamePersons > 0}
+      <p>{summary.sameNamePersons} gleichnamige Personen gefunden – prüfen unter Einstellungen › Doppelte Personen.</p>
+    {/if}
     <div class="toolbar actions">
       <button disabled={busy || readOnly} onclick={undo}>Import rückgängig machen</button>
     </div>

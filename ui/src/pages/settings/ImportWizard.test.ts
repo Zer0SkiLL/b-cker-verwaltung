@@ -22,7 +22,7 @@ const preview: ImportPreview = {
 
 vi.mock('../../lib/api', () => ({
   importPreview: vi.fn(async () => preview),
-  importApply: vi.fn(async () => ({ organisations: 2, persons: 2, individuals: 1, report: [], undoBackup: '/d/backups/v.sqlite' })),
+  importApply: vi.fn(async () => ({ organisations: 2, persons: 2, individuals: 1, report: [], undoBackup: '/d/backups/v.sqlite', sameNamePersons: 0 })),
   importUndo: vi.fn(async () => undefined),
   exportImportPreview: vi.fn(async () => undefined),
   exportReport: vi.fn(async () => undefined),
@@ -118,4 +118,13 @@ test('Import-Bericht ist eingeklappt', async () => {
   await open();
   const details = screen.getByText('Import-Bericht (1 Hinweis)').closest('details');
   expect(details?.open).toBe(false);
+});
+
+test('nach dem Import: Hinweis auf gleichnamige Personen', async () => {
+  vi.mocked(api.importApply).mockResolvedValueOnce({
+    organisations: 2, persons: 2, individuals: 1, report: [], undoBackup: '/d/backups/v.sqlite', sameNamePersons: 4,
+  });
+  const user = await open();
+  await user.click(screen.getByRole('button', { name: 'Übernehmen' }));
+  expect(await screen.findByText('4 gleichnamige Personen gefunden – prüfen unter Einstellungen › Doppelte Personen.')).toBeInTheDocument();
 });

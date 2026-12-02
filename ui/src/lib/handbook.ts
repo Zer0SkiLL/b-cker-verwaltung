@@ -55,6 +55,7 @@ const SETTINGS_CHAPTERS = {
   backup: '16-datensicherung',
   import: '17-excel-import',
   export: '18-gesamtexport',
+  duplicates: '12b-doppelte-personen',
   about: '19-ueber-das-programm',
 } as const;
 

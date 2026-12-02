@@ -4,7 +4,7 @@ import { get, writable } from 'svelte/store';
 import { recordPage } from './diagnostics';
 import type { Filter } from './types';
 
-export type SettingsTab = 'catalog' | 'backup' | 'import' | 'export' | 'about';
+export type SettingsTab = 'catalog' | 'backup' | 'import' | 'export' | 'duplicates' | 'about';
 
 export type Route =
   | { page: 'start' }
