@@ -10,6 +10,7 @@ const row = (id: number, over: Partial<ContactRow> = {}): ContactRow => ({
   street: null,
   zip: null,
   city: null,
+  cantonal: null,
   po_box: null,
   email: null,
   phone: null,
@@ -79,4 +80,13 @@ test('nextSort: neue Spalte aufsteigend, gleiche Spalte wechselt die Richtung', 
 
 test('addressSort startet ohne Sortierung', () => {
   expect(get(addressSort)).toBeNull();
+});
+
+test('Kt.: nach Kantonalverband, leere am Schluss', () => {
+  const rows = [
+    row(1, { display_name: 'A', cantonal: 'TG' }),
+    row(2, { display_name: 'B', cantonal: null }),
+    row(3, { display_name: 'C', cantonal: 'SG' }),
+  ];
+  expect(sortRows(rows, { key: 'cantonal', dir: 'asc' }).map((r) => r.id)).toEqual([3, 1, 2]);
 });

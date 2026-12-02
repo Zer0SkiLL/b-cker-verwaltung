@@ -44,7 +44,7 @@ test('aktiver Filter ohne Treffer: eigener Hinweis', async () => {
 test('Klick auf einen Spaltenkopf sortiert, zweiter Klick dreht die Richtung', async () => {
   const contact = (id: number, display_name: string, city: string) => ({
     kind: 'Organisation' as const, id, display_name, organisation: null, street: null, zip: null,
-    city, po_box: null, email: null, phone: null, mobile: null,
+    city, cantonal: null, po_box: null, email: null, phone: null, mobile: null,
   });
   vi.mocked(api.searchAddresses).mockResolvedValueOnce({
     rows: [contact(1, 'Aebi', 'Zürich'), contact(2, 'Brot AG', 'Bern'), contact(3, 'Christen', 'Aarau')],

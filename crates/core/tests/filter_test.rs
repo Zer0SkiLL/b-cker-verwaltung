@@ -314,3 +314,29 @@ fn person_row_shows_current_organisation_and_falls_back_to_its_contact() {
     assert_eq!(hans.email.as_deref(), Some("info@mueller.ch"));
     assert_eq!(hans.city.as_deref(), Some("Zürich"));
 }
+
+#[test]
+fn rows_show_cantonal_association_of_organisation() {
+    let fx = fixture();
+    let sg = lookups::create(&fx.conn, LookupKind::CantonalAssociation, "SG")
+        .unwrap()
+        .id;
+    fx.conn
+        .execute(
+            "UPDATE organisations SET cantonal_association_id = ?1 WHERE name = 'Bäckerei Müller'",
+            [sg],
+        )
+        .unwrap();
+    let rows = search(&fx.conn, &Filter::default(), today()).unwrap();
+    let kt = |name: &str| {
+        rows.iter()
+            .find(|r| r.display_name == name)
+            .unwrap()
+            .cantonal
+            .clone()
+    };
+    assert_eq!(kt("Bäckerei Müller").as_deref(), Some("SG"));
+    assert_eq!(kt("Hans Müller").as_deref(), Some("SG"));
+    assert_eq!(kt("Confiserie Beispiel"), None);
+    assert_eq!(kt("Eva Privat"), None);
+}

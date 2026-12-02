@@ -37,6 +37,7 @@ export interface ContactRow {
   street: string | null;
   zip: string | null;
   city: string | null;
+  cantonal: string | null;
   po_box: string | null;
   email: string | null;
   phone: string | null;

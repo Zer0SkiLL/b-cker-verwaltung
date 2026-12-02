@@ -9,6 +9,7 @@ const row = {
   street: null,
   zip: null,
   city: null,
+  cantonal: null,
   po_box: null,
   email: 'info@beck.ch',
   phone: null,

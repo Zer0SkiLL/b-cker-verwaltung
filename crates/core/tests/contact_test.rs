@@ -10,6 +10,7 @@ fn row(id: i64, email: Option<&str>) -> ContactRow {
         street: None,
         zip: None,
         city: None,
+        cantonal: None,
         po_box: None,
         email: email.map(String::from),
         phone: None,

@@ -40,6 +40,7 @@
     { key: 'name', label: 'Name' },
     { key: 'organisation', label: 'Betrieb' },
     { key: 'place', label: 'Ort' },
+    { key: 'cantonal', label: 'Kt.' },
     { key: 'email', label: 'Mail' },
     { key: 'phone', label: 'Telefon' },
   ];
@@ -194,11 +195,12 @@
             <td>{row.display_name}</td>
             <td>{row.organisation ?? ''}</td>
             <td>{[row.zip, row.city].filter(Boolean).join(' ')}</td>
+            <td>{row.cantonal ?? ''}</td>
             <td>{#if row.email}{row.email}{:else}<span class="error">fehlt</span>{/if}</td>
             <td>{row.phone ?? row.mobile ?? ''}</td>
           </tr>
         {:else}
-          <tr><td colspan="6">
+          <tr><td colspan="7">
             {#if activeFilterCount(filter) > 0}
               <p class="muted">Keine Treffer für diesen Filter.</p>
               {#if lateHint}<p class="muted osternest">{lateHint}</p>{/if}
