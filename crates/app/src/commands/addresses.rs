@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use verwaltung_core::contact::{email_list, mailto_bcc};
 use verwaltung_core::export::{contact_table, write_csv, write_xlsx};
 use verwaltung_core::model::{Label, LabelGroup, LookupKind, LookupValue, MemberRef};
-use verwaltung_core::query::filter::{search, ContactRow, EntryKind, Filter};
+use verwaltung_core::query::filter::{search, search_with_open, ContactRow, EntryKind, Filter};
 use verwaltung_core::query::recipients::{self, ChoiceInput, OrgRecipients};
 use verwaltung_core::query::saved_groups;
 use verwaltung_core::repo::memberships::CategoryChange;
@@ -40,8 +40,6 @@ pub enum ExportFormat {
 pub struct GroupDto {
     pub id: i64,
     pub name: String,
-    /// Betriebe mit mehreren Möglichkeiten ohne festgelegten Empfänger.
-    pub open: usize,
 }
 
 /// Empfänger-Wahl für einen Betrieb, wie sie die Oberfläche sendet.
@@ -76,14 +74,7 @@ pub fn count_active_members(s: &Session, today: NaiveDate) -> AppResult<i64> {
 }
 
 pub fn search_addresses(s: &Session, filter: &Filter, today: NaiveDate) -> AppResult<SearchResult> {
-    let (rows, open_recipients) = s.read(|c| {
-        let rows = search(c, filter, today)?;
-        let open = match filter.group_id {
-            Some(id) => recipients::open_count(c, id, today)?,
-            None => 0,
-        };
-        Ok((rows, open))
-    })?;
+    let (rows, open_recipients) = s.read(|c| search_with_open(c, filter, today))?;
     let emails = email_list(&rows);
     let mailto = if emails.addresses.is_empty() {
         None
@@ -164,19 +155,17 @@ pub fn change_category(
 }
 
 pub fn list_groups(s: &Session) -> AppResult<Vec<GroupDto>> {
-    let today = chrono::Local::now().date_naive();
-    s.read(|c| {
-        saved_groups::list(c)?
-            .into_iter()
-            .map(|(id, name)| {
-                Ok(GroupDto {
-                    id,
-                    name,
-                    open: recipients::open_count(c, id, today)?,
-                })
-            })
-            .collect()
-    })
+    let groups = s.read(saved_groups::list)?;
+    Ok(groups
+        .into_iter()
+        .map(|(id, name)| GroupDto { id, name })
+        .collect())
+}
+
+/// Betriebe der Gruppe mit mehreren Möglichkeiten ohne festgelegten Empfänger (einzeln geladen,
+/// damit die Liste der Gruppen sofort erscheint).
+pub fn group_open_count(s: &Session, group_id: i64, today: NaiveDate) -> AppResult<usize> {
+    s.read(|c| recipients::open_count(c, group_id, today))
 }
 
 /// Speichert den Filter; stammt er aus einer Gruppe, wird deren Empfänger-Wahl übernommen.

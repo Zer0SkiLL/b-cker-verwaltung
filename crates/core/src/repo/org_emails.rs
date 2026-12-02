@@ -93,12 +93,31 @@ pub fn remove(conn: &Connection, id: i64) -> Result<()> {
 pub fn make_main(conn: &Connection, id: i64) -> Result<()> {
     let extra = get(conn, id)?;
     let org = organisations::get(conn, extra.organisation_id)?;
+    // Die Empfänger-Wahl der Gruppen folgt der Adresse, nicht der Zeile.
+    let main_choices: Vec<i64> = {
+        let mut stmt = conn.prepare(
+            "SELECT id FROM group_recipients WHERE organisation_id = ?1 \
+             AND email_id IS NULL AND person_id IS NULL",
+        )?;
+        let rows = stmt.query_map([org.id], |r| r.get(0))?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()?
+    };
+    conn.execute(
+        "UPDATE group_recipients SET email_id = NULL WHERE email_id = ?1",
+        [id],
+    )?;
     match org.email {
         Some(old) => {
             conn.execute(
                 "UPDATE organisation_emails SET address = ?1, label = ?2 WHERE id = ?3",
                 params![old, org.email_label, id],
             )?;
+            for choice in main_choices {
+                conn.execute(
+                    "UPDATE group_recipients SET email_id = ?1 WHERE id = ?2",
+                    params![id, choice],
+                )?;
+            }
         }
         None => {
             conn.execute("DELETE FROM organisation_emails WHERE id = ?1", [id])?;
@@ -140,20 +159,26 @@ pub fn notes_candidates(conn: &Connection) -> Result<usize> {
 pub fn move_from_notes(conn: &Connection) -> Result<usize> {
     let mut moved = 0;
     for (id, notes) in organisations_with_notes(conn)? {
-        let mut kept = Vec::new();
-        for line in notes.lines() {
+        let mut rest = String::new();
+        let mut changed = false;
+        for line in notes.split_inclusive('\n') {
             match mail_line(line) {
                 Some(addresses) if all_new(conn, id, &addresses)? => {
                     for a in &addresses {
                         add(conn, id, a, None)?;
                         moved += 1;
                     }
+                    changed = true;
                 }
-                _ => kept.push(line),
+                _ => rest.push_str(line),
             }
         }
-        let rest = kept.join("\n");
-        if rest != notes {
+        if changed && !notes.ends_with('\n') {
+            // Die entfernte Zeile war die letzte: deren Zeilenumbruch davor fällt weg.
+            let trimmed = rest.trim_end_matches(['\r', '\n']).len();
+            rest.truncate(trimmed);
+        }
+        if changed {
             let rest = Some(rest).filter(|r| !r.trim().is_empty());
             conn.execute(
                 "UPDATE organisations SET notes = ?1 WHERE id = ?2",

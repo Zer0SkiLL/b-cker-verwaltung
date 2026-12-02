@@ -7,7 +7,8 @@ import { emptyFilter } from '../lib/filters';
 const vorstand = { ...emptyFilter(), label_ids: [4] };
 
 vi.mock('../lib/api', () => ({
-  listGroups: vi.fn(async () => [{ id: 7, name: 'Vorstand', open: 0 }]),
+  listGroups: vi.fn(async () => [{ id: 7, name: 'Vorstand' }]),
+  groupOpenCount: vi.fn(async () => 0),
   groupRecipients: vi.fn(async () => []),
   loadGroup: vi.fn(async () => vorstand),
   deleteGroup: vi.fn(),
@@ -73,7 +74,7 @@ test('wird die Datei beim Umbenennen nur lesend, verschwindet die Eingabe', asyn
 });
 
 test('offene Empfänger: Hinweis und Knopf „Empfänger…“ öffnet den Dialog', async () => {
-  vi.mocked(api.listGroups).mockResolvedValueOnce([{ id: 7, name: 'Vorstand', open: 2 }]);
+  vi.mocked(api.groupOpenCount).mockResolvedValueOnce(2);
   sessionInfo.set({
     path: '/x',
     readOnly: false,

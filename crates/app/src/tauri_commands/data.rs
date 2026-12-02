@@ -195,3 +195,8 @@ pub fn merge_persons(
     state
         .with(|s| crate::commands::duplicates::merge_persons(s, keep, remove, &input, Local::now()))
 }
+
+#[tauri::command(async)]
+pub fn group_open_count(state: State<AppState>, group_id: i64) -> AppResult<usize> {
+    state.with(|s| adr::group_open_count(s, group_id, today()))
+}

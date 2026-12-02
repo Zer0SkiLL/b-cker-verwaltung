@@ -343,3 +343,127 @@ fn group_id_is_not_stored() {
     let id = saved_groups::save(&f.conn, "Mit Nummer", &group_filter(f.group)).unwrap();
     assert_eq!(saved_groups::load(&f.conn, id).unwrap().group_id, None);
 }
+
+// ---------- Fix-Durchgang nach dem Review ----------
+
+#[test]
+fn make_main_keeps_group_recipients() {
+    let f = fixture();
+    let other = saved_groups::save(&f.conn, "Zweite", &Filter::default()).unwrap();
+    recipients::set(
+        &f.conn,
+        f.group,
+        &[(f.org, ChoiceInput::Email { id: f.invoice })],
+    )
+    .unwrap();
+    recipients::set(&f.conn, other, &[(f.org, ChoiceInput::Main)]).unwrap();
+    org_emails::make_main(&f.conn, f.invoice).unwrap();
+    assert_eq!(
+        row_mail(&f.conn, f.group, "Beck am Bach").0.as_deref(),
+        Some("buchhaltung@beck.test")
+    );
+    let rows = search(
+        &f.conn,
+        &Filter {
+            group_id: Some(other),
+            ..Default::default()
+        },
+        today(),
+    )
+    .unwrap();
+    let row = rows
+        .iter()
+        .find(|r| r.display_name == "Beck am Bach")
+        .unwrap();
+    assert_eq!(row.email.as_deref(), Some("info@beck.test"));
+}
+
+#[test]
+fn make_main_without_main_keeps_choice() {
+    let conn = test_conn();
+    let o = org(&conn, "Nur Weitere AG", None);
+    let e = org_emails::add(&conn, o, "a@nur.test", None).unwrap();
+    org_emails::add(&conn, o, "b@nur.test", None).unwrap();
+    let group = group_of_orgs(&conn);
+    recipients::set(&conn, group, &[(o, ChoiceInput::Email { id: e.id })]).unwrap();
+    org_emails::make_main(&conn, e.id).unwrap();
+    assert_eq!(recipients::open_count(&conn, group, today()).unwrap(), 0);
+    assert_eq!(
+        row_mail(&conn, group, "Nur Weitere AG").0.as_deref(),
+        Some("a@nur.test")
+    );
+}
+
+#[test]
+fn person_with_same_mail_is_no_extra_option() {
+    let conn = test_conn();
+    let o = org(&conn, "Gleich AG", Some("info@gleich.test"));
+    let p = person(&conn, "Hans", "Gleich", Some("INFO@gleich.test"));
+    link(&conn, p, o, None);
+    let group = group_of_orgs(&conn);
+    assert_eq!(recipients::options(&conn, o, today()).unwrap().len(), 1);
+    assert_eq!(recipients::open_count(&conn, group, today()).unwrap(), 0);
+}
+
+#[test]
+fn single_person_option_is_used_without_question() {
+    let conn = test_conn();
+    let o = org(&conn, "Ohne Mail AG", None);
+    let p = person(&conn, "Anna", "Aebi", Some("anna@ohne.test"));
+    link(&conn, p, o, None);
+    let group = group_of_orgs(&conn);
+    assert_eq!(recipients::open_count(&conn, group, today()).unwrap(), 0);
+    assert_eq!(
+        row_mail(&conn, group, "Ohne Mail AG").0.as_deref(),
+        Some("anna@ohne.test")
+    );
+}
+
+#[test]
+fn new_mail_that_exists_maps_to_existing_option() {
+    let f = fixture();
+    recipients::set(
+        &f.conn,
+        f.group,
+        &[(
+            f.org,
+            ChoiceInput::New {
+                address: "BUCHHALTUNG@beck.test".into(),
+                label: None,
+            },
+        )],
+    )
+    .unwrap();
+    assert_eq!(org_emails::list(&f.conn, f.org).unwrap().len(), 1);
+    let list = recipients::for_group(&f.conn, f.group, today()).unwrap();
+    assert_eq!(
+        list[0].chosen,
+        Some(RecipientChoice::Email { id: f.invoice })
+    );
+}
+
+#[test]
+fn search_with_open_counts_visible_rows() {
+    let f = fixture();
+    let (rows, open) =
+        verwaltung_core::query::filter::search_with_open(&f.conn, &group_filter(f.group), today())
+            .unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(open, 1);
+}
+
+#[test]
+fn deleted_person_makes_choice_open() {
+    let f = fixture();
+    recipients::set(
+        &f.conn,
+        f.group,
+        &[(f.org, ChoiceInput::Person { id: f.person })],
+    )
+    .unwrap();
+    persons::delete(&f.conn, f.person).unwrap();
+    assert_eq!(
+        recipients::open_count(&f.conn, f.group, today()).unwrap(),
+        1
+    );
+}

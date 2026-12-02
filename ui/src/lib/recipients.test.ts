@@ -1,4 +1,4 @@
-import { choicesToSave, initialSelection, openHint, sameChoice } from './recipients';
+import { choicesToSave, initialSelection, invalidOther, openHint, sameChoice } from './recipients';
 import type { OrgRecipients } from './types';
 
 const option = (choice: OrgRecipients['options'][number]['choice'], email: string) => ({
@@ -66,4 +66,10 @@ test('andere Mail nur mit gültiger Adresse, Bezeichnung getrimmt', () => {
 test('Hinweis in Einzahl und Mehrzahl', () => {
   expect(openHint(1)).toBe('1 Betrieb ohne festgelegten Empfänger – Hauptmail wird verwendet');
   expect(openHint(3)).toBe('3 Betriebe ohne festgelegten Empfänger – Hauptmail wird verwendet');
+});
+
+test('andere Mail ohne gültige Adresse wird gemeldet', () => {
+  const sel = { 1: { kind: 'New' as const, address: 'kurse', label: null }, 3: { kind: 'Main' as const } };
+  expect(invalidOther(sel, [beck, ohne])).toEqual(['Beck am Bach']);
+  expect(invalidOther({ 1: { kind: 'New', address: 'a@b.test', label: null } }, [beck])).toEqual([]);
 });

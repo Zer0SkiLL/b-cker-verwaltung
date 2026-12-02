@@ -249,3 +249,60 @@ fn move_from_notes_keeps_duplicates_as_text() {
     );
     assert_eq!(org_emails::notes_candidates(&conn).unwrap(), 0);
 }
+
+#[test]
+fn main_mail_may_not_repeat_an_extra() {
+    let conn = test_conn();
+    let id = org(&conn, Some("info@beck.test"));
+    org_emails::add(&conn, id, "laden@beck.test", None).unwrap();
+    let err = organisations::update(
+        &conn,
+        id,
+        &OrganisationInput {
+            name: "Beck am Bach".into(),
+            email: Some("LADEN@beck.test".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap_err();
+    assert_eq!(message(err), "Diese Mail ist beim Betrieb bereits erfasst.");
+}
+
+#[test]
+fn row_without_main_shows_first_extra() {
+    let conn = test_conn();
+    let id = org(&conn, None);
+    org_emails::add(&conn, id, "a@beck.test", None).unwrap();
+    org_emails::add(&conn, id, "b@beck.test", None).unwrap();
+    let rows = search(&conn, &Filter::default(), today()).unwrap();
+    assert_eq!(rows[0].email.as_deref(), Some("a@beck.test"));
+    assert_eq!(rows[0].other_emails, vec!["b@beck.test"]);
+}
+
+#[test]
+fn move_from_notes_leaves_other_notes_untouched() {
+    let conn = test_conn();
+    let untouched = org_with_notes(&conn, "x");
+    let moved = org_with_notes(&conn, "x");
+    let raw = |id: i64, notes: &str| {
+        conn.execute(
+            "UPDATE organisations SET notes = ?1 WHERE id = ?2",
+            rusqlite::params![notes, id],
+        )
+        .unwrap();
+    };
+    raw(untouched, "Mail nur am Montag\r\nZweite Zeile\r\n");
+    raw(moved, "Erste\r\nWeitere Mail: x@y.test\r\nLetzte\r\n");
+    org_emails::move_from_notes(&conn).unwrap();
+    assert_eq!(
+        organisations::get(&conn, untouched)
+            .unwrap()
+            .notes
+            .as_deref(),
+        Some("Mail nur am Montag\r\nZweite Zeile\r\n")
+    );
+    assert_eq!(
+        organisations::get(&conn, moved).unwrap().notes.as_deref(),
+        Some("Erste\r\nLetzte\r\n")
+    );
+}

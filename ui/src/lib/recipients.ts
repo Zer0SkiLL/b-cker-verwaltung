@@ -37,6 +37,16 @@ export function choicesToSave(selection: Selection, list: OrgRecipients[]): Choi
   });
 }
 
+/** Betriebe, bei denen „Andere Mail“ gewählt ist, aber keine gültige Adresse steht. */
+export function invalidOther(selection: Selection, list: OrgRecipients[]): string[] {
+  return list
+    .filter((org) => {
+      const picked = selection[org.organisation_id];
+      return picked?.kind === 'New' && cleaned(picked) === null;
+    })
+    .map((org) => org.name);
+}
+
 export function openHint(count: number): string {
   const what = count === 1 ? '1 Betrieb' : `${count} Betriebe`;
   return `${what} ohne festgelegten Empfänger – Hauptmail wird verwendet`;

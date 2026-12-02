@@ -105,6 +105,7 @@ fn main() {
             data::export_import_preview,
             data::export_report,
             data::group_recipients,
+            data::group_open_count,
             data::set_group_recipients,
             data::list_duplicates,
             data::person_duplicates,

@@ -92,7 +92,12 @@ pub fn add_org_email(
     address: &str,
     label: Option<&str>,
 ) -> AppResult<OrgEmail> {
-    s.write(|c| org_emails::add(c, organisation_id, address, label))
+    s.write_mut(|c| {
+        let tx = c.transaction()?;
+        let email = org_emails::add(&tx, organisation_id, address, label)?;
+        tx.commit()?;
+        Ok(email)
+    })
 }
 
 pub fn update_org_email(
@@ -101,11 +106,21 @@ pub fn update_org_email(
     address: &str,
     label: Option<&str>,
 ) -> AppResult<OrgEmail> {
-    s.write(|c| org_emails::update(c, id, address, label))
+    s.write_mut(|c| {
+        let tx = c.transaction()?;
+        let email = org_emails::update(&tx, id, address, label)?;
+        tx.commit()?;
+        Ok(email)
+    })
 }
 
 pub fn remove_org_email(s: &mut Session, id: i64) -> AppResult<()> {
-    s.write(|c| org_emails::remove(c, id))
+    s.write_mut(|c| {
+        let tx = c.transaction()?;
+        org_emails::remove(&tx, id)?;
+        tx.commit()?;
+        Ok(())
+    })
 }
 
 /// Macht eine weitere Mail zur Hauptmail (Tausch in einer Transaktion).

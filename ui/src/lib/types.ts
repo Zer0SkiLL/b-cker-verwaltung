@@ -134,8 +134,6 @@ export interface FilterOptions {
 export interface GroupDto {
   id: number;
   name: string;
-  /** Betriebe mit mehreren Möglichkeiten ohne festgelegten Empfänger. */
-  open: number;
 }
 
 export type RecipientChoice = { kind: 'Main' } | { kind: 'Email'; id: number } | { kind: 'Person'; id: number };

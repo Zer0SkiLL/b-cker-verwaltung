@@ -359,3 +359,17 @@ fn real_estate_wins_over_one_other_flag_silently() {
         assert!(p.report.is_empty(), "{:?}", messages(&p));
     }
 }
+
+#[test]
+fn text_beside_mails_is_kept_in_notes() {
+    let p = csv_plan(&[
+        "OBC-005;TG;WAHR;FALSCH;FALSCH;FALSCH;FALSCH;;;Beck AG;;;;Wiesenweg 12;8500;Frauenfeld;FALSCH;FALSCH;FALSCH;FALSCH;info@b.test (Laden) chef@b.test Hr. Meier;;;;",
+    ]);
+    let org = &p.organisations[0];
+    assert_eq!(org.input.email.as_deref(), Some("info@b.test"));
+    assert_eq!(org.extra_emails, vec!["chef@b.test"]);
+    assert_eq!(
+        org.input.notes.as_deref(),
+        Some("Zur Mail: (Laden) Hr. Meier")
+    );
+}

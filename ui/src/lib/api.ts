@@ -62,6 +62,7 @@ export const loadGroup = (id: number) => call<T.Filter>('load_group', { id });
 export const deleteGroup = (id: number) => call<void>('delete_group', { id });
 export const renameGroup = (id: number, name: string) => call<void>('rename_group', { id, name });
 export const filterOptions = () => call<T.FilterOptions>('filter_options');
+export const groupOpenCount = (groupId: number) => call<number>('group_open_count', { groupId });
 export const groupRecipients = (groupId: number) =>
   call<T.OrgRecipients[]>('group_recipients', { groupId });
 export const setGroupRecipients = (groupId: number, choices: T.ChoiceEntry[]) =>

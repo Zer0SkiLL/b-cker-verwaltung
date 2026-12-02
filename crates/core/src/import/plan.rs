@@ -202,9 +202,14 @@ fn read_row(ctx: &mut RowCtx) -> RowData {
         _ => joined,
     };
     let category = category(ctx);
-    let notes = ctx.text(Field::Notes);
+    let mut notes = ctx.text(Field::Notes);
     let (email, more_emails) = match ctx.text(Field::Email).map(split_mails) {
-        Some((first, more)) => (Some(first), more),
+        Some((first, more, rest)) => {
+            if let Some(rest) = rest {
+                append(&mut notes, format!("Zur Mail: {rest}"));
+            }
+            (Some(first), more)
+        }
         None => (None, Vec::new()),
     };
     RowData {
@@ -275,18 +280,22 @@ fn category(ctx: &mut RowCtx) -> Option<String> {
 }
 
 /// „a@x.ch, b@x.ch“ → erste Adresse und die weiteren. Ohne zweite Adresse bleibt der Text, wie er ist.
-fn split_mails(text: String) -> (String, Vec<String>) {
+/// Erste Mail, weitere Mails und übriger Text (z.B. „(Laden)“), der nicht verloren gehen soll.
+fn split_mails(text: String) -> (String, Vec<String>, Option<String>) {
     let parts: Vec<String> = text
         .split(|c: char| c == ',' || c == ';' || c.is_whitespace())
         .filter(|p| !p.is_empty())
         .map(String::from)
         .collect();
-    if parts.len() < 2 || parts.iter().filter(|p| p.contains('@')).count() < 2 {
-        return (text, Vec::new());
+    if parts.iter().filter(|p| p.contains('@')).count() < 2 {
+        return (text, Vec::new(), None);
     }
-    let mut parts = parts.into_iter();
-    let first = parts.next().unwrap_or_default();
-    (first, parts.collect())
+    let (mails, rest): (Vec<String>, Vec<String>) =
+        parts.into_iter().partition(|p| p.contains('@'));
+    let mut mails = mails.into_iter();
+    let first = mails.next().unwrap_or_default();
+    let rest = (!rest.is_empty()).then(|| rest.join(" "));
+    (first, mails.collect(), rest)
 }
 
 /// Früherer Betrieb mit gleicher OBC-ID und gleichem Namen, aber anderer Adresse (z.B. Tippfehler).

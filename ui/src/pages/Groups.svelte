@@ -13,11 +13,21 @@
   let error = $state<string | null>(null);
   let editing = $state<{ id: number; name: string } | null>(null);
   let recipientsFor = $state<GroupDto | null>(null);
+  /** Offene Betriebe pro Gruppe; wird nach der Liste einzeln geladen. */
+  let open = $state<Record<number, number>>({});
   const readOnly = $derived($readOnlyStore);
 
   $effect(() => {
     void $dataVersion;
-    api.listGroups().then((g) => (groups = g)).catch((err) => (error = (err as Error).message));
+    api
+      .listGroups()
+      .then((g) => {
+        groups = g;
+        for (const group of g) {
+          api.groupOpenCount(group.id).then((n) => (open = { ...open, [group.id]: n })).catch(() => {});
+        }
+      })
+      .catch((err) => (error = (err as Error).message));
   });
 
   async function openGroup(group: GroupDto) {
@@ -71,7 +81,7 @@
             <button onclick={() => (editing = null)}>Abbrechen</button>
           {:else}
             <button class="link" onclick={() => openGroup(group)}>{group.name}</button>
-            {#if group.open > 0}<span class="badge" title="Betriebe mit mehreren Mails ohne festgelegten Empfänger">{group.open} offen</span>{/if}
+            {#if (open[group.id] ?? 0) > 0}<span class="badge" title="Betriebe mit mehreren Mails ohne festgelegten Empfänger">{open[group.id]} offen</span>{/if}
           {/if}
         </td>
         <td class="actions">

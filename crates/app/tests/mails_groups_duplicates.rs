@@ -4,8 +4,8 @@ mod common;
 use chrono::{Local, NaiveDate};
 use common::{db_path, fresh_session, org_input, who};
 use verwaltung_app::commands::addresses::{
-    group_recipients, list_groups, load_group, save_group, search_addresses, set_group_recipients,
-    ChoiceEntry,
+    group_open_count, group_recipients, list_groups, load_group, save_group, search_addresses,
+    set_group_recipients, ChoiceEntry,
 };
 use verwaltung_app::commands::duplicates::{
     dismiss_duplicate, list_duplicates, merge_persons, person_duplicates,
@@ -103,7 +103,8 @@ fn load_group_sets_group_id_and_search_counts_open() {
             .open_recipients,
         0
     );
-    assert_eq!(list_groups(&s).unwrap()[0].open, 1);
+    assert_eq!(list_groups(&s).unwrap()[0].name, "GV");
+    assert_eq!(group_open_count(&s, group, today()).unwrap(), 1);
 
     let list = group_recipients(&s, group, today()).unwrap();
     let invoice = list[0].options[1].choice;
@@ -123,7 +124,7 @@ fn load_group_sets_group_id_and_search_counts_open() {
     let result = search_addresses(&s, &filter, today()).unwrap();
     assert_eq!(result.open_recipients, 0);
     assert_eq!(result.joined_emails, "buchhaltung@beck.test");
-    assert_eq!(list_groups(&s).unwrap()[0].open, 0);
+    assert_eq!(group_open_count(&s, group, today()).unwrap(), 0);
 }
 
 #[test]
@@ -193,4 +194,18 @@ fn read_only_session_cannot_merge() {
     };
     let err = merge_persons(&mut ben, a, b, &input, Local::now()).unwrap_err();
     assert_eq!(err.0, READ_ONLY);
+}
+
+#[test]
+fn deleted_group_in_filter_is_ignored() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = fresh_session(dir.path());
+    org(&mut s, "Beck am Bach", "info@beck.test");
+    let filter = Filter {
+        group_id: Some(999),
+        ..Default::default()
+    };
+    let result = search_addresses(&s, &filter, today()).unwrap();
+    assert_eq!(result.rows.len(), 1);
+    assert_eq!(result.open_recipients, 0);
 }

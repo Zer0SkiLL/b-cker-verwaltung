@@ -70,6 +70,15 @@ pub struct ContactRow {
 }
 
 pub fn search(conn: &Connection, filter: &Filter, today: NaiveDate) -> Result<Vec<ContactRow>> {
+    Ok(search_with_open(conn, filter, today)?.0)
+}
+
+/// Wie [`search`], dazu die Anzahl angezeigter Betriebe ohne festgelegten Empfänger der Gruppe.
+pub fn search_with_open(
+    conn: &Connection,
+    filter: &Filter,
+    today: NaiveDate,
+) -> Result<(Vec<ContactRow>, usize)> {
     let mut rows = Vec::new();
     if filter.wants(EntryKind::Organisation) && !filter.excludes_organisations() {
         for id in matching_ids(conn, filter, Subject::Organisation, today)? {
@@ -82,10 +91,11 @@ pub fn search(conn: &Connection, filter: &Filter, today: NaiveDate) -> Result<Ve
         }
     }
     rows.sort_by_cached_key(|r| (r.display_name.to_lowercase(), r.id));
-    if let Some(group_id) = filter.group_id {
-        super::recipients::resolve(conn, group_id, &mut rows, today)?;
-    }
-    Ok(rows)
+    let open = match filter.group_id {
+        Some(group_id) => super::recipients::resolve(conn, group_id, &mut rows, today)?,
+        None => 0,
+    };
+    Ok((rows, open))
 }
 
 fn matching_ids(
@@ -116,6 +126,9 @@ fn cantonal_name(
 }
 
 fn organisation_row(conn: &Connection, o: &organisations::Organisation) -> Result<ContactRow> {
+    // Ohne Hauptmail gilt die erste weitere Mail.
+    let all = org_emails::all_addresses(conn, o.id)?;
+    let shown = all.first().cloned();
     Ok(ContactRow {
         kind: EntryKind::Organisation,
         id: o.id,
@@ -126,10 +139,10 @@ fn organisation_row(conn: &Connection, o: &organisations::Organisation) -> Resul
         city: o.city.clone(),
         cantonal: cantonal_name(conn, Some(o))?,
         po_box: o.po_box.clone(),
-        email: o.email.clone(),
-        other_emails: org_emails::list(conn, o.id)?
+        email: shown.clone(),
+        other_emails: all
             .into_iter()
-            .map(|e| e.address)
+            .filter(|a| Some(a.to_lowercase()) != shown.as_ref().map(|s| s.to_lowercase()))
             .collect(),
         phone: o.phone.clone(),
         mobile: None,

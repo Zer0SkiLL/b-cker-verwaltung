@@ -296,3 +296,35 @@ fn merge_rejects_same_person() {
         other => panic!("{other:?}"),
     }
 }
+
+#[test]
+fn merge_dedupes_current_affiliation_with_other_dates() {
+    let conn = test_conn();
+    let a = person(&conn, "Hans", "Müller");
+    let b = person(&conn, "Hans", "Müller");
+    let o = org(&conn, "Beck am Bach");
+    link(&conn, a, o);
+    affiliations::create(
+        &conn,
+        &AffiliationInput {
+            person_id: b,
+            organisation_id: o,
+            function_id: function(&conn, "Inhaber"),
+            valid_from: NaiveDate::from_ymd_opt(2001, 1, 1),
+            valid_to: None,
+        },
+    )
+    .unwrap();
+    duplicates::merge(
+        &conn,
+        a,
+        b,
+        &PersonInput {
+            first_name: Some("Hans".into()),
+            last_name: "Müller".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(count(&conn, "affiliations"), 1);
+}

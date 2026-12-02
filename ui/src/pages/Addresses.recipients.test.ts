@@ -19,7 +19,7 @@ vi.mock('../lib/api', () => ({
   filterOptions: vi.fn(async () => null),
   sessionInfo: vi.fn(async () => ({ readOnly: false })),
   saveGroup: vi.fn(async () => 12),
-  listGroups: vi.fn(async () => [{ id: 4, name: 'Lehrbetriebe GV', open: 3 }]),
+  listGroups: vi.fn(async () => [{ id: 4, name: 'Lehrbetriebe GV' }]),
   groupRecipients: vi.fn(async () => recipients),
   setGroupRecipients: vi.fn(async () => undefined),
 }));

@@ -103,6 +103,10 @@ pub fn merge(
          WHERE k.person_id = ?1 AND k.organisation_id = affiliations.organisation_id \
          AND k.function_id = affiliations.function_id \
          AND k.valid_from IS affiliations.valid_from AND k.valid_to IS affiliations.valid_to)",
+        "DELETE FROM affiliations WHERE person_id = ?2 AND valid_to IS NULL AND EXISTS \
+         (SELECT 1 FROM affiliations k WHERE k.person_id = ?1 \
+         AND k.organisation_id = affiliations.organisation_id \
+         AND k.function_id = affiliations.function_id AND k.valid_to IS NULL)",
         "UPDATE affiliations SET person_id = ?1 WHERE person_id = ?2",
         "UPDATE memberships SET person_id = ?1 WHERE person_id = ?2",
         "DELETE FROM label_assignments WHERE person_id = ?2 AND label_id IN \

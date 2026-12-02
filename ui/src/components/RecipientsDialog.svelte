@@ -2,7 +2,7 @@
   // Pro Betrieb mit mehreren Mails oder Personen wählen, wer die Mails der Gruppe erhält.
   import { onMount } from 'svelte';
   import * as api from '../lib/api';
-  import { choicesToSave, initialSelection, sameChoice, type Selection } from '../lib/recipients';
+  import { choicesToSave, initialSelection, invalidOther, sameChoice, type Selection } from '../lib/recipients';
   import { runWrite } from '../lib/session';
   import type { OrgRecipients, RecipientChoice } from '../lib/types';
 
@@ -43,6 +43,11 @@
 
   async function apply() {
     if (!list) return;
+    const invalid = invalidOther(selection, list);
+    if (invalid.length > 0) {
+      error = `Bitte eine gültige Mailadresse eingeben: ${invalid.join(', ')}`;
+      return;
+    }
     const choices = choicesToSave(selection, list);
     try {
       if (choices.length > 0) await runWrite(() => api.setGroupRecipients(groupId, choices));
@@ -72,8 +77,8 @@
         {#each list as org (org.organisation_id)}
           {@const current = selection[org.organisation_id]}
           <fieldset>
-            <legend>{org.name}{#if org.chosen === null}<span class="muted"> · offen</span>{/if}</legend>
-            {#each org.options as option (option.label)}
+            <legend>{org.name}{#if org.chosen === null}&nbsp;<span class="muted">· offen</span>{/if}</legend>
+            {#each org.options as option ('id' in option.choice ? `${option.choice.kind}-${option.choice.id}` : option.choice.kind)}
               <label class="choice">
                 <input
                   type="radio"

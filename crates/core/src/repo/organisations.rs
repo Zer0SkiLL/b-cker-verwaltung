@@ -78,6 +78,17 @@ pub fn create(conn: &Connection, input: &OrganisationInput) -> Result<Organisati
 
 pub fn update(conn: &Connection, id: i64, input: &OrganisationInput) -> Result<Organisation> {
     let c = cleaned(input)?;
+    if let Some(mail) = &c.email {
+        let lower = mail.to_lowercase();
+        if crate::repo::org_emails::list(conn, id)?
+            .iter()
+            .any(|e| e.address.to_lowercase() == lower)
+        {
+            return Err(CoreError::Validation(
+                "Diese Mail ist beim Betrieb bereits erfasst.".into(),
+            ));
+        }
+    }
     let changed = conn.execute(
         "UPDATE organisations SET name = ?1, addition = ?2, street = ?3, po_box = ?4, zip = ?5, city = ?6, \
          phone = ?7, email = ?8, website = ?9, branches = ?10, apprentice_count = ?11, notes = ?12, \

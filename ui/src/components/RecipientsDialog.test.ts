@@ -74,3 +74,25 @@ test('ohne Betriebe mit mehreren Möglichkeiten: nur Hinweis', async () => {
   expect(await screen.findByText('Alle Betriebe dieser Gruppe haben nur eine Mail. Es gibt nichts festzulegen.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Schliessen' })).toBeInTheDocument();
 });
+
+test('andere Mail ohne @: Hinweis, Fenster bleibt offen', async () => {
+  const onclose = vi.fn();
+  const user = userEvent.setup();
+  render(RecipientsDialog, { groupId: 3, groupName: 'GV', onclose });
+  await user.type(await screen.findByLabelText('Andere Mail für Beck am Bach'), 'kurse');
+  await user.click(screen.getByRole('button', { name: 'Übernehmen' }));
+  expect(screen.getByText('Bitte eine gültige Mailadresse eingeben: Beck am Bach')).toBeInTheDocument();
+  expect(api.setGroupRecipients).not.toHaveBeenCalled();
+  expect(onclose).not.toHaveBeenCalled();
+});
+
+test('gleichnamige Personen mit gleicher Beschriftung stören die Liste nicht', async () => {
+  const same = { ...list[0], options: [
+    list[0].options[0],
+    { choice: { kind: 'Person' as const, id: 8 }, email: 'h@x.test', label: 'Hans Müller – Inhaber – h@x.test', main: false },
+    { choice: { kind: 'Person' as const, id: 9 }, email: 'h@x.test', label: 'Hans Müller – Inhaber – h@x.test', main: false },
+  ] };
+  vi.mocked(api.groupRecipients).mockResolvedValueOnce([same]);
+  render(RecipientsDialog, { groupId: 3, groupName: 'GV', onclose: vi.fn() });
+  expect(await screen.findAllByLabelText('Hans Müller – Inhaber – h@x.test')).toHaveLength(2);
+});

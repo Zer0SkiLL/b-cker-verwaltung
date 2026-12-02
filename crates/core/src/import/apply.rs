@@ -79,10 +79,7 @@ fn import_organisation(conn: &Connection, org: &PlannedOrganisation) -> Result<(
         },
     )?;
     for mail in &org.extra_emails {
-        match org_emails::add(conn, created.id, mail, None) {
-            Ok(_) | Err(CoreError::Validation(_)) => {}
-            Err(e) => return Err(e),
-        }
+        org_emails::add(conn, created.id, mail, None)?;
     }
     let member = MemberRef::Organisation(created.id);
     membership(conn, member, &org.category, org.joined, org.left)?;
