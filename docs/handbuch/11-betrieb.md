@@ -10,6 +10,10 @@ Auf der Seite eines Betriebs pflegen Sie Adresse, Personen, Mitgliedschaft und L
 
 Ändern Sie Felder, erscheint **Ungespeicherte Änderungen**. Erst **Speichern** übernimmt sie.
 
+## Kategorie
+
+Gleich unter dem Namen steht die **Kategorie**. Wählen Sie eine andere, gilt sie sofort für die laufende Mitgliedschaft. Hat der Betrieb noch keine Mitgliedschaft, entsteht eine ohne Eintrittsdatum. Bei einem ausgetretenen Betrieb ist das Feld gesperrt.
+
 ## Bereiche
 
 - **Personen:** Wer gehört zum Betrieb, mit welcher Funktion. **Person verknüpfen** fügt jemanden hinzu, **Beenden** beendet eine Funktion (bleibt als frühere erhalten), **Frühere anzeigen** blendet beendete ein.

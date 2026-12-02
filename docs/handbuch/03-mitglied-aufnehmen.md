@@ -14,7 +14,7 @@ Die Aufnahme läuft in Stufen: Antrag → Vorstandssitzung (VS) → provisorisch
 1. Gehen Sie auf **Adressen** und klicken Sie auf **Neuer Betrieb**.
 2. Füllen Sie mindestens **Name / Firma** aus, dazu Adresse, Mail und Telefon. Klicken Sie auf **Speichern**.
 3. Unter **Mitgliedschaft** klicken Sie auf **Mitgliedschaft erfassen**.
-4. Wählen Sie die **Kategorie**, zum Beispiel „Mitglied mit Geschäft“. Lassen Sie **Eintritt** leer. Klicken Sie auf **Speichern**.
+4. Wählen Sie die **Kategorie**, zum Beispiel „Mitglied mit Geschäft“. Lassen Sie **Eintritt** leer. Klicken Sie auf **Speichern**. (Die Kategorie lässt sich später jederzeit gleich unter dem Namen ändern.)
 5. Unter **Labels** wählen Sie „provisorisch“ und klicken auf **Hinzufügen**.
 6. Unter **Personen** klicken Sie auf **Person verknüpfen**, um die Inhaberin oder den Inhaber mit Funktion zu erfassen. (Beim Excel-Import erhalten Personen zunächst die Funktion „Kontaktperson“; ändern Sie sie bei Bedarf mit **Bearbeiten**.)
 
