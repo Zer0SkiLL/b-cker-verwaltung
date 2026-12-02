@@ -6,25 +6,18 @@ Hier steht, was in jeder Version neu ist. Die neueste Version steht oben.
 
 ### Neu
 
-- Spalte „Kt.“ (Kantonalverband) in Adressen und im Excel- und CSV-Export
-- Kategorie für ein Mitglied oder die ganze Liste setzen (Datenkern und Befehle)
+- Mehrere Mails pro Betrieb, jede mit eigener Bezeichnung (z.B. „Rechnung“, „Laden“); eine davon ist die Hauptmail
+- Beim Speichern einer Gruppe festlegen, wer bei Betrieben mit mehreren Mails die Post erhält; nachträglich unter „Gruppen › Empfänger…“ änderbar
+- Doppelte Personen anzeigen und nach Rückfrage zusammenführen (Einstellungen › Doppelte Personen)
+- Import übernimmt alle Mails eines Betriebs; weitere Mails aus früheren Importen lassen sich aus den Bemerkungen übernehmen
 - Kategorie direkt im Eintrag wählen und für die ganze Adressliste ändern
+- Spalte „Kt.“ (Kantonalverband) in Adressen und im Excel- und CSV-Export, dazu „Weitere Mails“ im Export
 - Personen und Betriebe in Auswahlfeldern per Tippen suchen (Namensteil genügt)
-- Betriebe können mehrere Mails mit eigener Bezeichnung haben (Datenkern)
-- Export enthält die weiteren Mails eines Betriebs
-- Import übernimmt alle Mails eines Betriebs; weitere Mails lassen sich aus den Bemerkungen übernehmen
-- Gruppen merken sich pro Betrieb, welche Mail oder Person die Post erhält (Datenkern)
-- Gleichnamige Personen finden und zusammenführen (Datenkern)
-- Weitere Mails mit Bezeichnung beim Betrieb erfassen
-- Beim Speichern einer Gruppe festlegen, wer bei Betrieben mit mehreren Mails die Post erhält
-- Doppelte Personen anzeigen und nach Rückfrage zusammenführen; weitere Mails aus den Bemerkungen übernehmen
 - Betriebe und Personen in der Adressliste an Symbol und fettem Namen erkennbar
-- Fenster „Empfänger festlegen“ zeigt den Ort jedes Betriebs
 
 ### Behoben
 
 - Import ordnet Zeilen mit „Immog“ immer der Immobiliengesellschaft zu, auch bei einem zweiten Kreuz
-- Empfänger der Gruppen bleiben beim Wechsel der Hauptmail erhalten, Import verliert keinen Text neben Mails, schnellere Gruppenliste
 - Ältere Datei lässt sich auch nur lesend öffnen, ohne Fehlermeldung zu fehlenden Spalten
 
 ## [0.7.0] – 01.12.2026
