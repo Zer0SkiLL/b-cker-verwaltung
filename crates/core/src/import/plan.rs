@@ -557,7 +557,10 @@ fn merge_into(
 fn individual(d: RowData, person: PlannedPerson) -> PlannedIndividual {
     let mut notes = d.notes;
     if !d.more_emails.is_empty() {
-        append(&mut notes, format!("Weitere Mail: {}", d.more_emails.join(", ")));
+        append(
+            &mut notes,
+            format!("Weitere Mail: {}", d.more_emails.join(", ")),
+        );
     }
     if let Some(id) = d.legacy_id {
         append(&mut notes, format!("OBC-ID: {id}"));

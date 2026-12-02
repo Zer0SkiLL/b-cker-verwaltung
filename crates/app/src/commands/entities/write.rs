@@ -1,6 +1,7 @@
 use verwaltung_core::repo::affiliations::{self, Affiliation, AffiliationInput};
 use verwaltung_core::repo::assignments::{self, Assignment, AssignmentInput};
 use verwaltung_core::repo::memberships::{self, Membership, MembershipInput};
+use verwaltung_core::repo::org_emails::{self, OrgEmail};
 use verwaltung_core::repo::organisations::{self, Organisation, OrganisationInput};
 use verwaltung_core::repo::persons::{self, Person, PersonInput};
 
@@ -83,4 +84,58 @@ pub fn assign_label(s: &mut Session, input: &AssignmentInput) -> AppResult<Assig
 
 pub fn unassign_label(s: &mut Session, id: i64) -> AppResult<()> {
     s.write(|c| assignments::unassign(c, id))
+}
+
+pub fn add_org_email(
+    s: &mut Session,
+    organisation_id: i64,
+    address: &str,
+    label: Option<&str>,
+) -> AppResult<OrgEmail> {
+    s.write(|c| org_emails::add(c, organisation_id, address, label))
+}
+
+pub fn update_org_email(
+    s: &mut Session,
+    id: i64,
+    address: &str,
+    label: Option<&str>,
+) -> AppResult<OrgEmail> {
+    s.write(|c| org_emails::update(c, id, address, label))
+}
+
+pub fn remove_org_email(s: &mut Session, id: i64) -> AppResult<()> {
+    s.write(|c| org_emails::remove(c, id))
+}
+
+/// Macht eine weitere Mail zur Hauptmail (Tausch in einer Transaktion).
+pub fn make_main_email(s: &mut Session, id: i64) -> AppResult<()> {
+    s.write_mut(|c| {
+        let tx = c.transaction()?;
+        org_emails::make_main(&tx, id)?;
+        tx.commit()?;
+        Ok(())
+    })
+}
+
+/// Bisher verwendete Bezeichnungen, als Vorschläge beim Tippen.
+pub fn email_labels(s: &Session) -> AppResult<Vec<String>> {
+    s.read(org_emails::labels)
+}
+
+/// Anzahl Betriebe mit weiteren Mails in den Bemerkungen (vom früheren Import).
+pub fn mail_notes_candidates(s: &Session) -> AppResult<usize> {
+    s.read(org_emails::notes_candidates)
+}
+
+/// Verschiebt diese Mails in die Mailliste (alles oder nichts).
+pub fn move_mails_from_notes(s: &mut Session) -> AppResult<usize> {
+    let moved = s.write_mut(|c| {
+        let tx = c.transaction()?;
+        let moved = org_emails::move_from_notes(&tx)?;
+        tx.commit()?;
+        Ok(moved)
+    })?;
+    log::info!("Mails aus Bemerkungen übernommen: {moved}");
+    Ok(moved)
 }

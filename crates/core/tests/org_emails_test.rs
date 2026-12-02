@@ -179,7 +179,10 @@ fn labels_are_distinct_sorted() {
     .id;
     org_emails::add(&conn, id, "a@beck.test", Some("laden")).unwrap();
     org_emails::add(&conn, id, "b@beck.test", Some("Rechnung")).unwrap();
-    assert_eq!(org_emails::labels(&conn).unwrap(), vec!["laden", "Rechnung"]);
+    assert_eq!(
+        org_emails::labels(&conn).unwrap(),
+        vec!["laden", "Rechnung"]
+    );
 }
 
 #[test]

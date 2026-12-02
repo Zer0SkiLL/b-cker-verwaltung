@@ -147,3 +147,51 @@ pub fn export_report(report: Vec<imp::ReportEntryDto>, path: String) -> AppResul
 pub fn rename_group(state: State<AppState>, id: i64, name: String) -> AppResult<()> {
     state.with(|s| adr::rename_group(s, id, &name))
 }
+
+#[tauri::command(async)]
+pub fn group_recipients(
+    state: State<AppState>,
+    group_id: i64,
+) -> AppResult<Vec<verwaltung_core::query::recipients::OrgRecipients>> {
+    state.with(|s| adr::group_recipients(s, group_id, today()))
+}
+
+#[tauri::command(async)]
+pub fn set_group_recipients(
+    state: State<AppState>,
+    group_id: i64,
+    choices: Vec<adr::ChoiceEntry>,
+) -> AppResult<()> {
+    state.with(|s| adr::set_group_recipients(s, group_id, choices))
+}
+
+#[tauri::command(async)]
+pub fn list_duplicates(
+    state: State<AppState>,
+) -> AppResult<Vec<Vec<verwaltung_core::repo::duplicates::DuplicateEntry>>> {
+    state.with(|s| crate::commands::duplicates::list_duplicates(s, today()))
+}
+
+#[tauri::command(async)]
+pub fn person_duplicates(
+    state: State<AppState>,
+    id: i64,
+) -> AppResult<Vec<verwaltung_core::repo::duplicates::DuplicateEntry>> {
+    state.with(|s| crate::commands::duplicates::person_duplicates(s, id, today()))
+}
+
+#[tauri::command(async)]
+pub fn dismiss_duplicate(state: State<AppState>, a: i64, b: i64) -> AppResult<()> {
+    state.with(|s| crate::commands::duplicates::dismiss_duplicate(s, a, b))
+}
+
+#[tauri::command(async)]
+pub fn merge_persons(
+    state: State<AppState>,
+    keep: i64,
+    remove: i64,
+    input: verwaltung_core::repo::persons::PersonInput,
+) -> AppResult<verwaltung_core::repo::persons::Person> {
+    state
+        .with(|s| crate::commands::duplicates::merge_persons(s, keep, remove, &input, Local::now()))
+}

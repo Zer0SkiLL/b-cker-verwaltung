@@ -22,9 +22,16 @@ pub enum RecipientChoice {
 #[serde(tag = "kind")]
 pub enum ChoiceInput {
     Main,
-    Email { id: i64 },
-    Person { id: i64 },
-    New { address: String, label: Option<String> },
+    Email {
+        id: i64,
+    },
+    Person {
+        id: i64,
+    },
+    New {
+        address: String,
+        label: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -166,8 +173,8 @@ pub fn resolve(
         .filter(|r| r.kind == EntryKind::Organisation)
     {
         let options = options(conn, row.id, today)?;
-        let chosen = stored(conn, group_id, row.id)?
-            .and_then(|c| options.iter().find(|o| o.choice == c));
+        let chosen =
+            stored(conn, group_id, row.id)?.and_then(|c| options.iter().find(|o| o.choice == c));
         match chosen {
             Some(option) => {
                 let lower = option.email.to_lowercase();

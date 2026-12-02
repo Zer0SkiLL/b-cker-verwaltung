@@ -50,7 +50,12 @@ fn person(conn: &Connection, first: &str, last: &str, mail: Option<&str>) -> i64
     .id
 }
 
-fn link(conn: &Connection, person_id: i64, organisation_id: i64, valid_to: Option<NaiveDate>) -> i64 {
+fn link(
+    conn: &Connection,
+    person_id: i64,
+    organisation_id: i64,
+    valid_to: Option<NaiveDate>,
+) -> i64 {
     affiliations::create(
         conn,
         &AffiliationInput {
@@ -130,22 +135,38 @@ fn single_option_is_not_listed() {
     let conn = test_conn();
     org(&conn, "Brotkorb Probe", Some("info@brotkorb.test"));
     let group = group_of_orgs(&conn);
-    assert!(recipients::for_group(&conn, group, today()).unwrap().is_empty());
+    assert!(recipients::for_group(&conn, group, today())
+        .unwrap()
+        .is_empty());
     assert_eq!(recipients::open_count(&conn, group, today()).unwrap(), 0);
 }
 
 #[test]
 fn multi_option_is_open_until_chosen() {
     let f = fixture();
-    assert_eq!(recipients::open_count(&f.conn, f.group, today()).unwrap(), 1);
+    assert_eq!(
+        recipients::open_count(&f.conn, f.group, today()).unwrap(),
+        1
+    );
     let list = recipients::for_group(&f.conn, f.group, today()).unwrap();
     assert_eq!(list.len(), 1);
     assert_eq!(list[0].name, "Beck am Bach");
     assert_eq!(list[0].chosen, None);
-    recipients::set(&f.conn, f.group, &[(f.org, ChoiceInput::Email { id: f.invoice })]).unwrap();
-    assert_eq!(recipients::open_count(&f.conn, f.group, today()).unwrap(), 0);
+    recipients::set(
+        &f.conn,
+        f.group,
+        &[(f.org, ChoiceInput::Email { id: f.invoice })],
+    )
+    .unwrap();
+    assert_eq!(
+        recipients::open_count(&f.conn, f.group, today()).unwrap(),
+        0
+    );
     let list = recipients::for_group(&f.conn, f.group, today()).unwrap();
-    assert_eq!(list[0].chosen, Some(RecipientChoice::Email { id: f.invoice }));
+    assert_eq!(
+        list[0].chosen,
+        Some(RecipientChoice::Email { id: f.invoice })
+    );
 }
 
 #[test]
@@ -165,20 +186,33 @@ fn open_entries_come_first() {
 #[test]
 fn search_with_group_uses_chosen_mail() {
     let f = fixture();
-    recipients::set(&f.conn, f.group, &[(f.org, ChoiceInput::Email { id: f.invoice })]).unwrap();
+    recipients::set(
+        &f.conn,
+        f.group,
+        &[(f.org, ChoiceInput::Email { id: f.invoice })],
+    )
+    .unwrap();
     let (email, others) = row_mail(&f.conn, f.group, "Beck am Bach");
     assert_eq!(email.as_deref(), Some("buchhaltung@beck.test"));
     assert_eq!(others, vec!["info@beck.test"]);
     // Ohne Gruppe gilt die Hauptmail.
     let rows = search(&f.conn, &Filter::default(), today()).unwrap();
-    let row = rows.iter().find(|r| r.display_name == "Beck am Bach").unwrap();
+    let row = rows
+        .iter()
+        .find(|r| r.display_name == "Beck am Bach")
+        .unwrap();
     assert_eq!(row.email.as_deref(), Some("info@beck.test"));
 }
 
 #[test]
 fn person_choice_uses_person_mail() {
     let f = fixture();
-    recipients::set(&f.conn, f.group, &[(f.org, ChoiceInput::Person { id: f.person })]).unwrap();
+    recipients::set(
+        &f.conn,
+        f.group,
+        &[(f.org, ChoiceInput::Person { id: f.person })],
+    )
+    .unwrap();
     let (email, others) = row_mail(&f.conn, f.group, "Beck am Bach");
     assert_eq!(email.as_deref(), Some("hans@beck.test"));
     assert_eq!(others, vec!["info@beck.test", "buchhaltung@beck.test"]);
@@ -200,24 +234,46 @@ fn new_mail_is_added_to_organisation() {
     )
     .unwrap();
     let extras = org_emails::list(&f.conn, f.org).unwrap();
-    let added = extras.iter().find(|e| e.address == "kurse@beck.test").unwrap();
+    let added = extras
+        .iter()
+        .find(|e| e.address == "kurse@beck.test")
+        .unwrap();
     assert_eq!(added.label.as_deref(), Some("Kurse"));
-    assert_eq!(row_mail(&f.conn, f.group, "Beck am Bach").0.as_deref(), Some("kurse@beck.test"));
+    assert_eq!(
+        row_mail(&f.conn, f.group, "Beck am Bach").0.as_deref(),
+        Some("kurse@beck.test")
+    );
 }
 
 #[test]
 fn removed_mail_makes_choice_open() {
     let f = fixture();
-    recipients::set(&f.conn, f.group, &[(f.org, ChoiceInput::Email { id: f.invoice })]).unwrap();
+    recipients::set(
+        &f.conn,
+        f.group,
+        &[(f.org, ChoiceInput::Email { id: f.invoice })],
+    )
+    .unwrap();
     org_emails::remove(&f.conn, f.invoice).unwrap();
-    assert_eq!(recipients::open_count(&f.conn, f.group, today()).unwrap(), 1);
-    assert_eq!(row_mail(&f.conn, f.group, "Beck am Bach").0.as_deref(), Some("info@beck.test"));
+    assert_eq!(
+        recipients::open_count(&f.conn, f.group, today()).unwrap(),
+        1
+    );
+    assert_eq!(
+        row_mail(&f.conn, f.group, "Beck am Bach").0.as_deref(),
+        Some("info@beck.test")
+    );
 }
 
 #[test]
 fn ended_affiliation_makes_choice_open() {
     let f = fixture();
-    recipients::set(&f.conn, f.group, &[(f.org, ChoiceInput::Person { id: f.person })]).unwrap();
+    recipients::set(
+        &f.conn,
+        f.group,
+        &[(f.org, ChoiceInput::Person { id: f.person })],
+    )
+    .unwrap();
     let a = affiliations::get(&f.conn, f.affiliation).unwrap();
     affiliations::update(
         &f.conn,
@@ -231,8 +287,14 @@ fn ended_affiliation_makes_choice_open() {
         },
     )
     .unwrap();
-    assert_eq!(recipients::open_count(&f.conn, f.group, today()).unwrap(), 1);
-    assert_eq!(row_mail(&f.conn, f.group, "Beck am Bach").0.as_deref(), Some("info@beck.test"));
+    assert_eq!(
+        recipients::open_count(&f.conn, f.group, today()).unwrap(),
+        1
+    );
+    assert_eq!(
+        row_mail(&f.conn, f.group, "Beck am Bach").0.as_deref(),
+        Some("info@beck.test")
+    );
 }
 
 #[test]
@@ -247,13 +309,21 @@ fn org_without_mail_only_persons() {
     assert_eq!(recipients::open_count(&conn, group, today()).unwrap(), 1);
     assert_eq!(row_mail(&conn, group, "Ohne Mail AG").0, None);
     recipients::set(&conn, group, &[(o, ChoiceInput::Person { id: b })]).unwrap();
-    assert_eq!(row_mail(&conn, group, "Ohne Mail AG").0.as_deref(), Some("beat@ohne.test"));
+    assert_eq!(
+        row_mail(&conn, group, "Ohne Mail AG").0.as_deref(),
+        Some("beat@ohne.test")
+    );
 }
 
 #[test]
 fn copy_takes_choices() {
     let f = fixture();
-    recipients::set(&f.conn, f.group, &[(f.org, ChoiceInput::Email { id: f.invoice })]).unwrap();
+    recipients::set(
+        &f.conn,
+        f.group,
+        &[(f.org, ChoiceInput::Email { id: f.invoice })],
+    )
+    .unwrap();
     let other = saved_groups::save(&f.conn, "Kopie", &Filter::default()).unwrap();
     recipients::copy(&f.conn, f.group, other).unwrap();
     assert_eq!(recipients::open_count(&f.conn, other, today()).unwrap(), 0);

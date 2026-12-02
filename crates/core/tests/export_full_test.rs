@@ -214,7 +214,8 @@ fn full_export_contains_extra_mails() {
         },
     )
     .unwrap();
-    verwaltung_core::repo::org_emails::add(&conn, org.id, "laden@beck.test", Some("Laden")).unwrap();
+    verwaltung_core::repo::org_emails::add(&conn, org.id, "laden@beck.test", Some("Laden"))
+        .unwrap();
     verwaltung_core::repo::org_emails::add(&conn, org.id, "kurse@beck.test", None).unwrap();
     let (_d, mut wb) = export(&conn);
     let rows = sheet(&mut wb, "Betriebe");

@@ -10,6 +10,7 @@ use verwaltung_core::import::apply::apply;
 use verwaltung_core::import::mapping::{Field, Mapping};
 use verwaltung_core::import::plan::{plan, reconcile, ImportPlan};
 use verwaltung_core::import::sheet::{read_first_sheet, Sheet};
+use verwaltung_core::repo::duplicates;
 use verwaltung_core::storage::backup::{backup_to_dir, db_stem, local_backup_dir};
 
 use super::import_preview::{export_table, individuals, new_entries, organisations, report_dtos};
@@ -87,6 +88,8 @@ pub struct ImportSummaryDto {
     pub report: Vec<ReportEntryDto>,
     /// Sicherung von unmittelbar vor dem Import (für „Import rückgängig machen“).
     pub undo_backup: String,
+    /// Personen mit gleichem Namen nach dem Import (zum Prüfen unter „Doppelte Personen“).
+    pub same_name_persons: usize,
 }
 
 pub fn field_key(field: Field) -> &'static str {
@@ -216,12 +219,19 @@ pub fn import_apply(
     )?;
     let summary = s.write_mut(|c| apply(c, &planned))?;
     s.remember_import_backup(backup.clone());
+    let same_name_persons = s.read(|c| {
+        Ok(duplicates::find(c, now.date_naive())?
+            .iter()
+            .map(Vec::len)
+            .sum::<usize>())
+    })?;
     Ok(ImportSummaryDto {
         organisations: summary.organisations,
         persons: summary.persons,
         individuals: summary.individuals,
         report: report_dtos(&summary.report),
         undo_backup: backup.display().to_string(),
+        same_name_persons,
     })
 }
 

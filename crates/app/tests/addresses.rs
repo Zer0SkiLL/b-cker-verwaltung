@@ -94,7 +94,13 @@ fn groups_roundtrip() {
     let groups = list_groups(&s).unwrap();
     assert_eq!(groups.len(), 1);
     assert_eq!(groups[0].name, "Prüfungsexperten");
-    assert_eq!(load_group(&s, id).unwrap(), filter);
+    assert_eq!(
+        load_group(&s, id).unwrap(),
+        Filter {
+            group_id: Some(id),
+            ..filter
+        }
+    );
     delete_group(&mut s, id).unwrap();
     assert!(list_groups(&s).unwrap().is_empty());
 }

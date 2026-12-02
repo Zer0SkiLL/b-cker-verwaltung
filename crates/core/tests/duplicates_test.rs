@@ -86,8 +86,14 @@ fn name_key_ignores_case_space_umlaut() {
         name_key(Some("Hans"), "Müller"),
         name_key(Some(" hans "), "MUELLER")
     );
-    assert_eq!(name_key(Some("René"), "Bär"), name_key(Some("rene"), "baer"));
-    assert_eq!(name_key(Some("Anna  Lena"), "Aebi"), name_key(Some("anna lena"), "aebi"));
+    assert_eq!(
+        name_key(Some("René"), "Bär"),
+        name_key(Some("rene"), "baer")
+    );
+    assert_eq!(
+        name_key(Some("Anna  Lena"), "Aebi"),
+        name_key(Some("anna lena"), "aebi")
+    );
     assert_ne!(
         name_key(Some("Hanna"), "Müller-Beck"),
         name_key(Some("Hans"), "Müller")
@@ -117,7 +123,9 @@ fn dismissed_pair_is_hidden() {
     duplicates::dismiss(&conn, b, a).unwrap();
     duplicates::dismiss(&conn, a, b).unwrap();
     assert!(duplicates::find(&conn, today()).unwrap().is_empty());
-    assert!(duplicates::for_person(&conn, a, today()).unwrap().is_empty());
+    assert!(duplicates::for_person(&conn, a, today())
+        .unwrap()
+        .is_empty());
 }
 
 #[test]
@@ -127,7 +135,10 @@ fn three_with_one_dismissed_pair_still_listed() {
     let b = person(&conn, "Hans", "Müller");
     let c = person(&conn, "Hans", "Müller");
     duplicates::dismiss(&conn, a, b).unwrap();
-    assert_eq!(ids(&duplicates::find(&conn, today()).unwrap()), vec![vec![a, b, c]]);
+    assert_eq!(
+        ids(&duplicates::find(&conn, today()).unwrap()),
+        vec![vec![a, b, c]]
+    );
     let others: Vec<i64> = duplicates::for_person(&conn, a, today())
         .unwrap()
         .iter()
@@ -156,8 +167,11 @@ fn merge_moves_everything() {
         },
     )
     .unwrap();
-    conn.execute("UPDATE persons SET email = 'hans@brotkorb.test' WHERE id = ?1", [b])
-        .unwrap();
+    conn.execute(
+        "UPDATE persons SET email = 'hans@brotkorb.test' WHERE id = ?1",
+        [b],
+    )
+    .unwrap();
     verwaltung_core::repo::org_emails::add(&conn, o, "info@brotkorb.test", None).unwrap();
     let group = saved_groups::save(&conn, "Alle", &Filter::default()).unwrap();
     recipients::set(&conn, group, &[(o, ChoiceInput::Person { id: b })]).unwrap();
@@ -176,12 +190,24 @@ fn merge_moves_everything() {
     .unwrap();
     assert_eq!(merged.id, a);
     assert!(persons::get(&conn, b).is_err());
-    assert_eq!(affiliations::for_person(&conn, a, true, today()).unwrap().len(), 1);
-    assert_eq!(assignments::for_target(&conn, &MemberRef::Person(a)).unwrap().len(), 1);
+    assert_eq!(
+        affiliations::for_person(&conn, a, true, today())
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(
+        assignments::for_target(&conn, &MemberRef::Person(a))
+            .unwrap()
+            .len(),
+        1
+    );
     assert_eq!(teams::members(&conn, t.id).unwrap().len(), 1);
     assert_eq!(teams::members(&conn, t.id).unwrap()[0].person_id, a);
     assert_eq!(
-        memberships::for_member(&conn, &MemberRef::Person(a)).unwrap().len(),
+        memberships::for_member(&conn, &MemberRef::Person(a))
+            .unwrap()
+            .len(),
         1
     );
     let person_choice: i64 = conn
@@ -220,7 +246,10 @@ fn merge_dedupes_shared_relations() {
     assert_eq!(count(&conn, "team_members"), 1);
     assert_eq!(count(&conn, "not_duplicates"), 0);
     // Ohne eigene Rolle übernimmt die verbleibende Person die Rolle der anderen.
-    assert_eq!(teams::members(&conn, t.id).unwrap()[0].role.as_deref(), Some("Experte"));
+    assert_eq!(
+        teams::members(&conn, t.id).unwrap()[0].role.as_deref(),
+        Some("Experte")
+    );
 }
 
 #[test]

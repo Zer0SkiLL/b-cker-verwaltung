@@ -355,7 +355,12 @@ fn organisation_row_has_other_emails() {
     .unwrap();
     verwaltung_core::repo::org_emails::add(&conn, org.id, "a@beck.test", None).unwrap();
     verwaltung_core::repo::org_emails::add(&conn, org.id, "b@beck.test", None).unwrap();
-    let rows = search(&conn, &Filter::default(), chrono::NaiveDate::from_ymd_opt(2026, 12, 2).unwrap()).unwrap();
+    let rows = search(
+        &conn,
+        &Filter::default(),
+        chrono::NaiveDate::from_ymd_opt(2026, 12, 2).unwrap(),
+    )
+    .unwrap();
     assert_eq!(rows[0].email.as_deref(), Some("info@beck.test"));
     assert_eq!(rows[0].other_emails, vec!["a@beck.test", "b@beck.test"]);
 }
