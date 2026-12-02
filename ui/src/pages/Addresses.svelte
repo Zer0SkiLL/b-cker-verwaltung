@@ -4,6 +4,7 @@
   import { onDestroy, onMount, untrack } from 'svelte';
   import MultiSelect from '../components/MultiSelect.svelte';
   import RecipientsDialog from '../components/RecipientsDialog.svelte';
+  import KindIcon from '../components/KindIcon.svelte';
   import * as api from '../lib/api';
   import { contactActions } from '../lib/contact';
   import { categorySummaryText } from '../lib/category';
@@ -231,8 +232,8 @@
       <tbody>
         {#each rows as row (row.kind + row.id)}
           <tr class="clickable" onclick={() => navigate({ page: row.kind === 'Person' ? 'person' : 'organisation', id: row.id })}>
-            <td>{row.kind === 'Person' ? 'Person' : 'Betrieb'}</td>
-            <td>{row.display_name}</td>
+            <td class="kind"><KindIcon kind={row.kind} />{row.kind === 'Person' ? 'Person' : 'Betrieb'}</td>
+            <td class="name" class:organisation={row.kind === 'Organisation'}>{row.display_name}</td>
             <td>{row.organisation ?? ''}</td>
             <td>{[row.zip, row.city].filter(Boolean).join(' ')}</td>
             <td>{row.cantonal ?? ''}</td>
@@ -303,6 +304,8 @@
 {/if}
 
 <style>
+  td.kind { white-space: nowrap; }
+  td.name.organisation { font-weight: 600; }
   .recipients-hint { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; padding: 0.4rem 0.75rem; border-radius: 6px; background: var(--warn-bg, #fff3cd); }
   .head { display: flex; justify-content: space-between; align-items: center; }
   .filters { margin-bottom: 0.75rem; }

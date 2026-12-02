@@ -9,7 +9,7 @@ Die Seite „Adressen“ listet alle Betriebe und Personen und lässt Sie danach
 - **Neuer Betrieb** und **Neue Person** legen einen neuen Eintrag an.
 - **Suchfeld:** sucht in Name, Ort und Mail, während Sie tippen.
 - **Filter:** Alle/Betriebe/Personen, Mitgliedschaft, **Labels**, **Funktion**, **Teams**, **Kategorie**, **Betriebsart**, **Kt. Verband**. Ein aktiver Filter ist farbig hervorgehoben. Siehe [Adressen für einen Versand zusammenstellen](07-versand.md).
-- **Liste:** Ein Klick auf eine Zeile öffnet den Betrieb bzw. die Person. Fehlt eine Mailadresse, steht in der Spalte **Mail** rot „fehlt“.
+- **Liste:** Betriebe erkennen Sie am Gebäude-Symbol und am fetten Namen, Personen an der Figur. Ein Klick auf eine Zeile öffnet den Betrieb bzw. die Person. Fehlt eine Mailadresse, steht in der Spalte **Mail** rot „fehlt“.
 - **Sortieren:** Ein Klick auf einen Spaltenkopf, zum Beispiel **Ort**, sortiert die Liste danach (▲ aufsteigend). Ein zweiter Klick dreht die Reihenfolge um (▼). Leere Felder stehen immer am Schluss. Ohne Klick ist die Liste nach Name sortiert.
 - **Spalte Kt.:** das Kürzel des Kantonalverbands. Bei Personen steht jenes ihres Betriebs.
 - **Geöffnete Gruppe:** Fehlt bei Betrieben mit mehreren Mails noch die Wahl, steht oben ein Hinweis mit **Festlegen…** (siehe [Gruppen](13-gruppen.md)).
