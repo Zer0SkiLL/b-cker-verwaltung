@@ -18,7 +18,7 @@ use verwaltung_core::repo::memberships::{self, MembershipInput};
 use verwaltung_core::repo::organisations::{self, OrganisationInput};
 use verwaltung_core::repo::persons::{self, PersonInput};
 use verwaltung_core::repo::settings::{self, LAST_SECONDARY_BACKUP, SECONDARY_BACKUP_DIR};
-use verwaltung_core::repo::{labels, lookups, teams};
+use verwaltung_core::repo::{labels, lookups, org_emails, teams};
 use verwaltung_core::storage::lock::Identity;
 use verwaltung_core::storage::workspace::Workspace;
 use verwaltung_core::Result;
@@ -148,7 +148,7 @@ fn betriebe(conn: &Connection) -> Result<Vec<i64>> {
 }
 
 fn personen(conn: &Connection, orgs: &[i64]) -> Result<Vec<i64>> {
-    let functions: Vec<i64> = ["Inhaber/in", "Geschäftsführer/in", "Lernende/r"]
+    let functions: Vec<i64> = ["Inhaber", "Geschäftsführer", "Lernender"]
         .iter()
         .map(|name| lookups::find_or_create(conn, LookupKind::Function, name).map(|v| v.id))
         .collect::<Result<_>>()?;
@@ -187,7 +187,7 @@ fn labels_gruppen_team(conn: &Connection, orgs: &[i64], people: &[i64]) -> Resul
     let lehrbetrieb = label(conn, "Ausbildung", AppliesTo::Organisation, "Lehrbetrieb")?;
     label(conn, "Ausbildung", AppliesTo::Organisation, "ÜK-Zentrum")?;
     let vorstand = label(conn, "Gremien", AppliesTo::Person, "Vorstand")?;
-    label(conn, "Gremien", AppliesTo::Person, "Revisor/in")?;
+    label(conn, "Gremien", AppliesTo::Person, "Revisor")?;
     for org in orgs.iter().step_by(3) {
         assign(conn, lehrbetrieb, MemberRef::Organisation(*org))?;
     }
@@ -218,12 +218,58 @@ fn labels_gruppen_team(conn: &Connection, orgs: &[i64], people: &[i64]) -> Resul
     Ok(())
 }
 
+/// Weitere Mails mit Bezeichnung beim ersten Betrieb und eine doppelt erfasste Person.
+fn mails_und_doppelte(conn: &Connection, orgs: &[i64]) -> Result<()> {
+    let first = organisations::get(conn, orgs[0])?;
+    organisations::update(
+        conn,
+        first.id,
+        &OrganisationInput {
+            email_label: Some("Allgemein".into()),
+            name: first.name,
+            street: first.street,
+            zip: first.zip,
+            city: first.city,
+            phone: first.phone,
+            email: first.email,
+            cantonal_association_id: first.cantonal_association_id,
+            commercial_register_no: first.commercial_register_no,
+            ..Default::default()
+        },
+    )?;
+    org_emails::add(conn, orgs[0], "laden1@beispiel.ch", Some("Laden"))?;
+    org_emails::add(conn, orgs[0], "buchhaltung1@beispiel.ch", Some("Rechnung"))?;
+    // Anna Muster arbeitet auch bei „Brotzeit Muster“ und ist dort ein zweites Mal erfasst.
+    let twin = persons::create(
+        conn,
+        &PersonInput {
+            first_name: Some("Anna".into()),
+            last_name: "Muster".into(),
+            email: Some("anna.muster@beispiel.ch".into()),
+            ..Default::default()
+        },
+    )?;
+    let owner = lookups::find_or_create(conn, LookupKind::Function, "Inhaber")?.id;
+    affiliations::create(
+        conn,
+        &AffiliationInput {
+            person_id: twin.id,
+            organisation_id: orgs[4],
+            function_id: owner,
+            valid_from: None,
+            valid_to: None,
+        },
+    )?;
+    Ok(())
+}
+
 fn fill(conn: &Connection) -> Result<(usize, usize)> {
     defaults::seed_new_file(conn)?;
     let orgs = betriebe(conn)?;
     let people = personen(conn, &orgs)?;
+    mails_und_doppelte(conn, &orgs)?;
     labels_gruppen_team(conn, &orgs, &people)?;
-    Ok((orgs.len(), people.len()))
+    Ok((orgs.len(), people.len() + 1))
 }
 
 fn main() -> ExitCode {

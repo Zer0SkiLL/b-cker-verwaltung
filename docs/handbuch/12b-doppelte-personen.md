@@ -10,6 +10,8 @@ Als gleichnamig gelten Personen mit gleichem Vor- und Nachnamen. Gross- und Klei
 - **Unter Einstellungen › Doppelte Personen** stehen alle gleichnamigen Personen mit ihren Betrieben und dem Ort.
 - **Nach dem Excel-Import** nennt das Programm die Anzahl gleichnamiger Personen.
 
+![Gleichnamige Personen unter Einstellungen](bilder/einstellungen-doppelte.png)
+
 Ist es nicht dieselbe Person, klicken Sie auf **Keine Doppelung**. Das Paar erscheint dann nicht mehr.
 
 ## Zusammenführen
@@ -17,6 +19,8 @@ Ist es nicht dieselbe Person, klicken Sie auf **Keine Doppelung**. Das Paar ersc
 1. Klicken Sie auf **Zusammenführen…**.
 2. Das Fenster zeigt beide Personen nebeneinander. Wählen Sie bei jedem Feld, das sich unterscheidet, den richtigen Wert. Vorausgewählt ist der ausgefüllte Wert.
 3. Klicken Sie auf **Zusammenführen**.
+
+![Zwei Personen zusammenführen](bilder/personen-zusammenfuehren.png)
 
 Die verbleibende Person erhält alle Betriebe, Mitgliedschaften, Labels, Teams und die Empfänger-Wahl der Gruppen. Bemerkungen werden aneinandergehängt. Die andere Person wird gelöscht.
 

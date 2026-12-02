@@ -12,6 +12,7 @@ Die Seite „Adressen“ listet alle Betriebe und Personen und lässt Sie danach
 - **Liste:** Ein Klick auf eine Zeile öffnet den Betrieb bzw. die Person. Fehlt eine Mailadresse, steht in der Spalte **Mail** rot „fehlt“.
 - **Sortieren:** Ein Klick auf einen Spaltenkopf, zum Beispiel **Ort**, sortiert die Liste danach (▲ aufsteigend). Ein zweiter Klick dreht die Reihenfolge um (▼). Leere Felder stehen immer am Schluss. Ohne Klick ist die Liste nach Name sortiert.
 - **Spalte Kt.:** das Kürzel des Kantonalverbands. Bei Personen steht jenes ihres Betriebs.
+- **Geöffnete Gruppe:** Fehlt bei Betrieben mit mehreren Mails noch die Wahl, steht oben ein Hinweis mit **Festlegen…** (siehe [Gruppen](13-gruppen.md)).
 - **Unten:** Anzahl Einträge und ohne Mail, dazu **Mails kopieren**, **Mail öffnen**, **Excel**, **CSV**, **Als Gruppe speichern** und **Kategorie ändern…**.
 
 ## Gut zu wissen

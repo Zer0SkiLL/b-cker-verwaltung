@@ -6,9 +6,24 @@ Auf der Seite eines Betriebs pflegen Sie Adresse, Personen, Mitgliedschaft und L
 
 ## Felder
 
-**Name / Firma** ist Pflicht. Dazu kommen Zusatz, Adresse, Postfach, PLZ, Ort, Telefon, Mail, Website, Betriebsart, Kantonalverband, Filialen, Anzahl Lernende, Bemerkungen, Alt-ID (alte Liste, aus dem Excel-Import), **Handelsregister-Nr** und **Kostenstellen-Nr**. Die Handelsregister-Nr findet auch das Suchfeld auf der Seite [Adressen](10-adressen.md).
+**Name / Firma** ist Pflicht. Dazu kommen Zusatz, Adresse, Postfach, PLZ, Ort, Telefon, Mail mit **Bezeichnung**, Website, Betriebsart, Kantonalverband, Filialen, Anzahl Lernende, Bemerkungen, Alt-ID (alte Liste, aus dem Excel-Import), **Handelsregister-Nr** und **Kostenstellen-Nr**. Die Handelsregister-Nr findet auch das Suchfeld auf der Seite [Adressen](10-adressen.md).
 
 Ändern Sie Felder, erscheint **Ungespeicherte Änderungen**. Erst **Speichern** übernimmt sie.
+
+## Weitere Mails
+
+Ein Betrieb kann mehrere Mailadressen haben, zum Beispiel für den Laden und für Rechnungen. Die Mail im Formular oben ist die **Hauptmail**. Sie gilt überall, wo nichts anderes gewählt ist: in der Liste, beim Kopieren der Mails und im Export.
+
+Jede Mail kann eine freie **Bezeichnung** haben, zum Beispiel „Rechnung“ oder „Laden“. Beim Tippen schlägt das Feld bereits verwendete Bezeichnungen vor. Die Bezeichnung ist freiwillig.
+
+![Weitere Mails eines Betriebs](bilder/betrieb-mails.png)
+
+- **+ Weitere Mail:** Mail und Bezeichnung eingeben, dann **Hinzufügen**.
+- **Bezeichnung ändern:** ins Feld tippen; beim Verlassen wird gespeichert.
+- **Als Hauptmail:** Diese Mail wird zur Hauptmail, die bisherige zur weiteren Mail.
+- **Entfernen:** löscht die Mail nach einer Rückfrage.
+
+Welche Mail eine Gruppe verwendet, legen Sie bei der Gruppe fest (siehe [Gruppen](13-gruppen.md)). Das Suchfeld in **Adressen** findet auch die weiteren Mails.
 
 ## Kategorie
 
