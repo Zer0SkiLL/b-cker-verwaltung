@@ -33,6 +33,8 @@ pub struct Filter {
     pub category_ids: Vec<i64>,
     pub cantonal_ids: Vec<i64>,
     pub membership: MembershipStatus,
+    /// Geöffnete Gruppe: deren Empfänger-Wahl gilt für die Mails der Betriebe.
+    pub group_id: Option<i64>,
 }
 
 impl Filter {
@@ -80,6 +82,9 @@ pub fn search(conn: &Connection, filter: &Filter, today: NaiveDate) -> Result<Ve
         }
     }
     rows.sort_by_cached_key(|r| (r.display_name.to_lowercase(), r.id));
+    if let Some(group_id) = filter.group_id {
+        super::recipients::resolve(conn, group_id, &mut rows, today)?;
+    }
     Ok(rows)
 }
 
