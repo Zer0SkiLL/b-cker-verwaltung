@@ -7,7 +7,8 @@ import { emptyFilter } from '../lib/filters';
 const vorstand = { ...emptyFilter(), label_ids: [4] };
 
 vi.mock('../lib/api', () => ({
-  listGroups: vi.fn(async () => [{ id: 7, name: 'Vorstand' }]),
+  listGroups: vi.fn(async () => [{ id: 7, name: 'Vorstand', open: 0 }]),
+  groupRecipients: vi.fn(async () => []),
   loadGroup: vi.fn(async () => vorstand),
   deleteGroup: vi.fn(),
   renameGroup: vi.fn(async () => undefined),
@@ -69,4 +70,20 @@ test('wird die Datei beim Umbenennen nur lesend, verschwindet die Eingabe', asyn
   await Promise.resolve();
   expect(screen.queryByLabelText('Neuer Name')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Speichern' })).not.toBeInTheDocument();
+});
+
+test('offene Empfänger: Hinweis und Knopf „Empfänger…“ öffnet den Dialog', async () => {
+  vi.mocked(api.listGroups).mockResolvedValueOnce([{ id: 7, name: 'Vorstand', open: 2 }]);
+  sessionInfo.set({
+    path: '/x',
+    readOnly: false,
+    heldBy: null,
+    backup: { secondaryDir: '/s', lastSecondary: null, reminderDue: false },
+  });
+  const user = userEvent.setup();
+  render(Groups);
+  expect(await screen.findByText('2 offen')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Empfänger…' }));
+  expect(await screen.findByRole('heading', { name: 'Empfänger festlegen – Gruppe „Vorstand“' })).toBeInTheDocument();
+  expect(api.groupRecipients).toHaveBeenCalledWith(7);
 });

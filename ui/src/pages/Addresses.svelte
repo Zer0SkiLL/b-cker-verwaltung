@@ -3,9 +3,11 @@
   import HelpButton from '../components/HelpButton.svelte';
   import { onDestroy, onMount, untrack } from 'svelte';
   import MultiSelect from '../components/MultiSelect.svelte';
+  import RecipientsDialog from '../components/RecipientsDialog.svelte';
   import * as api from '../lib/api';
   import { contactActions } from '../lib/contact';
   import { categorySummaryText } from '../lib/category';
+  import { openHint } from '../lib/recipients';
   import { confirmAction, copyText, openMail, pickSavePath, todayStamp } from '../lib/desktop';
   import { activeFilterCount, emptyFilter, setKinds, setMembership, toggleId, withText } from '../lib/filters';
   import { navigate, replace } from '../lib/router';
@@ -29,6 +31,8 @@
   let groupName = $state<string | null>(null);
   /** Gewählte Kategorie für „Kategorie ändern…“; null = geschlossen. */
   let newCategory = $state<string | null>(null);
+  /** Offener Dialog „Empfänger festlegen“. */
+  let recipientsFor = $state<{ id: number; name: string } | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const actions = $derived(result ? contactActions(result) : null);
@@ -111,9 +115,10 @@
     const name = (groupName ?? '').trim();
     if (!name) return;
     try {
-      await runWrite(() => api.saveGroup(name, filter));
+      const id = await runWrite(() => api.saveGroup(name, filter));
       info = `Gruppe „${name}“ gespeichert.`;
       groupName = null;
+      if ((await api.groupRecipients(id)).length > 0) recipientsFor = { id, name };
     } catch (err) {
       error = (err as Error).message;
     }
@@ -129,6 +134,17 @@
       const summary = await runWrite(() => api.changeCategory(filter, id));
       info = `Kategorie: ${categorySummaryText(summary)}`;
       newCategory = null;
+    } catch (err) {
+      error = (err as Error).message;
+    }
+  }
+
+  async function openRecipients() {
+    const id = filter.group_id;
+    if (id === null || id === undefined) return;
+    try {
+      const name = (await api.listGroups()).find((g) => g.id === id)?.name ?? '';
+      recipientsFor = { id, name };
     } catch (err) {
       error = (err as Error).message;
     }
@@ -191,6 +207,12 @@
 </div>
 
 {#if error}<div class="form-error">{error}</div>{/if}
+{#if filter.group_id && result && result.openRecipients > 0}
+  <div class="recipients-hint">
+    {openHint(result.openRecipients)}
+    {#if !$readOnly}<button onclick={openRecipients}>Festlegen…</button>{/if}
+  </div>
+{/if}
 
 {#if result}
   <div class="table-wrap">
@@ -276,7 +298,12 @@
   {#if info}<p class="muted">{info}</p>{/if}
 {/if}
 
+{#if recipientsFor}
+  <RecipientsDialog groupId={recipientsFor.id} groupName={recipientsFor.name} onclose={() => (recipientsFor = null)} />
+{/if}
+
 <style>
+  .recipients-hint { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; padding: 0.4rem 0.75rem; border-radius: 6px; background: var(--warn-bg, #fff3cd); }
   .head { display: flex; justify-content: space-between; align-items: center; }
   .filters { margin-bottom: 0.75rem; }
   .search { min-width: 260px; }
