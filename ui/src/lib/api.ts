@@ -53,6 +53,8 @@ export const searchAddresses = (filter: T.Filter) =>
   call<T.SearchResult>('search_addresses', { filter });
 export const exportAddresses = (filter: T.Filter, path: string, format: T.ExportFormat) =>
   call<void>('export_addresses', { filter, path, format });
+export const changeCategory = (filter: T.Filter, categoryId: number | null) =>
+  call<T.CategorySummary>('change_category', { filter, categoryId });
 export const listGroups = () => call<T.GroupDto[]>('list_groups');
 export const saveGroup = (name: string, filter: T.Filter) =>
   call<number>('save_group', { name, filter });
@@ -87,6 +89,8 @@ export const createMembership = (input: T.MembershipInput) =>
 export const updateMembership = (id: number, input: T.MembershipInput) =>
   call<T.Membership>('update_membership', { id, input });
 export const deleteMembership = (id: number) => call<void>('delete_membership', { id });
+export const setMemberCategory = (member: T.MemberRef, categoryId: number | null) =>
+  call<T.CategoryChange>('set_member_category', { member, categoryId });
 export const assignLabel = (input: T.AssignmentInput) =>
   call<T.Assignment>('assign_label', { input });
 export const unassignLabel = (id: number) => call<void>('unassign_label', { id });

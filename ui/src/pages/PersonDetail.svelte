@@ -4,6 +4,7 @@
   import { onDestroy, untrack } from 'svelte';
   import AffiliationList from '../components/AffiliationList.svelte';
   import LabelAssignments from '../components/LabelAssignments.svelte';
+  import CategoryPicker from '../components/CategoryPicker.svelte';
   import MembershipList from '../components/MembershipList.svelte';
   import PersonFields from '../components/PersonFields.svelte';
   import * as api from '../lib/api';
@@ -100,6 +101,7 @@
 
 <div class="toolbar"><button class="link" onclick={back}>← Zurück</button></div>
 <div class="title-row"><h1>{id === null ? 'Neue Person' : title || 'Person'}</h1><HelpButton /></div>
+{#if id !== null && detail && options}<CategoryPicker member={{ Person: id }} items={detail.memberships} categories={options.categories} {readOnly} />{/if}
 {#if failure}<div class="form-error">{failure}</div>{/if}
 
 <section class="card">

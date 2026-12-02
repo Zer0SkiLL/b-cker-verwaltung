@@ -195,6 +195,9 @@ export interface Membership extends MembershipInput {
   id: number;
 }
 
+export type CategoryChange = 'Changed' | 'Created' | 'Skipped';
+export type { CategorySummary } from './category';
+
 export interface AssignmentInput {
   label_id: number;
   target: MemberRef;

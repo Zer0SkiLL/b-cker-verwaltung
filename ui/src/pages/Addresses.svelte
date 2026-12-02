@@ -5,7 +5,8 @@
   import MultiSelect from '../components/MultiSelect.svelte';
   import * as api from '../lib/api';
   import { contactActions } from '../lib/contact';
-  import { copyText, openMail, pickSavePath, todayStamp } from '../lib/desktop';
+  import { categorySummaryText } from '../lib/category';
+  import { confirmAction, copyText, openMail, pickSavePath, todayStamp } from '../lib/desktop';
   import { activeFilterCount, emptyFilter, setKinds, setMembership, toggleId, withText } from '../lib/filters';
   import { navigate, replace } from '../lib/router';
   import { dataVersion, readOnly, runWrite } from '../lib/session';
@@ -26,6 +27,8 @@
   let error = $state<string | null>(null);
   let info = $state<string | null>(null);
   let groupName = $state<string | null>(null);
+  /** Gewählte Kategorie für „Kategorie ändern…“; null = geschlossen. */
+  let newCategory = $state<string | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const actions = $derived(result ? contactActions(result) : null);
@@ -111,6 +114,21 @@
       await runWrite(() => api.saveGroup(name, filter));
       info = `Gruppe „${name}“ gespeichert.`;
       groupName = null;
+    } catch (err) {
+      error = (err as Error).message;
+    }
+  }
+
+  async function changeCategory() {
+    if (!result || newCategory === null || newCategory === '') return;
+    const id = Number(newCategory);
+    const name = options?.categories.find((c) => c.id === id)?.name ?? '';
+    const count = result.rows.length;
+    if (!(await confirmAction(`Kategorie von ${count} Einträgen auf „${name}“ setzen?`))) return;
+    try {
+      const summary = await runWrite(() => api.changeCategory(filter, id));
+      info = `Kategorie: ${categorySummaryText(summary)}`;
+      newCategory = null;
     } catch (err) {
       error = (err as Error).message;
     }
@@ -241,6 +259,16 @@
         <input placeholder="Name der Gruppe" bind:value={groupName} onkeydown={(e) => e.key === 'Enter' && saveGroup()} />
         <button class="primary" onclick={saveGroup}>Speichern</button>
         <button onclick={() => (groupName = null)}>Abbrechen</button>
+      {/if}
+      {#if newCategory === null}
+        <button disabled={$readOnly || result.rows.length === 0} onclick={() => (newCategory = '')} title="Allen Einträgen dieser Liste eine Mitgliederkategorie geben">Kategorie ändern…</button>
+      {:else}
+        <select aria-label="Neue Kategorie" bind:value={newCategory}>
+          <option value="">– Kategorie wählen –</option>
+          {#each options?.categories ?? [] as c (c.id)}<option value={String(c.id)}>{c.name}</option>{/each}
+        </select>
+        <button class="primary" disabled={newCategory === ''} onclick={changeCategory}>Übernehmen</button>
+        <button onclick={() => (newCategory = null)}>Abbrechen</button>
       {/if}
     </div>
   </div>
