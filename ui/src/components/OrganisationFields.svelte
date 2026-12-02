@@ -22,6 +22,7 @@
   <TextField id="org-city" label="Ort" bind:value={form.city} />
   <TextField id="org-phone" label="Telefon" bind:value={form.phone} />
   <TextField id="org-email" label="Mail" type="email" bind:value={form.email} />
+  <TextField id="org-email-label" label="Bezeichnung" bind:value={form.email_label} list="email-labels" />
   <TextField id="org-web" label="Website" bind:value={form.website} />
   <TextField id="org-legacy" label="Alt-ID (alte Liste)" bind:value={form.legacy_id} />
   <TextField id="org-hr" label="Handelsregister-Nr" bind:value={form.commercial_register_no} />

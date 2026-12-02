@@ -13,6 +13,7 @@ const row = (id: number, over: Partial<ContactRow> = {}): ContactRow => ({
   cantonal: null,
   po_box: null,
   email: null,
+  other_emails: [],
   phone: null,
   mobile: null,
   ...over,

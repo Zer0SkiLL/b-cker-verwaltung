@@ -12,6 +12,7 @@ const row = {
   cantonal: null,
   po_box: null,
   email: 'info@beck.ch',
+  other_emails: [],
   phone: null,
   mobile: null,
 };
@@ -22,6 +23,7 @@ const result = (partial: Partial<SearchResult>): SearchResult => ({
   missingEmail: [],
   joinedEmails: '',
   mailto: null,
+  openRecipients: 0,
   ...partial,
 });
 

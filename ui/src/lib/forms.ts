@@ -46,8 +46,8 @@ function dateField(errors: Errors, key: string, value: string): string | null {
 // ---------- Betrieb ----------
 
 const ORG_TEXT = [
-  'addition', 'street', 'po_box', 'zip', 'city', 'phone', 'email', 'website', 'notes', 'legacy_id',
-  'commercial_register_no', 'cost_center_no',
+  'addition', 'street', 'po_box', 'zip', 'city', 'phone', 'email', 'email_label', 'website', 'notes',
+  'legacy_id', 'commercial_register_no', 'cost_center_no',
 ] as const;
 
 export interface OrganisationForm {
@@ -59,6 +59,7 @@ export interface OrganisationForm {
   city: string;
   phone: string;
   email: string;
+  email_label: string;
   website: string;
   branches: string;
   apprentice_count: string;
@@ -73,7 +74,7 @@ export interface OrganisationForm {
 export function emptyOrganisationForm(): OrganisationForm {
   return {
     name: '', addition: '', street: '', po_box: '', zip: '', city: '', phone: '', email: '',
-    website: '', branches: '', apprentice_count: '', notes: '', legacy_id: '',
+    email_label: '', website: '', branches: '', apprentice_count: '', notes: '', legacy_id: '',
     commercial_register_no: '', cost_center_no: '', org_type_id: null, cantonal_association_id: null,
   };
 }

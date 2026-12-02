@@ -48,6 +48,7 @@ test('Betrieb: Formular aus bestehendem Datensatz und zurück', () => {
     city: 'Bern',
     phone: null,
     email: null,
+    email_label: null,
     website: null,
     branches: 2,
     apprentice_count: null,

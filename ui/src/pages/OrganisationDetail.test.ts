@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 
 const org = {
   id: 3, name: 'Beck AG', addition: null, street: null, po_box: null, zip: null, city: null,
-  phone: null, email: null, website: null, branches: null, apprentice_count: null, notes: null,
+  phone: null, email: 'info@beck.test', email_label: 'Allgemein', website: null, branches: null, apprentice_count: null, notes: null,
   legacy_id: null, org_type_id: null, cantonal_association_id: null,
   commercial_register_no: null, cost_center_no: null,
 };
@@ -13,7 +13,11 @@ const org = {
 vi.mock('../lib/api', () => ({
   filterOptions: vi.fn(async () => ({ labelGroups: [], teams: [], functions: [], orgTypes: [], categories: [], cantonal: [] })),
   listPeople: vi.fn(async () => []),
-  organisationDetail: vi.fn(async () => ({ organisation: org, people: [], memberships: [], labels: [] })),
+  organisationDetail: vi.fn(async () => ({
+    organisation: org, people: [], memberships: [], labels: [],
+    emails: [{ id: 5, organisation_id: 3, address: 'laden@beck.test', label: 'Laden', sort: 0 }],
+  })),
+  emailLabels: vi.fn(async () => ['Allgemein', 'Laden']),
   sessionInfo: vi.fn(async () => null),
 }));
 const confirm = vi.fn(async (..._args: unknown[]) => false);
@@ -49,4 +53,12 @@ test('Ladefehler verschwindet nach erfolgreichem Neuladen', async () => {
   expect(await screen.findByText('Netzlaufwerk nicht erreichbar')).toBeInTheDocument();
   bumpData();
   await vi.waitFor(() => expect(screen.queryByText('Netzlaufwerk nicht erreichbar')).toBeNull());
+});
+
+test('Mail mit Bezeichnung und weitere Mails', async () => {
+  render(OrganisationDetail, { id: 3 });
+  expect(await screen.findByDisplayValue('info@beck.test')).toBeInTheDocument();
+  expect(screen.getByLabelText('Bezeichnung')).toHaveValue('Allgemein');
+  expect(await screen.findByRole('heading', { name: 'Weitere Mails' })).toBeInTheDocument();
+  expect(screen.getByText('laden@beck.test')).toBeInTheDocument();
 });

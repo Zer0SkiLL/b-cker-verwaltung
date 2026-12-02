@@ -6,6 +6,7 @@
     id,
     multiline = false,
     type = 'text',
+    list,
   }: {
     label: string;
     value?: string;
@@ -13,6 +14,8 @@
     id: string;
     multiline?: boolean;
     type?: string;
+    /** Id einer <datalist> mit Vorschlägen. */
+    list?: string;
   } = $props();
 </script>
 
@@ -21,7 +24,7 @@
   {#if multiline}
     <textarea {id} bind:value rows="3"></textarea>
   {:else}
-    <input {id} {type} bind:value />
+    <input {id} {type} {list} bind:value />
   {/if}
   {#if error}<span class="error">{error}</span>{/if}
 </div>
