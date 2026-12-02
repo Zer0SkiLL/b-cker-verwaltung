@@ -1,6 +1,7 @@
 <script lang="ts">
   import EmptyHint from '../components/EmptyHint.svelte';
   import HelpButton from '../components/HelpButton.svelte';
+  import RecipientsDialog from '../components/RecipientsDialog.svelte';
   import { readOnly as readOnlyStore } from '../lib/session';
   import * as api from '../lib/api';
   import { confirmAction } from '../lib/desktop';
@@ -11,11 +12,22 @@
   let groups = $state<GroupDto[]>([]);
   let error = $state<string | null>(null);
   let editing = $state<{ id: number; name: string } | null>(null);
+  let recipientsFor = $state<GroupDto | null>(null);
+  /** Offene Betriebe pro Gruppe; wird nach der Liste einzeln geladen. */
+  let open = $state<Record<number, number>>({});
   const readOnly = $derived($readOnlyStore);
 
   $effect(() => {
     void $dataVersion;
-    api.listGroups().then((g) => (groups = g)).catch((err) => (error = (err as Error).message));
+    api
+      .listGroups()
+      .then((g) => {
+        groups = g;
+        for (const group of g) {
+          api.groupOpenCount(group.id).then((n) => (open = { ...open, [group.id]: n })).catch(() => {});
+        }
+      })
+      .catch((err) => (error = (err as Error).message));
   });
 
   async function openGroup(group: GroupDto) {
@@ -69,10 +81,12 @@
             <button onclick={() => (editing = null)}>Abbrechen</button>
           {:else}
             <button class="link" onclick={() => openGroup(group)}>{group.name}</button>
+            {#if (open[group.id] ?? 0) > 0}<span class="badge" title="Betriebe mit mehreren Mails ohne festgelegten Empfänger">{open[group.id]} offen</span>{/if}
           {/if}
         </td>
         <td class="actions">
           {#if !readOnly && editing?.id !== group.id}
+            <button onclick={() => (recipientsFor = group)} title="Bei Betrieben mit mehreren Mails festlegen, wer die Post erhält">Empfänger…</button>
             <button onclick={() => (editing = { id: group.id, name: group.name })}>Umbenennen</button>
             <button class="danger" onclick={() => remove(group)}>Löschen</button>
           {/if}
@@ -86,7 +100,11 @@
     {/each}
   </tbody>
 </table>
+{#if recipientsFor}
+  <RecipientsDialog groupId={recipientsFor.id} groupName={recipientsFor.name} onclose={() => (recipientsFor = null)} />
+{/if}
 
 <style>
   .actions { text-align: right; }
+  .badge { margin-left: 0.5rem; padding: 0 0.4rem; border-radius: 999px; background: var(--warn-bg, #fff3cd); font-size: 0.85em; }
 </style>

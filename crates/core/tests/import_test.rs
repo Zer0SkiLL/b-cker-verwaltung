@@ -247,14 +247,24 @@ fn merged_org_mandates_ignore_case() {
 }
 
 #[test]
-fn deviation_without_person_goes_to_org_notes() {
+fn deviating_mail_without_person_becomes_extra_mail() {
     let p = planned(vec![
         firm(2, "Beck AG", &[("Mail", t("info@beck.ch"))]),
         firm(3, "Beck AG", &[("Mail", t("büro@beck.ch"))]),
     ]);
+    assert_eq!(p.organisations[0].extra_emails, vec!["büro@beck.ch"]);
+    assert_eq!(p.organisations[0].input.notes, None);
+}
+
+#[test]
+fn deviation_without_person_goes_to_org_notes() {
+    let p = planned(vec![
+        firm(2, "Beck AG", &[("Telefon", t("071 000 00 01"))]),
+        firm(3, "Beck AG", &[("Telefon", t("071 000 00 02"))]),
+    ]);
     let notes = p.organisations[0].input.notes.as_deref().unwrap();
     assert!(notes.contains("Zeile 3"), "{notes}");
-    assert!(notes.contains("büro@beck.ch"), "{notes}");
+    assert!(notes.contains("071 000 00 02"), "{notes}");
 }
 
 #[test]

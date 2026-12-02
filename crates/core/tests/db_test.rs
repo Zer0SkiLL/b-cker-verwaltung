@@ -75,3 +75,28 @@ fn migration_adds_org_numbers_to_existing_file() {
         .unwrap();
     assert_eq!((hr, cc), (None, None));
 }
+
+#[test]
+fn read_only_open_of_older_file_sees_current_schema_without_changing_it() {
+    let (_d, path) = tmp_db();
+    {
+        let conn = verwaltung_core::db::open_unmigrated(&path, false).unwrap();
+        verwaltung_core::db::migrate_up_to(&conn, 3).unwrap();
+        conn.execute(
+            "INSERT INTO organisations(name, email, search_text) VALUES ('Beck AG', 'info@beck.test', 'beck ag')",
+            [],
+        )
+        .unwrap();
+    }
+    let before = std::fs::read(&path).unwrap();
+    let conn = open_connection(&path, true).unwrap();
+    assert_eq!(schema_version(&conn).unwrap(), SCHEMA_VERSION);
+    let orgs = verwaltung_core::repo::organisations::list(&conn).unwrap();
+    assert_eq!(orgs[0].email.as_deref(), Some("info@beck.test"));
+    drop(conn);
+    assert_eq!(
+        std::fs::read(&path).unwrap(),
+        before,
+        "die Datei selbst bleibt unverändert"
+    );
+}

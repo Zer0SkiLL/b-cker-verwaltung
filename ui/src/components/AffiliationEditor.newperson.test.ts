@@ -23,7 +23,8 @@ const props = () => ({
 });
 
 async function fillNewPerson(user: ReturnType<typeof userEvent.setup>) {
-  await user.selectOptions(screen.getByLabelText('Person'), 'new');
+  await user.click(screen.getByRole('combobox', { name: 'Person' }));
+  await user.click(screen.getByRole('option', { name: '+ Neue Person anlegen…' }));
   await user.type(screen.getByLabelText('Nachname *'), 'Keller');
   await user.type(screen.getByLabelText('Vorname'), 'Eva');
   await user.selectOptions(screen.getByLabelText('Funktion'), '5');
@@ -44,7 +45,8 @@ test('neue Person ohne Nachname wird nicht angelegt', async () => {
   vi.mocked(api.createPerson).mockClear();
   const user = userEvent.setup();
   render(AffiliationEditor, props());
-  await user.selectOptions(screen.getByLabelText('Person'), 'new');
+  await user.click(screen.getByRole('combobox', { name: 'Person' }));
+  await user.click(screen.getByRole('option', { name: '+ Neue Person anlegen…' }));
   await user.selectOptions(screen.getByLabelText('Funktion'), '5');
   await user.click(screen.getByRole('button', { name: 'Speichern' }));
   expect(screen.getByText('Nachname ist erforderlich')).toBeInTheDocument();

@@ -5,6 +5,7 @@ pub mod backup;
 pub mod catalog;
 pub mod diagnose;
 pub mod diagnostics;
+pub mod duplicates;
 pub mod entities;
 pub mod import;
 pub mod import_preview;

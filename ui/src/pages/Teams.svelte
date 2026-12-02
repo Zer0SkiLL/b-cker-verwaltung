@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SearchSelect from '../components/SearchSelect.svelte';
   import EmptyHint from '../components/EmptyHint.svelte';
   import HelpButton from '../components/HelpButton.svelte';
   import { readOnly as readOnlyStore } from '../lib/session';
@@ -152,12 +153,14 @@
       </table>
       {#if !readOnly}
         <div class="toolbar add">
-          <select bind:value={addPerson} aria-label="Person hinzufügen">
-            <option value="">Person hinzufügen…</option>
-            {#each people.filter((p) => !members.some((m) => m.personId === p.id)) as p (p.id)}
-              <option value={String(p.id)}>{p.name}</option>
-            {/each}
-          </select>
+          <SearchSelect
+            id="team-add-person"
+            label="Person hinzufügen"
+            showLabel={false}
+            placeholder="Person hinzufügen…"
+            options={people.filter((p) => !members.some((m) => m.personId === p.id))}
+            bind:value={addPerson}
+          />
           <input placeholder="Rolle (optional)" bind:value={addRole} />
           <button disabled={addPerson === ''} onclick={add}>Hinzufügen</button>
         </div>

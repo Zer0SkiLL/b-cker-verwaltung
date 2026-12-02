@@ -1,7 +1,9 @@
 use tauri::State;
+use verwaltung_core::model::MemberRef;
 use verwaltung_core::repo::affiliations::{Affiliation, AffiliationInput};
 use verwaltung_core::repo::assignments::{Assignment, AssignmentInput};
-use verwaltung_core::repo::memberships::{Membership, MembershipInput};
+use verwaltung_core::repo::memberships::{CategoryChange, Membership, MembershipInput};
+use verwaltung_core::repo::org_emails::OrgEmail;
 use verwaltung_core::repo::organisations::{Organisation, OrganisationInput};
 use verwaltung_core::repo::persons::{Person, PersonInput};
 
@@ -111,6 +113,15 @@ pub fn update_membership(
 }
 
 #[tauri::command(async)]
+pub fn set_member_category(
+    state: State<AppState>,
+    member: MemberRef,
+    category_id: Option<i64>,
+) -> AppResult<CategoryChange> {
+    state.with(|s| cmd::set_member_category(s, &member, category_id, today()))
+}
+
+#[tauri::command(async)]
 pub fn delete_membership(state: State<AppState>, id: i64) -> AppResult<()> {
     state.with(|s| cmd::delete_membership(s, id))
 }
@@ -123,4 +134,49 @@ pub fn assign_label(state: State<AppState>, input: AssignmentInput) -> AppResult
 #[tauri::command(async)]
 pub fn unassign_label(state: State<AppState>, id: i64) -> AppResult<()> {
     state.with(|s| cmd::unassign_label(s, id))
+}
+
+#[tauri::command(async)]
+pub fn add_org_email(
+    state: State<AppState>,
+    organisation_id: i64,
+    address: String,
+    label: Option<String>,
+) -> AppResult<OrgEmail> {
+    state.with(|s| cmd::add_org_email(s, organisation_id, &address, label.as_deref()))
+}
+
+#[tauri::command(async)]
+pub fn update_org_email(
+    state: State<AppState>,
+    id: i64,
+    address: String,
+    label: Option<String>,
+) -> AppResult<OrgEmail> {
+    state.with(|s| cmd::update_org_email(s, id, &address, label.as_deref()))
+}
+
+#[tauri::command(async)]
+pub fn remove_org_email(state: State<AppState>, id: i64) -> AppResult<()> {
+    state.with(|s| cmd::remove_org_email(s, id))
+}
+
+#[tauri::command(async)]
+pub fn make_main_email(state: State<AppState>, id: i64) -> AppResult<()> {
+    state.with(|s| cmd::make_main_email(s, id))
+}
+
+#[tauri::command(async)]
+pub fn email_labels(state: State<AppState>) -> AppResult<Vec<String>> {
+    state.with(|s| cmd::email_labels(s))
+}
+
+#[tauri::command(async)]
+pub fn mail_notes_candidates(state: State<AppState>) -> AppResult<usize> {
+    state.with(|s| cmd::mail_notes_candidates(s))
+}
+
+#[tauri::command(async)]
+pub fn move_mails_from_notes(state: State<AppState>) -> AppResult<usize> {
+    state.with(cmd::move_mails_from_notes)
 }

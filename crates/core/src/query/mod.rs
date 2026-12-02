@@ -2,4 +2,5 @@
 
 mod conditions;
 pub mod filter;
+pub mod recipients;
 pub mod saved_groups;

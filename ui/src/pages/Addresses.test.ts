@@ -44,11 +44,11 @@ test('aktiver Filter ohne Treffer: eigener Hinweis', async () => {
 test('Klick auf einen Spaltenkopf sortiert, zweiter Klick dreht die Richtung', async () => {
   const contact = (id: number, display_name: string, city: string) => ({
     kind: 'Organisation' as const, id, display_name, organisation: null, street: null, zip: null,
-    city, po_box: null, email: null, phone: null, mobile: null,
+    city, cantonal: null, po_box: null, email: null, other_emails: [], phone: null, mobile: null,
   });
   vi.mocked(api.searchAddresses).mockResolvedValueOnce({
     rows: [contact(1, 'Aebi', 'Zürich'), contact(2, 'Brot AG', 'Bern'), contact(3, 'Christen', 'Aarau')],
-    emailCount: 0, missingEmail: [], joinedEmails: '', mailto: null,
+    emailCount: 0, missingEmail: [], joinedEmails: '', mailto: null, openRecipients: 0,
   });
   addressSort.set(null);
   render(Addresses, {});
@@ -99,4 +99,23 @@ describe('Osternest in Adressen', () => {
     await screen.findByText(/Einträge/);
     expect(screen.queryByRole('button', { name: 'Krone' })).not.toBeInTheDocument();
   });
+});
+
+test('Betrieb und Person sind an Symbol und Schrift erkennbar', async () => {
+  const entry = (kind: 'Organisation' | 'Person', id: number, display_name: string) => ({
+    kind, id, display_name, organisation: null, street: null, zip: null,
+    city: null, cantonal: null, po_box: null, email: null, other_emails: [], phone: null, mobile: null,
+  });
+  vi.mocked(api.searchAddresses).mockResolvedValueOnce({
+    rows: [entry('Organisation', 1, 'Beck AG'), entry('Person', 2, 'Hans Müller')],
+    emailCount: 0, missingEmail: [], joinedEmails: '', mailto: null, openRecipients: 0,
+  });
+  addressSort.set(null);
+  render(Addresses, {});
+  const org = (await screen.findByText('Beck AG')).closest('tr')!;
+  const person = screen.getByText('Hans Müller').closest('tr')!;
+  expect(org.querySelector('svg.kind-icon.organisation')).not.toBeNull();
+  expect(person.querySelector('svg.kind-icon.person')).not.toBeNull();
+  expect(org.querySelector('td.name')).toHaveClass('organisation');
+  expect(person.querySelector('td.name')).not.toHaveClass('organisation');
 });

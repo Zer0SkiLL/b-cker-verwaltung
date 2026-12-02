@@ -4,9 +4,11 @@ use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use verwaltung_core::contact::{email_list, mailto_bcc};
 use verwaltung_core::export::{contact_table, write_csv, write_xlsx};
-use verwaltung_core::model::{Label, LabelGroup, LookupKind, LookupValue};
-use verwaltung_core::query::filter::{search, ContactRow, Filter};
+use verwaltung_core::model::{Label, LabelGroup, LookupKind, LookupValue, MemberRef};
+use verwaltung_core::query::filter::{search, search_with_open, ContactRow, EntryKind, Filter};
+use verwaltung_core::query::recipients::{self, ChoiceInput, OrgRecipients};
 use verwaltung_core::query::saved_groups;
+use verwaltung_core::repo::memberships::CategoryChange;
 use verwaltung_core::repo::teams::Team;
 use verwaltung_core::repo::{labels, lookups, memberships, teams};
 
@@ -23,6 +25,8 @@ pub struct SearchResult {
     pub missing_email: Vec<ContactRow>,
     pub joined_emails: String,
     pub mailto: Option<String>,
+    /// Betriebe der geöffneten Gruppe ohne festgelegten Empfänger.
+    pub open_recipients: usize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -36,6 +40,14 @@ pub enum ExportFormat {
 pub struct GroupDto {
     pub id: i64,
     pub name: String,
+}
+
+/// Empfänger-Wahl für einen Betrieb, wie sie die Oberfläche sendet.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChoiceEntry {
+    pub organisation_id: i64,
+    pub choice: ChoiceInput,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -62,7 +74,7 @@ pub fn count_active_members(s: &Session, today: NaiveDate) -> AppResult<i64> {
 }
 
 pub fn search_addresses(s: &Session, filter: &Filter, today: NaiveDate) -> AppResult<SearchResult> {
-    let rows = s.read(|c| search(c, filter, today))?;
+    let (rows, open_recipients) = s.read(|c| search_with_open(c, filter, today))?;
     let emails = email_list(&rows);
     let mailto = if emails.addresses.is_empty() {
         None
@@ -75,6 +87,7 @@ pub fn search_addresses(s: &Session, filter: &Filter, today: NaiveDate) -> AppRe
         joined_emails: emails.joined,
         mailto,
         rows,
+        open_recipients,
     })
 }
 
@@ -101,6 +114,46 @@ pub fn export_addresses(
     Ok(())
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+pub struct CategorySummary {
+    pub changed: usize,
+    pub created: usize,
+    pub skipped: usize,
+}
+
+/// Setzt die Kategorie aller Einträge der gefilterten Liste (alles oder nichts).
+pub fn change_category(
+    s: &mut Session,
+    filter: &Filter,
+    category_id: Option<i64>,
+    today: NaiveDate,
+) -> AppResult<CategorySummary> {
+    let summary = s.write_mut(|c| {
+        let tx = c.transaction()?;
+        let mut summary = CategorySummary::default();
+        for row in search(&tx, filter, today)? {
+            let member = match row.kind {
+                EntryKind::Organisation => MemberRef::Organisation(row.id),
+                EntryKind::Person => MemberRef::Person(row.id),
+            };
+            match memberships::set_category(&tx, &member, category_id, today)? {
+                CategoryChange::Changed => summary.changed += 1,
+                CategoryChange::Created => summary.created += 1,
+                CategoryChange::Skipped => summary.skipped += 1,
+            }
+        }
+        tx.commit()?;
+        Ok(summary)
+    })?;
+    log::info!(
+        "Kategorie geändert: {} geändert, {} neu, {} übersprungen",
+        summary.changed,
+        summary.created,
+        summary.skipped
+    );
+    Ok(summary)
+}
+
 pub fn list_groups(s: &Session) -> AppResult<Vec<GroupDto>> {
     let groups = s.read(saved_groups::list)?;
     Ok(groups
@@ -109,12 +162,57 @@ pub fn list_groups(s: &Session) -> AppResult<Vec<GroupDto>> {
         .collect())
 }
 
-pub fn save_group(s: &mut Session, name: &str, filter: &Filter) -> AppResult<i64> {
-    s.write(|c| saved_groups::save(c, name, filter))
+/// Betriebe der Gruppe mit mehreren Möglichkeiten ohne festgelegten Empfänger (einzeln geladen,
+/// damit die Liste der Gruppen sofort erscheint).
+pub fn group_open_count(s: &Session, group_id: i64, today: NaiveDate) -> AppResult<usize> {
+    s.read(|c| recipients::open_count(c, group_id, today))
 }
 
+/// Speichert den Filter; stammt er aus einer Gruppe, wird deren Empfänger-Wahl übernommen.
+pub fn save_group(s: &mut Session, name: &str, filter: &Filter) -> AppResult<i64> {
+    s.write_mut(|c| {
+        let tx = c.transaction()?;
+        let id = saved_groups::save(&tx, name, filter)?;
+        if let Some(from) = filter.group_id {
+            recipients::copy(&tx, from, id)?;
+        }
+        tx.commit()?;
+        Ok(id)
+    })
+}
+
+/// Lädt den Filter einer Gruppe; die Gruppennummer gilt für die Empfänger-Wahl.
 pub fn load_group(s: &Session, id: i64) -> AppResult<Filter> {
-    s.read(|c| saved_groups::load(c, id))
+    let filter = s.read(|c| saved_groups::load(c, id))?;
+    Ok(Filter {
+        group_id: Some(id),
+        ..filter
+    })
+}
+
+pub fn group_recipients(
+    s: &Session,
+    group_id: i64,
+    today: NaiveDate,
+) -> AppResult<Vec<OrgRecipients>> {
+    s.read(|c| recipients::for_group(c, group_id, today))
+}
+
+pub fn set_group_recipients(
+    s: &mut Session,
+    group_id: i64,
+    choices: Vec<ChoiceEntry>,
+) -> AppResult<()> {
+    let pairs: Vec<(i64, ChoiceInput)> = choices
+        .into_iter()
+        .map(|e| (e.organisation_id, e.choice))
+        .collect();
+    s.write_mut(|c| {
+        let tx = c.transaction()?;
+        recipients::set(&tx, group_id, &pairs)?;
+        tx.commit()?;
+        Ok(())
+    })
 }
 
 pub fn delete_group(s: &mut Session, id: i64) -> AppResult<()> {

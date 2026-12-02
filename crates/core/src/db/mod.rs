@@ -8,6 +8,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("0001_init.sql"),
     include_str!("0002_settings.sql"),
     include_str!("0003_org_numbers.sql"),
+    include_str!("0004_mails_groups_duplicates.sql"),
 ];
 
 /// Aktuelle Schema-Version (Anzahl Migrationen).
@@ -28,12 +29,29 @@ pub fn open_unmigrated(path: &Path, read_only: bool) -> Result<Connection> {
 }
 
 /// Öffnet die Datenbank und migriert sie (ausser schreibgeschützt).
+/// Eine ältere Datei wird schreibgeschützt als migrierte Kopie im Speicher geöffnet: Die Datei
+/// selbst bleibt unverändert, das Programm sieht trotzdem den aktuellen Aufbau.
 pub fn open_connection(path: &Path, read_only: bool) -> Result<Connection> {
     let conn = open_unmigrated(path, read_only)?;
     if !read_only {
         migrate(&conn)?;
+        return Ok(conn);
     }
-    Ok(conn)
+    if schema_version(&conn)? >= SCHEMA_VERSION {
+        return Ok(conn);
+    }
+    let mut copy = Connection::open_in_memory()?;
+    rusqlite::backup::Backup::new(&conn, &mut copy)?.run_to_completion(
+        256,
+        std::time::Duration::ZERO,
+        None,
+    )?;
+    copy.pragma_update(None, "foreign_keys", "ON")?;
+    migrate(&copy)?;
+    log::info!(
+        "Ältere Datei nur lesend geöffnet: Kopie im Speicher auf den aktuellen Stand gebracht"
+    );
+    Ok(copy)
 }
 
 /// Migrierte In-Memory-Datenbank (für Tests).
@@ -50,6 +68,11 @@ pub fn schema_version(conn: &Connection) -> Result<i64> {
 
 /// Wendet alle noch fehlenden Migrationen an, jede in einer eigenen Transaktion.
 pub fn migrate(conn: &Connection) -> Result<()> {
+    migrate_up_to(conn, SCHEMA_VERSION)
+}
+
+/// Migriert bis einschliesslich `target` (für Tests mit älteren Dateien).
+pub fn migrate_up_to(conn: &Connection, target: i64) -> Result<()> {
     let current = schema_version(conn)?;
     if current > SCHEMA_VERSION {
         return Err(CoreError::Validation(
@@ -59,7 +82,7 @@ pub fn migrate(conn: &Connection) -> Result<()> {
     }
     for (index, sql) in MIGRATIONS.iter().enumerate() {
         let version = index as i64 + 1;
-        if version <= current {
+        if version <= current || version > target {
             continue;
         }
         let tx = conn.unchecked_transaction()?;

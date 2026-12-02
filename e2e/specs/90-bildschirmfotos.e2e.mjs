@@ -1,6 +1,7 @@
 // Bildschirmfotos fürs Handbuch (docs/handbuch/bilder), mit den Beispieldaten.
-// Erzeugte Bilder: adressen, adressen-filter, adressen-gruppe-speichern, neuer-betrieb, betrieb,
-// betrieb-offiziell, betrieb-provisorisch, betrieb-ausgetreten, person, gruppen, teams, einstellungen-labels,
+// Erzeugte Bilder: adressen, adressen-filter, adressen-gruppe-speichern, neuer-betrieb, betrieb, betrieb-mails,
+// betrieb-offiziell, betrieb-provisorisch, betrieb-ausgetreten, person, gruppen, gruppe-empfaenger, teams,
+// einstellungen-doppelte, personen-zusammenfuehren, einstellungen-labels,
 // einstellungen-kategorien, einstellungen-sicherung, einstellungen-import, einstellungen-export,
 // einstellungen-ueber, einstellungen-aufbewahrung, problem-melden, hilfe, hilfe-suche,
 // import-vorschau, import-hinweise (zuletzt: wechselt auf eine neue, leere Datei).
@@ -80,6 +81,9 @@ describe('Bildschirmfotos', () => {
   it('Betriebe', async () => {
     await openRow('Bäckerei Muster AG');
     await shot('betrieb');
+    await scrollToSection('Weitere Mails');
+    await markieren('h2=Weitere Mails');
+    await shot('betrieb-mails');
     await scrollToSection('Personen');
     await shot('betrieb-offiziell');
     await openRow('Bäckerei Neuanfang');
@@ -99,10 +103,24 @@ describe('Bildschirmfotos', () => {
     await goTo('Gruppen');
     await (await $('button=Lehrbetriebe')).waitForDisplayed();
     await shot('gruppen');
+    await (await $('//tr[.//button[normalize-space()="Lehrbetriebe"]]//button[normalize-space()="Empfänger…"]')).click();
+    await (await $('h2*=Empfänger festlegen')).waitForDisplayed();
+    await shot('gruppe-empfaenger');
+    await clickButton('Später');
     await goTo('Teams');
     await clickButton('Prüfungsexperten (4)');
     await (await $('h2=Prüfungsexperten')).waitForDisplayed();
     await shot('teams');
+  });
+
+  it('Doppelte Personen', async () => {
+    await settingsTab('Doppelte Personen');
+    await (await $('strong=Anna Muster')).waitForDisplayed();
+    await shot('einstellungen-doppelte');
+    await clickButton('Zusammenführen…');
+    await (await $('h2=Personen zusammenführen')).waitForDisplayed();
+    await shot('personen-zusammenfuehren');
+    await clickButton('Abbrechen');
   });
 
   it('Einstellungen', async () => {

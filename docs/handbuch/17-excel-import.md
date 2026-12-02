@@ -53,11 +53,16 @@ Dazu gelten diese Regeln:
 
 - **Eine Zeile pro Person:** Hat ein Betrieb mehrere Ansprechpersonen, erhält jede Person eine eigene Zeile. Firma, Strasse und PLZ stehen in jeder dieser Zeilen gleich; Vorname, Nachname, Mail und Mobil gehören der Person.
 - **Mehrere Zeilen derselben Firma** an derselben Adresse werden **ein** Betrieb mit mehreren Personen. Stimmen Firma und OBC-ID überein, wird auch bei abweichender Adresse zusammengefasst (zum Beispiel bei einem Tippfehler); der Bericht nennt die Abweichung.
-- Weichen in einer weiteren Zeile **Mail, Telefon, Besonderes oder OBC-ID** vom Betrieb ab, gehören sie zur **Person dieser Zeile**. Weicht etwas ab, das nur einmal pro Betrieb gelten kann (zum Beispiel die Kategorie), gilt die erste Zeile, und der Bericht nennt die Abweichung.
+- Weichen in einer weiteren Zeile **Mail, Telefon, Besonderes oder OBC-ID** vom Betrieb ab, gehören sie zur **Person dieser Zeile**. Hat die Zeile keine Person, wird eine abweichende Mail zur weiteren Mail des Betriebs. Weicht etwas ab, das nur einmal pro Betrieb gelten kann (zum Beispiel die Kategorie), gilt die erste Zeile, und der Bericht nennt die Abweichung.
 - **Zeilen ohne Firma**, aber mit Name werden **Einzelmitglieder** (Person mit eigener Mitgliedschaft).
 - Zeilen ganz ohne Firma und Name werden übersprungen und im Bericht genannt.
 - Gleicher Firmenname an **anderer** Adresse (und ohne gleiche OBC-ID) ergibt einen eigenen Betrieb; der Bericht weist darauf hin.
-- **Kategorie aus Ja/Nein-Spalten:** „Mit Geschäft“ wird zu „Mitglied mit Geschäft“, „Ohne Geschäft“ zu „Mitglied ohne Geschäft“, „Ohne SBC“ zu „Mitglied ohne SBC“, „Immog“ zu „Immobiliengesellschaft“ und „Kein Mitglied“ zu „Kein Mitglied“. Sind „Ohne Geschäft“ und „Ohne SBC“ angekreuzt, gilt „Mitglied ohne SBC“. Andere Mehrfachkreuze nennt der Bericht. Gibt es zusätzlich eine Spalte „Kategorie“, gilt diese.
-- **Mehrere Mailadressen** in einer Zelle: Die erste wird übernommen, die weiteren kommen in die Bemerkungen. Bitte legen Sie für jede Person besser eine eigene Zeile an.
+- **Kategorie aus Ja/Nein-Spalten:** „Mit Geschäft“ wird zu „Mitglied mit Geschäft“, „Ohne Geschäft“ zu „Mitglied ohne Geschäft“, „Ohne SBC“ zu „Mitglied ohne SBC“, „Immog“ zu „Immobiliengesellschaft“ und „Kein Mitglied“ zu „Kein Mitglied“. Ist „Immog“ angekreuzt, gilt immer „Immobiliengesellschaft“, auch wenn eine zweite Spalte angekreuzt ist. Sind „Ohne Geschäft“ und „Ohne SBC“ angekreuzt, gilt „Mitglied ohne SBC“. Andere Mehrfachkreuze nennt der Bericht. Gibt es zusätzlich eine Spalte „Kategorie“, gilt diese.
+- **Mehrere Mailadressen** in einer Zelle: Die erste wird zur Hauptmail des Betriebs, die weiteren werden als weitere Mails erfasst (siehe [Betrieb](11-betrieb.md)). Bei Einzelmitgliedern kommen weitere Mails in die Bemerkungen.
+- **Gleichnamige Personen:** Nach dem Import nennt das Programm, wie viele Personen den gleichen Namen tragen. Prüfen Sie diese unter **Einstellungen › Doppelte Personen** (siehe [Doppelte Personen](12b-doppelte-personen.md)).
 - Angaben, die es nur bei Betrieben gibt (zum Beispiel Kantonalverband oder Handelsregister-Nr), landen bei Einzelmitgliedern in den Bemerkungen.
 - Kategorien und Listen werden ohne Rücksicht auf Gross- und Kleinschreibung erkannt: „kein Mitglied“ wird zu „Kein Mitglied“.
+
+## Weitere Mails aus Bemerkungen übernehmen
+
+Frühere Versionen schrieben weitere Mails beim Import in die Bemerkungen („Weitere Mail: …“). Gibt es solche Betriebe, steht im Tab **Excel-Import** der Knopf **Weitere Mails aus Bemerkungen übernehmen**. Nach einer Rückfrage verschiebt das Programm diese Mails in die Mailliste der Betriebe. Der übrige Text der Bemerkungen bleibt, wie er ist.

@@ -27,6 +27,8 @@ Brauchen Sie dieselbe Auswahl öfter, zum Beispiel „Vorstand“ oder „Lehrbe
 
 ![Den Filter als Gruppe speichern](bilder/adressen-gruppe-speichern.png)
 
+Haben Betriebe der Gruppe mehrere Mails, fragt das Programm gleich, wer die Post erhalten soll (siehe [Empfänger festlegen](13-gruppen.md)).
+
 Die Gruppe finden Sie danach unter **Gruppen** (siehe [Gruppen](13-gruppen.md)). Eine Gruppe speichert den **Filter**, nicht die Namen. Kommt ein neuer Lehrbetrieb dazu, ist er beim nächsten Aufruf automatisch dabei.
 
 ## Versenden oder exportieren

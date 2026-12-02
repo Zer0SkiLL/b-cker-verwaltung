@@ -3,9 +3,13 @@
   import HelpButton from '../components/HelpButton.svelte';
   import { onDestroy, onMount, untrack } from 'svelte';
   import MultiSelect from '../components/MultiSelect.svelte';
+  import RecipientsDialog from '../components/RecipientsDialog.svelte';
+  import KindIcon from '../components/KindIcon.svelte';
   import * as api from '../lib/api';
   import { contactActions } from '../lib/contact';
-  import { copyText, openMail, pickSavePath, todayStamp } from '../lib/desktop';
+  import { categorySummaryText } from '../lib/category';
+  import { openHint } from '../lib/recipients';
+  import { confirmAction, copyText, openMail, pickSavePath, todayStamp } from '../lib/desktop';
   import { activeFilterCount, emptyFilter, setKinds, setMembership, toggleId, withText } from '../lib/filters';
   import { navigate, replace } from '../lib/router';
   import { dataVersion, readOnly, runWrite } from '../lib/session';
@@ -26,6 +30,10 @@
   let error = $state<string | null>(null);
   let info = $state<string | null>(null);
   let groupName = $state<string | null>(null);
+  /** Gewählte Kategorie für „Kategorie ändern…“; null = geschlossen. */
+  let newCategory = $state<string | null>(null);
+  /** Offener Dialog „Empfänger festlegen“. */
+  let recipientsFor = $state<{ id: number; name: string } | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const actions = $derived(result ? contactActions(result) : null);
@@ -40,6 +48,7 @@
     { key: 'name', label: 'Name' },
     { key: 'organisation', label: 'Betrieb' },
     { key: 'place', label: 'Ort' },
+    { key: 'cantonal', label: 'Kt.' },
     { key: 'email', label: 'Mail' },
     { key: 'phone', label: 'Telefon' },
   ];
@@ -107,9 +116,36 @@
     const name = (groupName ?? '').trim();
     if (!name) return;
     try {
-      await runWrite(() => api.saveGroup(name, filter));
+      const id = await runWrite(() => api.saveGroup(name, filter));
       info = `Gruppe „${name}“ gespeichert.`;
       groupName = null;
+      if ((await api.groupRecipients(id)).length > 0) recipientsFor = { id, name };
+    } catch (err) {
+      error = (err as Error).message;
+    }
+  }
+
+  async function changeCategory() {
+    if (!result || newCategory === null || newCategory === '') return;
+    const id = Number(newCategory);
+    const name = options?.categories.find((c) => c.id === id)?.name ?? '';
+    const count = result.rows.length;
+    if (!(await confirmAction(`Kategorie von ${count} Einträgen auf „${name}“ setzen?`))) return;
+    try {
+      const summary = await runWrite(() => api.changeCategory(filter, id));
+      info = `Kategorie: ${categorySummaryText(summary)}`;
+      newCategory = null;
+    } catch (err) {
+      error = (err as Error).message;
+    }
+  }
+
+  async function openRecipients() {
+    const id = filter.group_id;
+    if (id === null || id === undefined) return;
+    try {
+      const name = (await api.listGroups()).find((g) => g.id === id)?.name ?? '';
+      recipientsFor = { id, name };
     } catch (err) {
       error = (err as Error).message;
     }
@@ -172,6 +208,12 @@
 </div>
 
 {#if error}<div class="form-error">{error}</div>{/if}
+{#if filter.group_id && result && result.openRecipients > 0}
+  <div class="recipients-hint">
+    {openHint(result.openRecipients)}
+    {#if !$readOnly}<button onclick={openRecipients}>Festlegen…</button>{/if}
+  </div>
+{/if}
 
 {#if result}
   <div class="table-wrap">
@@ -190,15 +232,16 @@
       <tbody>
         {#each rows as row (row.kind + row.id)}
           <tr class="clickable" onclick={() => navigate({ page: row.kind === 'Person' ? 'person' : 'organisation', id: row.id })}>
-            <td>{row.kind === 'Person' ? 'Person' : 'Betrieb'}</td>
-            <td>{row.display_name}</td>
+            <td class="kind"><KindIcon kind={row.kind} />{row.kind === 'Person' ? 'Person' : 'Betrieb'}</td>
+            <td class="name" class:organisation={row.kind === 'Organisation'}>{row.display_name}</td>
             <td>{row.organisation ?? ''}</td>
             <td>{[row.zip, row.city].filter(Boolean).join(' ')}</td>
+            <td>{row.cantonal ?? ''}</td>
             <td>{#if row.email}{row.email}{:else}<span class="error">fehlt</span>{/if}</td>
             <td>{row.phone ?? row.mobile ?? ''}</td>
           </tr>
         {:else}
-          <tr><td colspan="6">
+          <tr><td colspan="7">
             {#if activeFilterCount(filter) > 0}
               <p class="muted">Keine Treffer für diesen Filter.</p>
               {#if lateHint}<p class="muted osternest">{lateHint}</p>{/if}
@@ -240,13 +283,30 @@
         <button class="primary" onclick={saveGroup}>Speichern</button>
         <button onclick={() => (groupName = null)}>Abbrechen</button>
       {/if}
+      {#if newCategory === null}
+        <button disabled={$readOnly || result.rows.length === 0} onclick={() => (newCategory = '')} title="Allen Einträgen dieser Liste eine Mitgliederkategorie geben">Kategorie ändern…</button>
+      {:else}
+        <select aria-label="Neue Kategorie" bind:value={newCategory}>
+          <option value="">– Kategorie wählen –</option>
+          {#each options?.categories ?? [] as c (c.id)}<option value={String(c.id)}>{c.name}</option>{/each}
+        </select>
+        <button class="primary" disabled={newCategory === ''} onclick={changeCategory}>Übernehmen</button>
+        <button onclick={() => (newCategory = null)}>Abbrechen</button>
+      {/if}
     </div>
   </div>
   {#if actions?.hint}<p class="muted">{actions.hint}</p>{/if}
   {#if info}<p class="muted">{info}</p>{/if}
 {/if}
 
+{#if recipientsFor}
+  <RecipientsDialog groupId={recipientsFor.id} groupName={recipientsFor.name} onclose={() => (recipientsFor = null)} />
+{/if}
+
 <style>
+  td.kind { white-space: nowrap; }
+  td.name.organisation { font-weight: 600; }
+  .recipients-hint { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; padding: 0.4rem 0.75rem; border-radius: 6px; background: var(--warn-bg, #fff3cd); }
   .head { display: flex; justify-content: space-between; align-items: center; }
   .filters { margin-bottom: 0.75rem; }
   .search { min-width: 260px; }

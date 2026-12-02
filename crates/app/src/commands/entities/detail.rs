@@ -6,6 +6,7 @@ use verwaltung_core::model::MemberRef;
 use verwaltung_core::repo::affiliations::{self, Affiliation};
 use verwaltung_core::repo::assignments::{self, Assignment};
 use verwaltung_core::repo::memberships::{self, Membership};
+use verwaltung_core::repo::org_emails::{self, OrgEmail};
 use verwaltung_core::repo::organisations::{self, Organisation};
 use verwaltung_core::repo::persons::{self, Person};
 use verwaltung_core::repo::teams::{self, Team};
@@ -42,6 +43,8 @@ pub struct TeamRole {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct OrganisationDetail {
     pub organisation: Organisation,
+    /// Weitere Mails mit Bezeichnung (die Hauptmail steht im Betrieb).
+    pub emails: Vec<OrgEmail>,
     pub people: Vec<AffiliationView>,
     pub memberships: Vec<Membership>,
     pub labels: Vec<AssignedLabel>,
@@ -73,6 +76,7 @@ pub fn organisation_detail(
         let member = MemberRef::Organisation(id);
         Ok(OrganisationDetail {
             organisation: organisations::get(c, id)?,
+            emails: org_emails::list(c, id)?,
             people: views(
                 c,
                 affiliations::for_organisation(c, id, include_past, today)?,

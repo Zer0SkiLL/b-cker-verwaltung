@@ -267,24 +267,47 @@ fn same_id_but_other_name_stays_separate() {
 // ---------- Mehrere Mailadressen ----------
 
 #[test]
-fn several_mails_keep_the_first_and_note_the_rest() {
+fn several_mails_go_to_the_organisation_list() {
     let p = csv_plan(&[
         "OBC-005;TG;WAHR;FALSCH;FALSCH;FALSCH;FALSCH;;;Beck AG;;;Herr Fritz Beck, Frau Susi Beck-Bodenmüller;Wiesenweg 12, Hinterhaus;8500;Frauenfeld;FALSCH;FALSCH;FALSCH;FALSCH;\"fritz@test.ch, susi@test.ch; info@test.ch\";;;;",
     ]);
     let org = &p.organisations[0];
     assert_eq!(org.input.email.as_deref(), Some("fritz@test.ch"));
-    assert_eq!(
-        org.input.notes.as_deref(),
-        Some("Weitere Mail: susi@test.ch, info@test.ch")
-    );
+    assert_eq!(org.extra_emails, vec!["susi@test.ch", "info@test.ch"]);
+    assert_eq!(org.input.notes, None);
     assert_eq!(
         org.input.addition.as_deref(),
         Some("Herr Fritz Beck, Frau Susi Beck-Bodenmüller")
     );
     assert_eq!(
         messages(&p),
-        vec!["Mehrere Mailadressen: erste übernommen, weitere in den Bemerkungen"]
+        vec!["Mehrere Mailadressen: erste als Hauptmail, weitere beim Betrieb erfasst"]
     );
+}
+
+#[test]
+fn merged_row_with_other_mail_goes_to_list() {
+    let p = csv_plan(&[
+        "OBC-005;TG;WAHR;FALSCH;FALSCH;FALSCH;FALSCH;;;Beck AG;;;;Wiesenweg 12;8500;Frauenfeld;FALSCH;FALSCH;FALSCH;FALSCH;info@test.ch;;;;",
+        "OBC-005;TG;WAHR;FALSCH;FALSCH;FALSCH;FALSCH;;;Beck AG;;;;Wiesenweg 12;8500;Frauenfeld;FALSCH;FALSCH;FALSCH;FALSCH;\"laden@test.ch, INFO@test.ch\";;;;",
+    ]);
+    let org = &p.organisations[0];
+    assert_eq!(org.input.email.as_deref(), Some("info@test.ch"));
+    assert_eq!(org.extra_emails, vec!["laden@test.ch"]);
+    assert_eq!(org.input.notes, None);
+}
+
+#[test]
+fn applied_import_stores_extra_mails() {
+    let p = csv_plan(&[
+        "OBC-005;TG;WAHR;FALSCH;FALSCH;FALSCH;FALSCH;;;Beck AG;;;;Wiesenweg 12;8500;Frauenfeld;FALSCH;FALSCH;FALSCH;FALSCH;\"info@test.ch; laden@test.ch\";;;;",
+    ]);
+    let mut conn = verwaltung_core::db::open_in_memory().unwrap();
+    verwaltung_core::import::apply::apply(&mut conn, &p).unwrap();
+    let org = &verwaltung_core::repo::organisations::list(&conn).unwrap()[0];
+    let extras = verwaltung_core::repo::org_emails::list(&conn, org.id).unwrap();
+    assert_eq!(extras.len(), 1);
+    assert_eq!(extras[0].address, "laden@test.ch");
 }
 
 #[test]
@@ -299,6 +322,10 @@ fn several_mails_of_an_individual_go_to_its_notes() {
         notes.contains("Weitere Mail: anna.privat@test.ch"),
         "{notes}"
     );
+    assert_eq!(
+        messages(&p),
+        vec!["Mehrere Mailadressen: erste übernommen, weitere in den Bemerkungen"]
+    );
 }
 
 #[test]
@@ -312,4 +339,37 @@ fn csv_line_numbers_match_excel_with_blank_lines() {
         let lines: Vec<usize> = sheet.rows.iter().map(|r| r.line).collect();
         assert_eq!(lines, vec![2, 4], "{name}");
     }
+}
+
+#[test]
+fn real_estate_wins_over_one_other_flag_silently() {
+    for other in 0..5 {
+        if other == 3 {
+            continue;
+        }
+        let mut cats = [false; 5];
+        cats[3] = true;
+        cats[other] = true;
+        let p = csv_plan(&[&org_line("A", cats)]);
+        assert_eq!(
+            p.organisations[0].category.as_deref(),
+            Some("Immobiliengesellschaft"),
+            "mit Spalte {other}"
+        );
+        assert!(p.report.is_empty(), "{:?}", messages(&p));
+    }
+}
+
+#[test]
+fn text_beside_mails_is_kept_in_notes() {
+    let p = csv_plan(&[
+        "OBC-005;TG;WAHR;FALSCH;FALSCH;FALSCH;FALSCH;;;Beck AG;;;;Wiesenweg 12;8500;Frauenfeld;FALSCH;FALSCH;FALSCH;FALSCH;info@b.test (Laden) chef@b.test Hr. Meier;;;;",
+    ]);
+    let org = &p.organisations[0];
+    assert_eq!(org.input.email.as_deref(), Some("info@b.test"));
+    assert_eq!(org.extra_emails, vec!["chef@b.test"]);
+    assert_eq!(
+        org.input.notes.as_deref(),
+        Some("Zur Mail: (Laden) Hr. Meier")
+    );
 }

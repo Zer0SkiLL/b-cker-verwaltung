@@ -7,7 +7,11 @@ use crate::repo::require_name;
 /// Speichert einen Filter unter einem Namen; ein bestehender Name wird überschrieben.
 pub fn save(conn: &Connection, name: &str, filter: &Filter) -> Result<i64> {
     let name = require_name(name)?;
-    let json = serde_json::to_string(filter).map_err(|e| CoreError::Validation(e.to_string()))?;
+    let stored = Filter {
+        group_id: None,
+        ..filter.clone()
+    };
+    let json = serde_json::to_string(&stored).map_err(|e| CoreError::Validation(e.to_string()))?;
     conn.execute(
         "INSERT INTO saved_groups(name, filter_json) VALUES (?1, ?2) \
          ON CONFLICT(name) DO UPDATE SET filter_json = excluded.filter_json",

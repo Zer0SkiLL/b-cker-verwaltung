@@ -2,7 +2,7 @@
 import { writable } from 'svelte/store';
 import type { ContactRow } from './types';
 
-export type SortKey = 'kind' | 'name' | 'organisation' | 'place' | 'email' | 'phone';
+export type SortKey = 'kind' | 'name' | 'organisation' | 'place' | 'cantonal' | 'email' | 'phone';
 export type SortDir = 'asc' | 'desc';
 export type SortState = { key: SortKey; dir: SortDir } | null;
 
@@ -17,6 +17,7 @@ const KEYS: Record<SortKey, (row: ContactRow) => string[]> = {
   name: (r) => [r.display_name],
   organisation: (r) => [r.organisation ?? ''],
   place: (r) => [r.city ?? '', r.zip ?? ''],
+  cantonal: (r) => [r.cantonal ?? ''],
   email: (r) => [r.email ?? ''],
   phone: (r) => [r.phone ?? r.mobile ?? ''],
 };

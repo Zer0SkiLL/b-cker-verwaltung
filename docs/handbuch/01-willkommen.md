@@ -33,7 +33,7 @@ Die Hilfe bleibt offen, während Sie arbeiten. So können Sie einen Ablauf Schri
 |---|---|
 | **Betrieb** | Eine Bäckerei, Confiserie oder ein anderes Unternehmen mit Adresse. |
 | **Person** | Ein Mensch mit Kontaktdaten. Eine Person kann zu mehreren Betrieben gehören. |
-| **Funktion** | Die Rolle einer Person in einem Betrieb, zum Beispiel „Inhaber/in“. |
+| **Funktion** | Die Rolle einer Person in einem Betrieb, zum Beispiel „Inhaber“. |
 | **Mitgliedschaft** | Hält fest, dass ein Betrieb (oder eine Einzelperson) Mitglied ist: mit **Kategorie**, **Eintritt** und **Austritt**. |
 | **Kategorie** | Art der Mitgliedschaft: „Mitglied mit Geschäft“, „Mitglied ohne Geschäft“, „Mitglied ohne SBC“, „Immobiliengesellschaft“ oder „Kein Mitglied“. |
 | **Label** | Ein frei wählbares Merkmal, zum Beispiel „Lehrbetrieb“ oder „provisorisch“. Labels sind in **Label-Gruppen** geordnet. |

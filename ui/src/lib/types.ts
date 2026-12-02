@@ -19,6 +19,8 @@ export interface Filter {
   category_ids: number[];
   cantonal_ids: number[];
   membership: MembershipStatus;
+  /** Geöffnete Gruppe: deren Empfänger-Wahl gilt (nie gespeichert). */
+  group_id?: number | null;
 }
 
 export type FilterIdKey =
@@ -37,8 +39,11 @@ export interface ContactRow {
   street: string | null;
   zip: string | null;
   city: string | null;
+  cantonal: string | null;
   po_box: string | null;
   email: string | null;
+  /** Weitere Mails des Betriebs (ohne die gezeigte). */
+  other_emails: string[];
   phone: string | null;
   mobile: string | null;
 }
@@ -49,6 +54,8 @@ export interface SearchResult {
   missingEmail: ContactRow[];
   joinedEmails: string;
   mailto: string | null;
+  /** Betriebe der geöffneten Gruppe ohne festgelegten Empfänger. */
+  openRecipients: number;
 }
 
 export interface LockDto {
@@ -129,6 +136,44 @@ export interface GroupDto {
   name: string;
 }
 
+export type RecipientChoice = { kind: 'Main' } | { kind: 'Email'; id: number } | { kind: 'Person'; id: number };
+export type ChoiceInput = RecipientChoice | { kind: 'New'; address: string; label: string | null };
+
+export interface RecipientOption {
+  choice: RecipientChoice;
+  email: string;
+  label: string;
+  main: boolean;
+}
+
+export interface OrgRecipients {
+  organisation_id: number;
+  name: string;
+  city: string | null;
+  options: RecipientOption[];
+  chosen: RecipientChoice | null;
+}
+
+export interface ChoiceEntry {
+  organisationId: number;
+  choice: ChoiceInput;
+}
+
+export interface OrgEmail {
+  id: number;
+  organisation_id: number;
+  address: string;
+  label: string | null;
+  sort: number;
+}
+
+export interface DuplicateEntry {
+  id: number;
+  display_name: string;
+  organisations: string[];
+  city: string | null;
+}
+
 export interface OrganisationInput {
   name: string;
   addition: string | null;
@@ -138,6 +183,8 @@ export interface OrganisationInput {
   city: string | null;
   phone: string | null;
   email: string | null;
+  /** Freie Bezeichnung der Hauptmail. */
+  email_label: string | null;
   website: string | null;
   branches: number | null;
   apprentice_count: number | null;
@@ -194,6 +241,9 @@ export interface Membership extends MembershipInput {
   id: number;
 }
 
+export type CategoryChange = 'Changed' | 'Created' | 'Skipped';
+export type { CategorySummary } from './category';
+
 export interface AssignmentInput {
   label_id: number;
   target: MemberRef;
@@ -221,6 +271,7 @@ export interface AssignedLabel {
 
 export interface OrganisationDetail {
   organisation: Organisation;
+  emails: OrgEmail[];
   people: AffiliationView[];
   memberships: Membership[];
   labels: AssignedLabel[];
@@ -335,6 +386,8 @@ export interface ImportSummary {
   individuals: number;
   report: ReportEntry[];
   undoBackup: string;
+  /** Personen mit gleichem Namen nach dem Import. */
+  sameNamePersons: number;
 }
 
 export type ExportFormat = 'csv' | 'xlsx';

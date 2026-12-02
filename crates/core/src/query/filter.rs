@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::conditions::{build, Subject};
 use crate::error::Result;
-use crate::repo::{affiliations, organisations, persons};
+use crate::repo::{affiliations, lookups, org_emails, organisations, persons};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum EntryKind {
@@ -33,6 +33,8 @@ pub struct Filter {
     pub category_ids: Vec<i64>,
     pub cantonal_ids: Vec<i64>,
     pub membership: MembershipStatus,
+    /// Geöffnete Gruppe: deren Empfänger-Wahl gilt für die Mails der Betriebe.
+    pub group_id: Option<i64>,
 }
 
 impl Filter {
@@ -56,17 +58,31 @@ pub struct ContactRow {
     pub street: Option<String>,
     pub zip: Option<String>,
     pub city: Option<String>,
+    /// Kantonalverband (Kürzel) des Betriebs bzw. des ersten aktuellen Betriebs der Person.
+    pub cantonal: Option<String>,
     pub po_box: Option<String>,
     pub email: Option<String>,
+    /// Weitere Mails des Betriebs (ohne die in `email` gezeigte); bei Personen leer.
+    #[serde(default)]
+    pub other_emails: Vec<String>,
     pub phone: Option<String>,
     pub mobile: Option<String>,
 }
 
 pub fn search(conn: &Connection, filter: &Filter, today: NaiveDate) -> Result<Vec<ContactRow>> {
+    Ok(search_with_open(conn, filter, today)?.0)
+}
+
+/// Wie [`search`], dazu die Anzahl angezeigter Betriebe ohne festgelegten Empfänger der Gruppe.
+pub fn search_with_open(
+    conn: &Connection,
+    filter: &Filter,
+    today: NaiveDate,
+) -> Result<(Vec<ContactRow>, usize)> {
     let mut rows = Vec::new();
     if filter.wants(EntryKind::Organisation) && !filter.excludes_organisations() {
         for id in matching_ids(conn, filter, Subject::Organisation, today)? {
-            rows.push(organisation_row(&organisations::get(conn, id)?));
+            rows.push(organisation_row(conn, &organisations::get(conn, id)?)?);
         }
     }
     if filter.wants(EntryKind::Person) {
@@ -75,7 +91,11 @@ pub fn search(conn: &Connection, filter: &Filter, today: NaiveDate) -> Result<Ve
         }
     }
     rows.sort_by_cached_key(|r| (r.display_name.to_lowercase(), r.id));
-    Ok(rows)
+    let open = match filter.group_id {
+        Some(group_id) => super::recipients::resolve(conn, group_id, &mut rows, today)?,
+        None => 0,
+    };
+    Ok((rows, open))
 }
 
 fn matching_ids(
@@ -95,8 +115,21 @@ fn matching_ids(
     Ok(ids.collect::<rusqlite::Result<Vec<i64>>>()?)
 }
 
-fn organisation_row(o: &organisations::Organisation) -> ContactRow {
-    ContactRow {
+fn cantonal_name(
+    conn: &Connection,
+    o: Option<&organisations::Organisation>,
+) -> Result<Option<String>> {
+    match o.and_then(|o| o.cantonal_association_id) {
+        Some(id) => Ok(Some(lookups::get(conn, id)?.name)),
+        None => Ok(None),
+    }
+}
+
+fn organisation_row(conn: &Connection, o: &organisations::Organisation) -> Result<ContactRow> {
+    // Ohne Hauptmail gilt die erste weitere Mail.
+    let all = org_emails::all_addresses(conn, o.id)?;
+    let shown = all.first().cloned();
+    Ok(ContactRow {
         kind: EntryKind::Organisation,
         id: o.id,
         display_name: o.name.clone(),
@@ -104,11 +137,16 @@ fn organisation_row(o: &organisations::Organisation) -> ContactRow {
         street: o.street.clone(),
         zip: o.zip.clone(),
         city: o.city.clone(),
+        cantonal: cantonal_name(conn, Some(o))?,
         po_box: o.po_box.clone(),
-        email: o.email.clone(),
+        email: shown.clone(),
+        other_emails: all
+            .into_iter()
+            .filter(|a| Some(a.to_lowercase()) != shown.as_ref().map(|s| s.to_lowercase()))
+            .collect(),
         phone: o.phone.clone(),
         mobile: None,
-    }
+    })
 }
 
 /// Personen ohne eigene Adresse bzw. Mail erhalten jene ihres ersten aktuellen Betriebs.
@@ -142,12 +180,14 @@ fn person_row(conn: &Connection, id: i64, today: NaiveDate) -> Result<ContactRow
         } else {
             from_org(|o| o.city.clone())
         },
+        cantonal: cantonal_name(conn, first)?,
         po_box: if has_address {
             None
         } else {
             from_org(|o| o.po_box.clone())
         },
         email: p.email.clone().or_else(|| from_org(|o| o.email.clone())),
+        other_emails: Vec::new(),
         phone: p.phone.clone().or_else(|| from_org(|o| o.phone.clone())),
         mobile: p.mobile.clone(),
     })

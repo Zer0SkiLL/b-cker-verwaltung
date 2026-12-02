@@ -90,8 +90,9 @@ const DEFAULTS: &[(&str, Field)] = &[
 ];
 
 /// Ja/Nein-Spalten, aus denen die Mitgliederkategorie entsteht: (Feld, Spaltenname, Kategorie).
-/// Bei mehreren Kreuzen gilt die erste in dieser Reihenfolge.
+/// Bei mehreren Kreuzen gilt die erste in dieser Reihenfolge (Immog geht vor).
 pub const CATEGORY_FLAGS: &[(Field, &str, &str)] = &[
+    (Field::CatRealEstate, "Immog", "Immobiliengesellschaft"),
     (Field::CatWithShop, "Mit Geschäft", "Mitglied mit Geschäft"),
     (Field::CatWithoutSbc, "Ohne SBC", "Mitglied ohne SBC"),
     (
@@ -99,7 +100,6 @@ pub const CATEGORY_FLAGS: &[(Field, &str, &str)] = &[
         "Ohne Geschäft",
         "Mitglied ohne Geschäft",
     ),
-    (Field::CatRealEstate, "Immog", "Immobiliengesellschaft"),
     (Field::CatNone, "Kein Mitglied", "Kein Mitglied"),
 ];
 

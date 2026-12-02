@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SearchSelect from './SearchSelect.svelte';
   import * as api from '../lib/api';
   import { formatDate } from '../lib/dates';
   import { affiliationInputFromForm, emptyPersonForm, personInputFromForm, type Errors } from '../lib/forms';
@@ -97,12 +98,13 @@
   <div class="grid-2">
     {#if personId === null}
       <div class="field">
-        <label for="aff-person">Person</label>
-        <select id="aff-person" bind:value={person}>
-          <option value="">– wählen –</option>
-          {#each people as p (p.id)}<option value={String(p.id)}>{p.name}</option>{/each}
-          {#if !existing}<option value={NEW_PERSON}>+ Neue Person anlegen…</option>{/if}
-        </select>
+        <SearchSelect
+          id="aff-person"
+          label="Person"
+          options={people}
+          bind:value={person}
+          extra={existing ? [] : [{ value: NEW_PERSON, label: '+ Neue Person anlegen…' }]}
+        />
         {#if errors.person_id}<span class="error">{errors.person_id}</span>{/if}
       </div>
       {#if person === NEW_PERSON}
@@ -119,11 +121,7 @@
     {/if}
     {#if organisationId === null}
       <div class="field">
-        <label for="aff-org">Betrieb</label>
-        <select id="aff-org" bind:value={organisation}>
-          <option value="">– wählen –</option>
-          {#each organisations as o (o.id)}<option value={String(o.id)}>{o.name}</option>{/each}
-        </select>
+        <SearchSelect id="aff-org" label="Betrieb" options={organisations} bind:value={organisation} />
         {#if errors.organisation_id}<span class="error">{errors.organisation_id}</span>{/if}
       </div>
     {/if}

@@ -24,7 +24,8 @@ const props = {
 test('ungültiges Von-Datum wird gemeldet und nicht gespeichert, gültiges wird ISO', async () => {
   const user = userEvent.setup();
   render(AffiliationEditor, props);
-  await user.selectOptions(screen.getByLabelText('Person'), '1');
+  await user.type(screen.getByRole('combobox', { name: 'Person' }), 'mus');
+  await user.click(screen.getByRole('option', { name: 'Muster Hans' }));
   await user.selectOptions(screen.getByLabelText('Funktion'), '5');
   await user.type(screen.getByLabelText('Von'), '31.02.2024');
   await user.click(screen.getByRole('button', { name: 'Speichern' }));

@@ -12,7 +12,7 @@ Geben Sie links unter der Liste einen Namen in **Neues Team** ein und klicken Si
 
 Wählen Sie links ein Team aus. Rechts sehen Sie die Mitglieder.
 
-- **Person hinzufügen:** Person auswählen, optional eine **Rolle** eingeben (zum Beispiel „Leitung“), dann **Hinzufügen**.
+- **Person hinzufügen:** In das Feld die ersten Buchstaben eines Namensteils tippen und die Person in der Liste anklicken, optional eine **Rolle** eingeben (zum Beispiel „Leitung“), dann **Hinzufügen**.
 - **Rolle ändern:** direkt im Feld bei der Person.
 - **Entfernen:** nimmt die Person aus dem Team. Die Person selbst bleibt bestehen.
 - **Umbenennen:** Name und Beschreibung des Teams ändern.

@@ -389,3 +389,28 @@ fn csv_with_new_headers_is_previewed_and_applied() {
         .unwrap();
     assert!(cats.iter().any(|c| c.name == "Immobiliengesellschaft"));
 }
+
+#[test]
+fn import_reports_same_name_persons() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = fresh_session(dir.path());
+    let path = dir.path().join("doppelt.xlsx");
+    let rows = vec![
+        row(&[
+            ("Firma", "Beck AG"),
+            ("PLZ", "9000"),
+            ("Name", "Müller"),
+            ("Vorname", "Hans"),
+        ]),
+        row(&[
+            ("Firma", "Brot GmbH"),
+            ("PLZ", "9001"),
+            ("Name", "Müller"),
+            ("Vorname", "Hans"),
+        ]),
+    ];
+    write_xlsx(&path, &LIST_HEADERS, &rows);
+    let preview = import_preview(&mut s, &path, None).unwrap();
+    let summary = import_apply(&mut s, &path, preview.mapping, Local::now()).unwrap();
+    assert_eq!(summary.same_name_persons, 2);
+}

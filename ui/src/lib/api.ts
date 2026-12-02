@@ -53,6 +53,8 @@ export const searchAddresses = (filter: T.Filter) =>
   call<T.SearchResult>('search_addresses', { filter });
 export const exportAddresses = (filter: T.Filter, path: string, format: T.ExportFormat) =>
   call<void>('export_addresses', { filter, path, format });
+export const changeCategory = (filter: T.Filter, categoryId: number | null) =>
+  call<T.CategorySummary>('change_category', { filter, categoryId });
 export const listGroups = () => call<T.GroupDto[]>('list_groups');
 export const saveGroup = (name: string, filter: T.Filter) =>
   call<number>('save_group', { name, filter });
@@ -60,6 +62,16 @@ export const loadGroup = (id: number) => call<T.Filter>('load_group', { id });
 export const deleteGroup = (id: number) => call<void>('delete_group', { id });
 export const renameGroup = (id: number, name: string) => call<void>('rename_group', { id, name });
 export const filterOptions = () => call<T.FilterOptions>('filter_options');
+export const groupOpenCount = (groupId: number) => call<number>('group_open_count', { groupId });
+export const groupRecipients = (groupId: number) =>
+  call<T.OrgRecipients[]>('group_recipients', { groupId });
+export const setGroupRecipients = (groupId: number, choices: T.ChoiceEntry[]) =>
+  call<void>('set_group_recipients', { groupId, choices });
+export const listDuplicates = () => call<T.DuplicateEntry[][]>('list_duplicates');
+export const personDuplicates = (id: number) => call<T.DuplicateEntry[]>('person_duplicates', { id });
+export const dismissDuplicate = (a: number, b: number) => call<void>('dismiss_duplicate', { a, b });
+export const mergePersons = (keep: number, remove: number, input: T.PersonInput) =>
+  call<T.Person>('merge_persons', { keep, remove, input });
 
 // Betriebe und Personen
 export const organisationDetail = (id: number, includePast: boolean) =>
@@ -87,9 +99,20 @@ export const createMembership = (input: T.MembershipInput) =>
 export const updateMembership = (id: number, input: T.MembershipInput) =>
   call<T.Membership>('update_membership', { id, input });
 export const deleteMembership = (id: number) => call<void>('delete_membership', { id });
+export const setMemberCategory = (member: T.MemberRef, categoryId: number | null) =>
+  call<T.CategoryChange>('set_member_category', { member, categoryId });
 export const assignLabel = (input: T.AssignmentInput) =>
   call<T.Assignment>('assign_label', { input });
 export const unassignLabel = (id: number) => call<void>('unassign_label', { id });
+export const addOrgEmail = (organisationId: number, address: string, label: string | null) =>
+  call<T.OrgEmail>('add_org_email', { organisationId, address, label });
+export const updateOrgEmail = (id: number, address: string, label: string | null) =>
+  call<T.OrgEmail>('update_org_email', { id, address, label });
+export const removeOrgEmail = (id: number) => call<void>('remove_org_email', { id });
+export const makeMainEmail = (id: number) => call<void>('make_main_email', { id });
+export const emailLabels = () => call<string[]>('email_labels');
+export const mailNotesCandidates = () => call<number>('mail_notes_candidates');
+export const moveMailsFromNotes = () => call<number>('move_mails_from_notes');
 
 // Listen, Labels, Teams
 export const listLookups = (kind: T.LookupKind) => call<T.LookupUsage[]>('list_lookups', { kind });

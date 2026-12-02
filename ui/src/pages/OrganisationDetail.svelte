@@ -4,6 +4,8 @@
   import { onDestroy, untrack } from 'svelte';
   import AffiliationList from '../components/AffiliationList.svelte';
   import LabelAssignments from '../components/LabelAssignments.svelte';
+  import CategoryPicker from '../components/CategoryPicker.svelte';
+  import EmailEditor from '../components/EmailEditor.svelte';
   import MembershipList from '../components/MembershipList.svelte';
   import OrganisationFields from '../components/OrganisationFields.svelte';
   import * as api from '../lib/api';
@@ -23,6 +25,7 @@
   let showPast = $state(false);
   let options = $state<FilterOptions | null>(null);
   let people = $state<OptionDto[]>([]);
+  let emailLabels = $state<string[]>([]);
   let loaded = '';
   // Stand des Formulars nach Laden/Speichern; Abweichung = ungespeicherte Änderungen.
   let baseline = $state(JSON.stringify(emptyOrganisationForm()));
@@ -44,6 +47,7 @@
       failure = null;
       options = await api.filterOptions();
       people = await api.listPeople();
+      emailLabels = await api.emailLabels();
       if (current !== null) {
         detail = await api.organisationDetail(current, past);
         // Formular nur zurücksetzen, wenn sich die Stammdaten geändert haben (ungespeicherte Eingaben behalten).
@@ -99,6 +103,7 @@
 
 <div class="toolbar"><button class="link" onclick={back}>← Zurück</button></div>
 <div class="title-row"><h1>{id === null ? 'Neuer Betrieb' : form.name || 'Betrieb'}</h1><HelpButton /></div>
+{#if id !== null && detail && options}<CategoryPicker member={{ Organisation: id }} items={detail.memberships} categories={options.categories} {readOnly} />{/if}
 {#if failure}<div class="form-error">{failure}</div>{/if}
 
 <section class="card">
@@ -111,6 +116,8 @@
 </section>
 
 {#if id !== null && detail && options}
+  <h2>Weitere Mails</h2>
+  <EmailEditor organisationId={id} emails={detail.emails} labels={emailLabels} {readOnly} />
   <h2>Personen</h2>
   <AffiliationList mode="organisation" ownerId={id} items={detail.people} {people} organisations={[]} functions={options.functions} bind:showPast {readOnly} />
   <h2>Mitgliedschaft</h2>

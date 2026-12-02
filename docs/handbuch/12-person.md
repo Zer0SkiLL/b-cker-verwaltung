@@ -8,6 +8,14 @@ Auf der Seite einer Person pflegen Sie Kontaktdaten, Betriebe, Funktionen, Label
 
 **Nachname** ist Pflicht. Dazu kommen Anrede, Vorname, Adresse, PLZ, Ort, Telefon, Mobiltelefon, Mail, Honorar / Lohn (Info) und Bemerkungen.
 
+## Gleichnamige Personen
+
+Gibt es eine weitere Person mit gleichem Namen, steht unter dem Namen ein Hinweis mit **Zusammenführen…**. Siehe [Doppelte Personen](12b-doppelte-personen.md).
+
+## Kategorie
+
+Gleich unter dem Namen steht die **Kategorie**, wie beim [Betrieb](11-betrieb.md). Sie gilt für Einzelmitglieder. Ist die Person über ihren Betrieb dabei, ändern Sie die Kategorie beim Betrieb; das Programm weist darauf hin.
+
 ## Bereiche
 
 - **Betriebe und Funktionen:** Bei welchen Betrieben die Person tätig ist. **Betrieb verknüpfen** fügt einen Betrieb hinzu.

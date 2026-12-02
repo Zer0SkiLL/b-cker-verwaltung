@@ -17,7 +17,7 @@ Wollen Sie die Seite mit ungespeicherten Änderungen verlassen, fragt das Progra
 
 Unter **Personen** sehen Sie, wer zum Betrieb gehört und mit welcher Funktion.
 
-- **Neue Person dazu:** Klicken Sie auf **Person verknüpfen**. Wählen Sie eine bestehende Person oder „+ Neue Person anlegen…“, dann die **Funktion**, und klicken Sie auf **Speichern**.
+- **Neue Person dazu:** Klicken Sie auf **Person verknüpfen**. Tippen Sie im Feld **Person** die ersten Buchstaben eines Namensteils, zum Beispiel „mül“ für „Hans Müller“, und klicken Sie die Person in der Liste an (oder wählen Sie mit den Pfeiltasten und Enter). Ganz unten steht „+ Neue Person anlegen…“. Wählen Sie dann die **Funktion** und klicken Sie auf **Speichern**.
 - **Funktion ändern:** Bei der Person auf **Bearbeiten** klicken.
 - **Person verlässt den Betrieb:** Klicken Sie auf **Beenden**. Die Verknüpfung bleibt als frühere Funktion erhalten und lässt sich mit **Frühere anzeigen** wieder einblenden.
 - **Irrtümlich verknüpft:** **Löschen** entfernt die Verknüpfung ganz. Die Person selbst bleibt bestehen.
