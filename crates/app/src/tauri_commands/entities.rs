@@ -1,7 +1,7 @@
 use tauri::State;
+use verwaltung_core::model::MemberRef;
 use verwaltung_core::repo::affiliations::{Affiliation, AffiliationInput};
 use verwaltung_core::repo::assignments::{Assignment, AssignmentInput};
-use verwaltung_core::model::MemberRef;
 use verwaltung_core::repo::memberships::{CategoryChange, Membership, MembershipInput};
 use verwaltung_core::repo::organisations::{Organisation, OrganisationInput};
 use verwaltung_core::repo::persons::{Person, PersonInput};
