@@ -14,6 +14,7 @@ fn rows() -> Vec<ContactRow> {
         cantonal: Some("ZH".into()),
         po_box: None,
         email: Some("info@mueller.ch".into()),
+        other_emails: vec!["a@mueller.test".into(), "b@mueller.test".into()],
         phone: None,
         mobile: None,
     }]
@@ -34,10 +35,12 @@ fn contact_table_headers_exact() {
             "Ort",
             "Kt.",
             "Mail",
+            "Weitere Mails",
             "Telefon",
             "Mobiltelefon"
         ]
     );
+    assert_eq!(t.rows[0][9], "a@mueller.test; b@mueller.test");
     assert_eq!(t.rows[0][7], "ZH");
     assert_eq!(t.rows[0][0], "Betrieb");
     assert_eq!(t.rows[0][1], "Bäckerei Müller");

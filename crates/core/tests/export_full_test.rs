@@ -200,3 +200,29 @@ fn organisations_sheet_has_number_columns() {
     );
     assert!(rows[0].contains(&"Kostenstellen-Nr".to_string()));
 }
+
+#[test]
+fn full_export_contains_extra_mails() {
+    let conn = test_conn();
+    let org = organisations::create(
+        &conn,
+        &OrganisationInput {
+            name: "Beck am Bach".into(),
+            email: Some("info@beck.test".into()),
+            email_label: Some("Allgemein".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    verwaltung_core::repo::org_emails::add(&conn, org.id, "laden@beck.test", Some("Laden")).unwrap();
+    verwaltung_core::repo::org_emails::add(&conn, org.id, "kurse@beck.test", None).unwrap();
+    let (_d, mut wb) = export(&conn);
+    let rows = sheet(&mut wb, "Betriebe");
+    let col = |name: &str| rows[0].iter().position(|h| h == name).unwrap();
+    assert_eq!(col("Mail-Bezeichnung"), col("Mail") + 1);
+    assert_eq!(rows[1][col("Mail-Bezeichnung")], "Allgemein");
+    assert_eq!(
+        rows[1][col("Weitere Mails")],
+        "laden@beck.test (Laden); kurse@beck.test"
+    );
+}

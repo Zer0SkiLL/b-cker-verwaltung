@@ -10,7 +10,7 @@ use crate::error::{CoreError, Result};
 use crate::query::filter::{ContactRow, EntryKind};
 
 const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
-const CONTACT_HEADERS: [&str; 11] = [
+const CONTACT_HEADERS: [&str; 12] = [
     "Typ",
     "Name",
     "Betrieb",
@@ -20,6 +20,7 @@ const CONTACT_HEADERS: [&str; 11] = [
     "Ort",
     "Kt.",
     "Mail",
+    "Weitere Mails",
     "Telefon",
     "Mobiltelefon",
 ];
@@ -52,6 +53,7 @@ pub fn contact_table(rows: &[ContactRow]) -> Table {
                     text(&r.city),
                     text(&r.cantonal),
                     text(&r.email),
+                    r.other_emails.join("; "),
                     text(&r.phone),
                     text(&r.mobile),
                 ]

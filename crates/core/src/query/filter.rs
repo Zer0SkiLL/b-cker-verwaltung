@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::conditions::{build, Subject};
 use crate::error::Result;
-use crate::repo::{affiliations, lookups, organisations, persons};
+use crate::repo::{affiliations, lookups, org_emails, organisations, persons};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum EntryKind {
@@ -60,6 +60,9 @@ pub struct ContactRow {
     pub cantonal: Option<String>,
     pub po_box: Option<String>,
     pub email: Option<String>,
+    /// Weitere Mails des Betriebs (ohne die in `email` gezeigte); bei Personen leer.
+    #[serde(default)]
+    pub other_emails: Vec<String>,
     pub phone: Option<String>,
     pub mobile: Option<String>,
 }
@@ -119,6 +122,10 @@ fn organisation_row(conn: &Connection, o: &organisations::Organisation) -> Resul
         cantonal: cantonal_name(conn, Some(o))?,
         po_box: o.po_box.clone(),
         email: o.email.clone(),
+        other_emails: org_emails::list(conn, o.id)?
+            .into_iter()
+            .map(|e| e.address)
+            .collect(),
         phone: o.phone.clone(),
         mobile: None,
     })
@@ -162,6 +169,7 @@ fn person_row(conn: &Connection, id: i64, today: NaiveDate) -> Result<ContactRow
             from_org(|o| o.po_box.clone())
         },
         email: p.email.clone().or_else(|| from_org(|o| o.email.clone())),
+        other_emails: Vec::new(),
         phone: p.phone.clone().or_else(|| from_org(|o| o.phone.clone())),
         mobile: p.mobile.clone(),
     })

@@ -13,6 +13,7 @@ fn row(id: i64, email: Option<&str>) -> ContactRow {
         cantonal: None,
         po_box: None,
         email: email.map(String::from),
+        other_emails: vec![],
         phone: None,
         mobile: None,
     }

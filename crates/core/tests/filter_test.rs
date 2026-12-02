@@ -340,3 +340,22 @@ fn rows_show_cantonal_association_of_organisation() {
     assert_eq!(kt("Confiserie Beispiel"), None);
     assert_eq!(kt("Eva Privat"), None);
 }
+
+#[test]
+fn organisation_row_has_other_emails() {
+    let conn = test_conn();
+    let org = verwaltung_core::repo::organisations::create(
+        &conn,
+        &verwaltung_core::repo::organisations::OrganisationInput {
+            name: "Beck am Bach".into(),
+            email: Some("info@beck.test".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    verwaltung_core::repo::org_emails::add(&conn, org.id, "a@beck.test", None).unwrap();
+    verwaltung_core::repo::org_emails::add(&conn, org.id, "b@beck.test", None).unwrap();
+    let rows = search(&conn, &Filter::default(), chrono::NaiveDate::from_ymd_opt(2026, 12, 2).unwrap()).unwrap();
+    assert_eq!(rows[0].email.as_deref(), Some("info@beck.test"));
+    assert_eq!(rows[0].other_emails, vec!["a@beck.test", "b@beck.test"]);
+}
