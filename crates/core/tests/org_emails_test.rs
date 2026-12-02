@@ -190,3 +190,59 @@ fn deleting_org_removes_mails() {
     organisations::delete(&conn, id).unwrap();
     assert_eq!(count(&conn, "organisation_emails"), 0);
 }
+
+fn org_with_notes(conn: &Connection, notes: &str) -> i64 {
+    organisations::create(
+        conn,
+        &OrganisationInput {
+            name: "Beck am Bach".into(),
+            email: Some("info@beck.test".into()),
+            notes: Some(notes.into()),
+            ..Default::default()
+        },
+    )
+    .unwrap()
+    .id
+}
+
+#[test]
+fn move_from_notes_moves_only_mail_lines() {
+    let conn = test_conn();
+    let id = org_with_notes(
+        &conn,
+        "Lehrbetrieb\nWeitere Mail: a@x.test, b@x.test\nZeile 7: Mail c@x.test",
+    );
+    assert_eq!(org_emails::notes_candidates(&conn).unwrap(), 1);
+    assert_eq!(org_emails::move_from_notes(&conn).unwrap(), 3);
+    let list: Vec<String> = org_emails::list(&conn, id)
+        .unwrap()
+        .into_iter()
+        .map(|e| e.address)
+        .collect();
+    assert_eq!(list, vec!["a@x.test", "b@x.test", "c@x.test"]);
+    assert_eq!(
+        organisations::get(&conn, id).unwrap().notes.as_deref(),
+        Some("Lehrbetrieb")
+    );
+    assert_eq!(org_emails::notes_candidates(&conn).unwrap(), 0);
+}
+
+#[test]
+fn move_from_notes_clears_empty_notes() {
+    let conn = test_conn();
+    let id = org_with_notes(&conn, "Weitere Mail: a@x.test");
+    assert_eq!(org_emails::move_from_notes(&conn).unwrap(), 1);
+    assert_eq!(organisations::get(&conn, id).unwrap().notes, None);
+}
+
+#[test]
+fn move_from_notes_keeps_duplicates_as_text() {
+    let conn = test_conn();
+    let id = org_with_notes(&conn, "Weitere Mail: INFO@beck.test");
+    assert_eq!(org_emails::move_from_notes(&conn).unwrap(), 0);
+    assert_eq!(
+        organisations::get(&conn, id).unwrap().notes.as_deref(),
+        Some("Weitere Mail: INFO@beck.test")
+    );
+    assert_eq!(org_emails::notes_candidates(&conn).unwrap(), 0);
+}

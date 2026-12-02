@@ -31,6 +31,8 @@ pub struct PlannedOrganisation {
     pub joined: Option<NaiveDate>,
     pub left: Option<NaiveDate>,
     pub persons: Vec<PlannedPerson>,
+    /// Weitere Mails des Betriebs (die erste steht in `input.email`).
+    pub extra_emails: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -73,6 +75,7 @@ struct RowData {
     city: Option<String>,
     category: Option<String>,
     email: Option<String>,
+    more_emails: Vec<String>,
     website: Option<String>,
     flags: Vec<&'static str>,
     notes: Option<String>,
@@ -86,6 +89,11 @@ struct RowData {
     commercial_register_no: Option<String>,
     mandates: Vec<String>,
 }
+
+const MORE_MAILS_ORGANISATION: &str =
+    "Mehrere Mailadressen: erste als Hauptmail, weitere beim Betrieb erfasst";
+const MORE_MAILS_PERSON: &str =
+    "Mehrere Mailadressen: erste übernommen, weitere in den Bemerkungen";
 
 pub fn plan(sheet: &Sheet, mapping: &Mapping) -> ImportPlan {
     let index = column_index(sheet, mapping);
@@ -101,6 +109,14 @@ pub fn plan(sheet: &Sheet, mapping: &Mapping) -> ImportPlan {
             report: &mut result.report,
         };
         let data = read_row(&mut ctx);
+        if !data.more_emails.is_empty() {
+            let message = if data.company.is_some() {
+                MORE_MAILS_ORGANISATION
+            } else {
+                MORE_MAILS_PERSON
+            };
+            ctx.note(Some(Field::Email), message.into());
+        }
         let person = person_from(&mut ctx, &data);
         match &data.company {
             Some(company) => {
@@ -186,18 +202,11 @@ fn read_row(ctx: &mut RowCtx) -> RowData {
         _ => joined,
     };
     let category = category(ctx);
-    let mut notes = ctx.text(Field::Notes);
-    let email = ctx.text(Field::Email).map(|mail| {
-        let (first, more) = split_mails(mail);
-        if !more.is_empty() {
-            append(&mut notes, format!("Weitere Mail: {}", more.join(", ")));
-            ctx.note(
-                Some(Field::Email),
-                "Mehrere Mailadressen: erste übernommen, weitere in den Bemerkungen".into(),
-            );
-        }
-        first
-    });
+    let notes = ctx.text(Field::Notes);
+    let (email, more_emails) = match ctx.text(Field::Email).map(split_mails) {
+        Some((first, more)) => (Some(first), more),
+        None => (None, Vec::new()),
+    };
     RowData {
         line: ctx.row.line,
         company: ctx.text(Field::Company),
@@ -211,6 +220,7 @@ fn read_row(ctx: &mut RowCtx) -> RowData {
         city: ctx.text(Field::City),
         category,
         email,
+        more_emails,
         website: ctx.text(Field::Website),
         flags: flags(ctx),
         notes,
@@ -382,6 +392,10 @@ fn new_organisation(d: RowData, person: Option<PlannedPerson>) -> PlannedOrganis
         }
     }
     let (org_mandates, persons) = attach_mandates(d.mandates.clone(), person);
+    let mut extra_emails = Vec::new();
+    for mail in d.more_emails {
+        push_mail(&d.email, &mut extra_emails, mail);
+    }
     PlannedOrganisation {
         lines: vec![d.line],
         input: OrganisationInput {
@@ -408,6 +422,17 @@ fn new_organisation(d: RowData, person: Option<PlannedPerson>) -> PlannedOrganis
         joined: d.joined,
         left: d.left,
         persons,
+        extra_emails,
+    }
+}
+
+/// Hängt eine Mail an, wenn sie weder Hauptmail noch schon erfasst ist (Gross/Klein egal).
+fn push_mail(main: &Option<String>, extras: &mut Vec<String>, mail: String) {
+    let lower = mail.to_lowercase();
+    let known = main.as_ref().is_some_and(|m| m.to_lowercase() == lower)
+        || extras.iter().any(|e| e.to_lowercase() == lower);
+    if !known {
+        extras.push(mail);
     }
 }
 
@@ -480,6 +505,9 @@ fn merge_into(
         }
     }
     let line = d.line;
+    for mail in d.more_emails {
+        push_mail(&org.input.email, &mut org.extra_emails, mail);
+    }
     match person {
         // Kontaktangaben einer weiteren Zeile mit Person gehören der Person, sofern sie nicht
         // genau denen des Betriebs entsprechen.
@@ -501,8 +529,10 @@ fn merge_into(
         }
         // Ohne Person: Lücken füllen, Abweichungen in die Bemerkungen des Betriebs.
         None => {
+            if let Some(mail) = contact(&mut org.input.email, d.email) {
+                push_mail(&org.input.email, &mut org.extra_emails, mail);
+            }
             let extras = [
-                ("Mail", contact(&mut org.input.email, d.email)),
                 ("Telefon", contact(&mut org.input.phone, d.phone)),
                 ("Besonderes", contact(&mut org.input.notes, d.notes)),
                 ("OBC-ID", contact(&mut org.input.legacy_id, d.legacy_id)),
@@ -526,6 +556,9 @@ fn merge_into(
 
 fn individual(d: RowData, person: PlannedPerson) -> PlannedIndividual {
     let mut notes = d.notes;
+    if !d.more_emails.is_empty() {
+        append(&mut notes, format!("Weitere Mail: {}", d.more_emails.join(", ")));
+    }
     if let Some(id) = d.legacy_id {
         append(&mut notes, format!("OBC-ID: {id}"));
     }

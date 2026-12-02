@@ -11,6 +11,7 @@ use crate::model::{AppliesTo, LookupKind, MemberRef};
 use crate::repo::affiliations::{self, AffiliationInput};
 use crate::repo::assignments::{self, AssignmentInput};
 use crate::repo::memberships::{self, MembershipInput};
+use crate::repo::org_emails;
 use crate::repo::organisations::{self, OrganisationInput};
 use crate::repo::persons;
 
@@ -77,6 +78,12 @@ fn import_organisation(conn: &Connection, org: &PlannedOrganisation) -> Result<(
             ..org.input.clone()
         },
     )?;
+    for mail in &org.extra_emails {
+        match org_emails::add(conn, created.id, mail, None) {
+            Ok(_) | Err(CoreError::Validation(_)) => {}
+            Err(e) => return Err(e),
+        }
+    }
     let member = MemberRef::Organisation(created.id);
     membership(conn, member, &org.category, org.joined, org.left)?;
     for flag in &org.flags {

@@ -124,6 +124,90 @@ pub fn labels(conn: &Connection) -> Result<Vec<String>> {
     Ok(labels)
 }
 
+/// Anzahl Betriebe, bei denen Mails aus den Bemerkungen übernommen werden können.
+pub fn notes_candidates(conn: &Connection) -> Result<usize> {
+    let mut n = 0;
+    for (id, notes) in organisations_with_notes(conn)? {
+        if !movable(conn, id, &notes)?.is_empty() {
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
+/// Verschiebt Mails aus Zeilen „Weitere Mail: a, b“ und „Zeile 7: Mail x“ der Bemerkungen in die
+/// Mailliste. Nur vollständig übernommene Zeilen verschwinden; gibt die Anzahl Mails zurück.
+pub fn move_from_notes(conn: &Connection) -> Result<usize> {
+    let mut moved = 0;
+    for (id, notes) in organisations_with_notes(conn)? {
+        let mut kept = Vec::new();
+        for line in notes.lines() {
+            match mail_line(line) {
+                Some(addresses) if all_new(conn, id, &addresses)? => {
+                    for a in &addresses {
+                        add(conn, id, a, None)?;
+                        moved += 1;
+                    }
+                }
+                _ => kept.push(line),
+            }
+        }
+        let rest = kept.join("\n");
+        if rest != notes {
+            let rest = Some(rest).filter(|r| !r.trim().is_empty());
+            conn.execute(
+                "UPDATE organisations SET notes = ?1 WHERE id = ?2",
+                params![rest, id],
+            )?;
+        }
+    }
+    Ok(moved)
+}
+
+fn organisations_with_notes(conn: &Connection) -> Result<Vec<(i64, String)>> {
+    let mut stmt =
+        conn.prepare("SELECT id, notes FROM organisations WHERE notes LIKE '%Mail%' ORDER BY id")?;
+    let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+fn movable(conn: &Connection, id: i64, notes: &str) -> Result<Vec<String>> {
+    let mut found = Vec::new();
+    for addresses in notes.lines().filter_map(mail_line) {
+        if all_new(conn, id, &addresses)? {
+            found.extend(addresses);
+        }
+    }
+    Ok(found)
+}
+
+/// Adressen einer Bemerkungszeile, die der Import geschrieben hat; sonst `None`.
+fn mail_line(line: &str) -> Option<Vec<String>> {
+    let line = line.trim();
+    let rest = line.strip_prefix("Weitere Mail: ").or_else(|| {
+        let after = line.strip_prefix("Zeile ")?;
+        let (number, tail) = after.split_once(": Mail ")?;
+        number.chars().all(|c| c.is_ascii_digit()).then_some(tail)
+    })?;
+    let addresses: Vec<String> = rest
+        .split(|c: char| c == ',' || c == ';' || c.is_whitespace())
+        .filter(|p| !p.is_empty())
+        .map(String::from)
+        .collect();
+    (!addresses.is_empty() && addresses.iter().all(|a| a.contains('@'))).then_some(addresses)
+}
+
+fn all_new(conn: &Connection, id: i64, addresses: &[String]) -> Result<bool> {
+    let known: Vec<String> = all_addresses(conn, id)?
+        .iter()
+        .map(|a| a.to_lowercase())
+        .collect();
+    let mut seen = std::collections::HashSet::new();
+    Ok(addresses
+        .iter()
+        .all(|a| !known.contains(&a.to_lowercase()) && seen.insert(a.to_lowercase())))
+}
+
 fn valid_address(address: &str) -> Result<String> {
     let trimmed = address.trim();
     if !trimmed.contains('@') || trimmed.contains(char::is_whitespace) {
