@@ -6,6 +6,7 @@ pub mod defaults;
 pub mod labels;
 pub mod lookups;
 pub mod memberships;
+pub mod org_emails;
 pub mod organisations;
 pub mod persons;
 pub mod settings;

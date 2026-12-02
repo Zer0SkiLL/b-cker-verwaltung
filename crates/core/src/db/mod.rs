@@ -8,6 +8,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("0001_init.sql"),
     include_str!("0002_settings.sql"),
     include_str!("0003_org_numbers.sql"),
+    include_str!("0004_mails_groups_duplicates.sql"),
 ];
 
 /// Aktuelle Schema-Version (Anzahl Migrationen).
