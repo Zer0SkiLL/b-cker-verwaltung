@@ -57,7 +57,7 @@ Dazu gelten diese Regeln:
 - **Zeilen ohne Firma**, aber mit Name werden **Einzelmitglieder** (Person mit eigener Mitgliedschaft).
 - Zeilen ganz ohne Firma und Name werden übersprungen und im Bericht genannt.
 - Gleicher Firmenname an **anderer** Adresse (und ohne gleiche OBC-ID) ergibt einen eigenen Betrieb; der Bericht weist darauf hin.
-- **Kategorie aus Ja/Nein-Spalten:** „Mit Geschäft“ wird zu „Mitglied mit Geschäft“, „Ohne Geschäft“ zu „Mitglied ohne Geschäft“, „Ohne SBC“ zu „Mitglied ohne SBC“, „Immog“ zu „Immobiliengesellschaft“ und „Kein Mitglied“ zu „Kein Mitglied“. Sind „Ohne Geschäft“ und „Ohne SBC“ angekreuzt, gilt „Mitglied ohne SBC“. Andere Mehrfachkreuze nennt der Bericht. Gibt es zusätzlich eine Spalte „Kategorie“, gilt diese.
+- **Kategorie aus Ja/Nein-Spalten:** „Mit Geschäft“ wird zu „Mitglied mit Geschäft“, „Ohne Geschäft“ zu „Mitglied ohne Geschäft“, „Ohne SBC“ zu „Mitglied ohne SBC“, „Immog“ zu „Immobiliengesellschaft“ und „Kein Mitglied“ zu „Kein Mitglied“. Ist „Immog“ angekreuzt, gilt immer „Immobiliengesellschaft“, auch wenn eine zweite Spalte angekreuzt ist. Sind „Ohne Geschäft“ und „Ohne SBC“ angekreuzt, gilt „Mitglied ohne SBC“. Andere Mehrfachkreuze nennt der Bericht. Gibt es zusätzlich eine Spalte „Kategorie“, gilt diese.
 - **Mehrere Mailadressen** in einer Zelle: Die erste wird übernommen, die weiteren kommen in die Bemerkungen. Bitte legen Sie für jede Person besser eine eigene Zeile an.
 - Angaben, die es nur bei Betrieben gibt (zum Beispiel Kantonalverband oder Handelsregister-Nr), landen bei Einzelmitgliedern in den Bemerkungen.
 - Kategorien und Listen werden ohne Rücksicht auf Gross- und Kleinschreibung erkannt: „kein Mitglied“ wird zu „Kein Mitglied“.

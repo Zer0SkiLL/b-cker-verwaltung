@@ -235,11 +235,12 @@ fn category(ctx: &mut RowCtx) -> Option<String> {
         .map(|(_, column, category)| (*column, *category))
         .collect();
     let from_flags = ticked.first().map(|(_, c)| c.to_string());
-    // „Ohne SBC“ ist eine Unterart von „Ohne Geschäft“: beide angekreuzt ist kein Widerspruch.
-    let sub_category = ticked.len() == 2
-        && ticked.iter().any(|(c, _)| *c == "Ohne SBC")
-        && ticked.iter().any(|(c, _)| *c == "Ohne Geschäft");
-    if let (true, Some(chosen)) = (ticked.len() > 1 && !sub_category, &from_flags) {
+    // Kein Widerspruch: „Ohne SBC“ ist eine Unterart von „Ohne Geschäft“, und eine
+    // Immobiliengesellschaft trägt oft zusätzlich eine zweite Kategorie.
+    let has = |name: &str| ticked.iter().any(|(c, _)| *c == name);
+    let expected_pair =
+        ticked.len() == 2 && (has("Immog") || (has("Ohne SBC") && has("Ohne Geschäft")));
+    if let (true, Some(chosen)) = (ticked.len() > 1 && !expected_pair, &from_flags) {
         let names: Vec<&str> = ticked.iter().map(|(c, _)| *c).collect();
         ctx.note(
             None,

@@ -313,3 +313,22 @@ fn csv_line_numbers_match_excel_with_blank_lines() {
         assert_eq!(lines, vec![2, 4], "{name}");
     }
 }
+
+#[test]
+fn real_estate_wins_over_one_other_flag_silently() {
+    for other in 0..5 {
+        if other == 3 {
+            continue;
+        }
+        let mut cats = [false; 5];
+        cats[3] = true;
+        cats[other] = true;
+        let p = csv_plan(&[&org_line("A", cats)]);
+        assert_eq!(
+            p.organisations[0].category.as_deref(),
+            Some("Immobiliengesellschaft"),
+            "mit Spalte {other}"
+        );
+        assert!(p.report.is_empty(), "{:?}", messages(&p));
+    }
+}
