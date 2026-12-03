@@ -6,5 +6,5 @@
 
 - [x] **1. Teams:** `ui/src/components/TeamAssignments.svelte` mit `{ personId: number; assigned: PersonDetail['teams']; teams: Team[]; readOnly: boolean }`. Zuerst `TeamAssignments.test.ts` und `PersonDetail.test.ts`, dann einbauen in `PersonDetail.svelte`.
 - [x] **2. Logo:** `ui/src/assets/obc-logo.png`, `Sidebar.svelte`; zuerst `Sidebar.test.ts` anpassen.
-- [ ] **3. Handbuch:** Kapitel 12 (Teams). Bildschirmfotos per Workflow, sobald der Branch auf GitHub ist.
+- [x] **3. Handbuch:** Kapitel 12 (Teams). Bildschirmfotos per Workflow, sobald der Branch auf GitHub ist.
 - [x] **4. Prüfen:** Vitest, svelte-check, Skript-Tests, Ansicht im Browser.
