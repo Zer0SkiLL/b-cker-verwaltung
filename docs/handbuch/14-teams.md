@@ -8,6 +8,10 @@ Teams fassen Personen für eine Aufgabe zusammen, zum Beispiel die Prüfungsexpe
 
 Geben Sie links unter der Liste einen Namen in **Neues Team** ein und klicken Sie auf **Anlegen**.
 
+## Person von ihrer Seite aus zuordnen
+
+Kommen Sie über **Teams bearbeiten** von der Seite einer Person, steht oben, wen Sie zuordnen. Geben Sie einen Namen in **Neues Team** ein und klicken Sie auf **Anlegen und Person hinzufügen**: Die Person ist direkt im neuen Team. Oder wählen Sie links ein bestehendes Team; die Person ist dann schon ausgewählt, und Sie klicken nur noch auf **Hinzufügen**. **← Zurück** führt wieder zur Person.
+
 ## Team bearbeiten
 
 Wählen Sie links ein Team aus. Rechts sehen Sie die Mitglieder.

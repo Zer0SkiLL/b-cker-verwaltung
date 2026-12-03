@@ -72,7 +72,7 @@
       {:else if $route.page === 'person'}
         {#key $route.id}<PersonDetail id={$route.id} />{/key}
       {:else if $route.page === 'teams'}
-        <Teams />
+        <Teams personId={$route.personId ?? null} />
       {:else if $route.page === 'groups'}
         <Groups />
       {:else if $route.page === 'settings'}

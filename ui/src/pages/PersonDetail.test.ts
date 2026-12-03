@@ -19,6 +19,8 @@ vi.mock('../lib/api', () => ({
 }));
 vi.mock('../lib/desktop', () => ({ confirmAction: vi.fn(async () => false) }));
 
+import { get } from 'svelte/store';
+import { route } from '../lib/router';
 import { sessionInfo } from '../lib/session';
 import type { SessionInfo } from '../lib/types';
 import PersonDetail from './PersonDetail.svelte';
@@ -34,4 +36,11 @@ test('Team hinzufügen behält ungespeicherte Eingaben', async () => {
   await user.click(buttons[buttons.length - 1]);
   expect(await screen.findByRole('button', { name: 'Aus Team GV-Team entfernen' })).toBeInTheDocument();
   expect(screen.getByDisplayValue('Muster-Neu')).toBeInTheDocument();
+});
+
+test('„Teams bearbeiten“ nimmt die Person mit', async () => {
+  const user = userEvent.setup();
+  render(PersonDetail, { id: 7 });
+  await user.click(await screen.findByRole('button', { name: 'Teams bearbeiten' }));
+  expect(get(route)).toEqual({ page: 'teams', personId: 7 });
 });

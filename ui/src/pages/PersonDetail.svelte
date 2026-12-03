@@ -125,5 +125,5 @@
   <LabelAssignments target={{ Person: id }} kind="Person" assigned={detail.labels} labelGroups={options.labelGroups} {readOnly} />
   <h2>Teams</h2>
   <TeamAssignments personId={id} assigned={detail.teams} teams={options.teams} {readOnly} />
-  <div><button class="link" onclick={() => navigate({ page: 'teams' })}>Teams bearbeiten</button></div>
+  <div><button class="link" onclick={() => navigate({ page: 'teams', personId: id })}>Teams bearbeiten</button></div>
 {/if}
