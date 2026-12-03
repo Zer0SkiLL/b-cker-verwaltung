@@ -2,6 +2,12 @@
 
 Hier steht, was in jeder Version neu ist. Die neueste Version steht oben.
 
+## [0.9.1] – 03.12.2026
+
+### Behoben
+
+- „Teams bearbeiten“ nimmt die Person mit; ein neues Team enthält sie direkt
+
 ## [0.9.0] – 03.12.2026
 
 ### Neu
