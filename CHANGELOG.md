@@ -2,6 +2,13 @@
 
 Hier steht, was in jeder Version neu ist. Die neueste Version steht oben.
 
+## [0.9.0] – 03.12.2026
+
+### Neu
+
+- Teams direkt auf der Seite einer Person zuordnen und entfernen
+- OBC-Logo oben links
+
 ## [0.8.0] – 02.12.2026
 
 ### Neu
