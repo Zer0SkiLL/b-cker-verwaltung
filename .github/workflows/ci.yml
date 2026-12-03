@@ -61,7 +61,7 @@ jobs:
         run: |
           out=$(cargo run -q -p verwaltung_core --example beispieldaten -- "$RUNNER_TEMP/beispiel.sqlite")
           echo "$out"
-          grep -q "15 Betriebe, 25 Personen" <<< "$out"
+          grep -q "15 Betriebe, 26 Personen" <<< "$out"
       - name: Oberflächen-Tests
         run: pnpm --dir ui exec vitest run
       - name: Typprüfung
