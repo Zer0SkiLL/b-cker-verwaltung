@@ -11,7 +11,7 @@ export type Route =
   | { page: 'addresses'; filter?: Filter }
   | { page: 'organisation'; id: number | null }
   | { page: 'person'; id: number | null }
-  | { page: 'teams' }
+  | { page: 'teams'; personId?: number }
   | { page: 'groups' }
   | { page: 'settings'; tab?: SettingsTab };
 

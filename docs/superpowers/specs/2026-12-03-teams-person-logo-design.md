@@ -21,3 +21,7 @@ Rückmeldung des Sekretariats nach 0.8.0:
 - Ungespeicherte Eingaben im Personenformular bleiben beim Hinzufügen erhalten.
 - Logo: transparente PNG-Datei, auf den Inhalt zugeschnitten, Alternativtext „Ostschweizer Bäcker-Confiseure“. Das Osternest-Zeichen bleibt daneben. Programmsymbol und Installer bleiben unverändert.
 - Der Datenkern bleibt unverändert (`add_team_member`, `remove_team_member`).
+
+## Nachtrag (nach dem Test von 0.9.0, noch als Entwurf)
+
+Ohne freies Team blieb auf der Personenseite nur **Teams bearbeiten**, und die Seite Teams kannte die Person nicht. Neu nimmt der Link die Person mit (`{ page: 'teams', personId }`): Ein neues Team nimmt sie direkt auf (**Anlegen und Person hinzufügen**), bei einem bestehenden ist sie vorausgewählt. **← Zurück** führt zur Person.
