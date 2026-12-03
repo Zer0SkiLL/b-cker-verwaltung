@@ -23,7 +23,7 @@ describe('Zeichen neben dem Namen', () => {
     render(Sidebar);
     const sign = screen.getByText('🍞');
     expect(sign).toHaveAttribute('title', expect.stringMatching(/^Heute ist Welttag des Brotes\./));
-    expect(sign.closest('.brand')).toHaveTextContent('Bäckervereinigung');
+    expect(sign.closest('.brand')).toContainElement(screen.getByRole('img', { name: 'Ostschweizer Bäcker-Confiseure' }));
   });
 
   test('an einem gewöhnlichen Tag ohne Modus kein Zeichen', () => {
