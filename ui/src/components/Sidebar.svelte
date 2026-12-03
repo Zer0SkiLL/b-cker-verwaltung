@@ -1,4 +1,5 @@
 <script lang="ts">
+  import logo from '../assets/obc-logo.png';
   import { reportOpen } from '../lib/diagnostics';
   import { helpState, toggleHelp } from '../lib/help';
   import { navigate, route, type Route } from '../lib/router';
@@ -14,7 +15,7 @@
 </script>
 
 <nav>
-  <div class="brand">Bäckervereinigung{#if sign} <span class="osternest" title={sign.text}>{sign.icon}</span>{/if}</div>
+  <div class="brand"><img src={logo} alt="Ostschweizer Bäcker-Confiseure" />{#if sign} <span class="osternest" title={sign.text}>{sign.icon}</span>{/if}</div>
   {#each items as item (item.label)}
     <button class:active={item.pages.includes($route.page)} onclick={() => navigate(item.target)}>
       {item.label}
@@ -30,7 +31,8 @@
 
 <style>
   nav { display: flex; flex-direction: column; gap: 0.25rem; padding: 1rem 0.75rem; background: var(--bg-sidebar); height: 100%; }
-  .brand { font-weight: 700; margin-bottom: 1rem; padding: 0 0.5rem; }
+  .brand { display: flex; align-items: flex-start; gap: 0.25rem; margin-bottom: 1rem; padding: 0 0.5rem; }
+  .brand img { flex: 0 1 auto; width: 150px; min-width: 0; height: auto; }
   button { text-align: left; border: none; background: none; padding: 0.45rem 0.6rem; }
   button.active { background: var(--bg); font-weight: 600; }
   .spacer { flex: 1; }

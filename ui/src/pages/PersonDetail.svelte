@@ -8,6 +8,7 @@
   import CategoryPicker from '../components/CategoryPicker.svelte';
   import MembershipList from '../components/MembershipList.svelte';
   import PersonFields from '../components/PersonFields.svelte';
+  import TeamAssignments from '../components/TeamAssignments.svelte';
   import * as api from '../lib/api';
   import { confirmAction } from '../lib/desktop';
   import { emptyPersonForm, personFormFrom, personInputFromForm, type Errors } from '../lib/forms';
@@ -123,10 +124,6 @@
   <h2>Labels</h2>
   <LabelAssignments target={{ Person: id }} kind="Person" assigned={detail.labels} labelGroups={options.labelGroups} {readOnly} />
   <h2>Teams</h2>
-  {#each detail.teams as t (t.team.id)}
-    <span class="chip">{t.team.name}{t.role ? ` – ${t.role}` : ''}</span>
-  {:else}
-    <span class="muted">In keinem Team</span>
-  {/each}
+  <TeamAssignments personId={id} assigned={detail.teams} teams={options.teams} {readOnly} />
   <div><button class="link" onclick={() => navigate({ page: 'teams' })}>Teams bearbeiten</button></div>
 {/if}
