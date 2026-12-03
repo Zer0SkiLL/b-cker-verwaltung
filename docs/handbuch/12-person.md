@@ -21,7 +21,7 @@ Gleich unter dem Namen steht die **Kategorie**, wie beim [Betrieb](11-betrieb.md
 - **Betriebe und Funktionen:** Bei welchen Betrieben die Person tätig ist. **Betrieb verknüpfen** fügt einen Betrieb hinzu.
 - **Mitgliedschaft (Einzelmitglied):** Nur für Personen, die selbst Mitglied sind, ohne Betrieb. Die Mitgliedschaft eines Betriebs gehört auf die Seite des Betriebs.
 - **Labels:** wie beim Betrieb, zum Beispiel „Vorstand“.
-- **Teams:** In welchen Teams die Person ist. **Teams bearbeiten** führt zur Seite [Teams](14-teams.md).
+- **Teams:** In welchen Teams die Person ist. Wählen Sie bei **Team hinzufügen…** ein Team, geben Sie wenn gewünscht eine **Rolle** ein und klicken Sie auf **Hinzufügen**. Das **×** nimmt die Person aus dem Team. **Teams bearbeiten** führt zur Seite [Teams](14-teams.md); dort legen Sie neue Teams an und ändern Rollen.
 
 ## Löschen
 
