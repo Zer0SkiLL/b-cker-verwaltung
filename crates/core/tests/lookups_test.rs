@@ -104,3 +104,20 @@ fn function_in_use_cannot_be_deleted() {
     let err = lookups::delete(&conn, f.id, true).unwrap_err();
     assert!(matches!(err, CoreError::Validation(ref m) if m == "Funktion wird noch verwendet"));
 }
+
+#[test]
+fn usage_count_includes_appointments() {
+    let conn = test_conn();
+    let art = lookups::create(&conn, LookupKind::AppointmentKind, "Kurs").unwrap();
+    conn.execute(
+        "INSERT INTO appointments(year, name, kind_id) VALUES (2027, 'Grundkurs', ?1)",
+        [art.id],
+    )
+    .unwrap();
+    assert_eq!(lookups::usage_count(&conn, art.id).unwrap(), 1);
+    lookups::delete(&conn, art.id, true).unwrap();
+    let kind: Option<i64> = conn
+        .query_row("SELECT kind_id FROM appointments", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(kind, None);
+}

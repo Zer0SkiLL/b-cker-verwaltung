@@ -5,7 +5,7 @@ export type IsoDate = string;
 
 export type EntryKind = 'Person' | 'Organisation';
 export type MembershipStatus = 'Any' | 'Active' | 'Exited';
-export type LookupKind = 'OrgType' | 'Function' | 'MembershipCategory' | 'CantonalAssociation';
+export type LookupKind = 'OrgType' | 'Function' | 'MembershipCategory' | 'CantonalAssociation' | 'AppointmentKind';
 export type AppliesTo = 'Person' | 'Organisation' | 'Both';
 export type MemberRef = { Organisation: number } | { Person: number };
 

@@ -104,7 +104,8 @@ fn definitions() -> [(Vec<&'static str>, String, Vec<usize>); 11] {
         (
             vec!["ID", "Art", "Name", "Sortierung"],
             "SELECT id, CASE kind WHEN 'org_type' THEN 'Organisationstyp' WHEN 'function' THEN 'Funktion' \
-             WHEN 'membership_category' THEN 'Mitgliedschaftskategorie' ELSE 'Kantonalverband' END, name, sort \
+             WHEN 'membership_category' THEN 'Mitgliedschaftskategorie' WHEN 'appointment_kind' THEN 'Termin-Art' \
+             ELSE 'Kantonalverband' END, name, sort \
              FROM lookup_values ORDER BY kind, sort, name".into(),
             vec![],
         ),

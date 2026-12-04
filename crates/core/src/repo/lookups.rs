@@ -11,6 +11,7 @@ const NULLABLE_REFS: &[(&str, &str)] = &[
     ("organisations", "org_type_id"),
     ("organisations", "cantonal_association_id"),
     ("memberships", "category_id"),
+    ("appointments", "kind_id"),
 ];
 
 pub fn create(conn: &Connection, kind: LookupKind, name: &str) -> Result<LookupValue> {

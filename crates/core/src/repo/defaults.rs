@@ -1,4 +1,5 @@
-//! Vorgaben, die eine neu angelegte Datei mitbringt (Kategorien des Vereins, Label „provisorisch“).
+//! Vorgaben, die eine neu angelegte Datei mitbringt (Kategorien des Vereins, Termin-Arten,
+//! Label „provisorisch“).
 
 use rusqlite::{params, Connection};
 
@@ -13,19 +14,28 @@ pub const MEMBERSHIP_CATEGORIES: [&str; 5] = [
     "Immobiliengesellschaft",
     "Kein Mitglied",
 ];
+/// Termin-Arten; ohne Art gilt ein Termin als „Sitzung“ (darum kein Eintrag dafür).
+pub const APPOINTMENT_KINDS: [&str; 2] = ["Prüfung", "Anlass"];
 pub const INTAKE_GROUP: &str = "Aufnahme";
 pub const PROVISIONAL_LABEL: &str = "provisorisch";
 
 /// Legt die Vorgaben an; bereits vorhandene Einträge bleiben unverändert (mehrfach aufrufbar).
 pub fn seed_new_file(conn: &Connection) -> Result<()> {
-    for (index, name) in MEMBERSHIP_CATEGORIES.iter().enumerate() {
-        let value = lookups::find_or_create(conn, LookupKind::MembershipCategory, name)?;
+    seed_list(conn, LookupKind::MembershipCategory, &MEMBERSHIP_CATEGORIES)?;
+    seed_list(conn, LookupKind::AppointmentKind, &APPOINTMENT_KINDS)?;
+    labels::find_or_create_label(conn, INTAKE_GROUP, AppliesTo::Both, PROVISIONAL_LABEL)?;
+    Ok(())
+}
+
+/// Legt die Einträge einer Liste an und setzt die Sortierung auf ihre Reihenfolge.
+fn seed_list(conn: &Connection, kind: LookupKind, names: &[&str]) -> Result<()> {
+    for (index, name) in names.iter().enumerate() {
+        let value = lookups::find_or_create(conn, kind, name)?;
         conn.execute(
             "UPDATE lookup_values SET sort = ?1 WHERE id = ?2",
             params![index as i64, value.id],
         )?;
     }
-    labels::find_or_create_label(conn, INTAKE_GROUP, AppliesTo::Both, PROVISIONAL_LABEL)?;
     Ok(())
 }
 
@@ -65,6 +75,29 @@ mod tests {
             list.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(),
             vec![PROVISIONAL_LABEL]
         );
+    }
+
+    fn kind_names(conn: &Connection) -> Vec<String> {
+        lookups::list(conn, LookupKind::AppointmentKind)
+            .unwrap()
+            .into_iter()
+            .map(|v| v.name)
+            .collect()
+    }
+
+    #[test]
+    fn seed_creates_appointment_kinds() {
+        let conn = db::open_in_memory().unwrap();
+        // Die Migration legt sie auch an; hier zählt, dass die Vorgaben sie selbst anlegen.
+        conn.execute(
+            "DELETE FROM lookup_values WHERE kind = 'appointment_kind'",
+            [],
+        )
+        .unwrap();
+        seed_new_file(&conn).unwrap();
+        assert_eq!(kind_names(&conn), APPOINTMENT_KINDS.to_vec());
+        seed_new_file(&conn).unwrap();
+        assert_eq!(kind_names(&conn), APPOINTMENT_KINDS.to_vec());
     }
 
     #[test]

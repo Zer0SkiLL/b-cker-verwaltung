@@ -177,9 +177,23 @@ fn references_resolved_to_names() {
 #[test]
 fn empty_db_exports_headers_only() {
     let (_d, mut wb) = export(&test_conn());
-    for name in SHEETS {
+    for name in SHEETS.iter().filter(|n| **n != "Auswahllisten") {
         assert_eq!(sheet(&mut wb, name).len(), 1, "{name}");
     }
+}
+
+#[test]
+fn lookup_sheet_names_appointment_kinds() {
+    let (_d, mut wb) = export(&test_conn());
+    let rows = sheet(&mut wb, "Auswahllisten");
+    let kinds: Vec<(&str, &str)> = rows[1..]
+        .iter()
+        .map(|r| (r[1].as_str(), r[2].as_str()))
+        .collect();
+    assert_eq!(
+        kinds,
+        vec![("Termin-Art", "Prüfung"), ("Termin-Art", "Anlass")]
+    );
 }
 
 #[test]

@@ -9,6 +9,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("0002_settings.sql"),
     include_str!("0003_org_numbers.sql"),
     include_str!("0004_mails_groups_duplicates.sql"),
+    include_str!("0005_termine.sql"),
 ];
 
 /// Aktuelle Schema-Version (Anzahl Migrationen).
@@ -72,25 +73,69 @@ pub fn migrate(conn: &Connection) -> Result<()> {
 }
 
 /// Migriert bis einschliesslich `target` (für Tests mit älteren Dateien).
+///
+/// Fremdschlüssel sind während der Migrationen aus, damit eine Migration eine Tabelle neu aufbauen
+/// kann, auf die andere verweisen (SQLite kann z.B. einen `CHECK` nicht ändern). `PRAGMA
+/// foreign_keys` wirkt nicht innerhalb einer Transaktion, darum steht der Schalter um die Schleife.
+/// Jede Migration darf keine neuen defekten Verweise hinterlassen (Vergleich vor/nach); danach sind die Fremdschlüssel wieder an,
+/// auch im Fehlerfall.
 pub fn migrate_up_to(conn: &Connection, target: i64) -> Result<()> {
+    apply_migrations(conn, MIGRATIONS, target)
+}
+
+fn apply_migrations(conn: &Connection, migrations: &[&str], target: i64) -> Result<()> {
     let current = schema_version(conn)?;
-    if current > SCHEMA_VERSION {
+    if current > migrations.len() as i64 {
         return Err(CoreError::Validation(
             "Die Datei stammt von einer neueren Programmversion. Bitte das Programm aktualisieren."
                 .into(),
         ));
     }
-    for (index, sql) in MIGRATIONS.iter().enumerate() {
+    if current >= target.min(migrations.len() as i64) {
+        return Ok(());
+    }
+    conn.pragma_update(None, "foreign_keys", "OFF")?;
+    let result = run_migrations(conn, migrations, current, target);
+    let restored = conn.pragma_update(None, "foreign_keys", "ON");
+    result?;
+    Ok(restored?)
+}
+
+fn run_migrations(conn: &Connection, migrations: &[&str], current: i64, target: i64) -> Result<()> {
+    for (index, sql) in migrations.iter().enumerate() {
         let version = index as i64 + 1;
         if version <= current || version > target {
             continue;
         }
+        // Bei einem Fehler rollt `tx` beim Verlassen zurück.
         let tx = conn.unchecked_transaction()?;
+        // Nur neue defekte Verweise zählen: alte (z.B. aus einer früheren Version) sollen das
+        // Öffnen der Datei nicht verhindern.
+        let broken_before = broken_references(&tx)?;
         tx.execute_batch(sql)?;
+        let broken_after = broken_references(&tx)?;
+        if broken_after > broken_before {
+            log::error!(
+                "Migration {version}: {} neue defekte Verweise, nicht übernommen",
+                broken_after - broken_before
+            );
+            return Err(CoreError::Validation(
+                "Die Datei konnte nicht auf den neuen Stand gebracht werden (Verweise defekt)."
+                    .into(),
+            ));
+        }
         tx.pragma_update(None, "user_version", version)?;
         tx.commit()?;
     }
     Ok(())
+}
+
+fn broken_references(conn: &Connection) -> Result<i64> {
+    Ok(
+        conn.query_row("SELECT COUNT(*) FROM pragma_foreign_key_check", [], |r| {
+            r.get(0)
+        })?,
+    )
 }
 
 fn configure(conn: &Connection, read_only: bool) -> Result<()> {
@@ -99,4 +144,37 @@ fn configure(conn: &Connection, read_only: bool) -> Result<()> {
     }
     conn.pragma_update(None, "foreign_keys", "ON")?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BASE: &str = "CREATE TABLE parents (id INTEGER PRIMARY KEY);
+        CREATE TABLE children (id INTEGER PRIMARY KEY, parent_id INTEGER REFERENCES parents (id));
+        INSERT INTO parents (id) VALUES (1);
+        INSERT INTO children (parent_id) VALUES (1);";
+    const BREAKS_REFERENCE: &str = "DELETE FROM parents WHERE id = 1;";
+
+    #[test]
+    fn migration_that_breaks_references_rolls_back_and_restores_foreign_keys() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        apply_migrations(&conn, &[BASE, BREAKS_REFERENCE], 1).unwrap();
+        let err = apply_migrations(&conn, &[BASE, BREAKS_REFERENCE], 2).unwrap_err();
+        assert!(
+            matches!(err, CoreError::Validation(ref m)
+                if m == "Die Datei konnte nicht auf den neuen Stand gebracht werden (Verweise defekt)."),
+            "got {err:?}"
+        );
+        assert_eq!(schema_version(&conn).unwrap(), 1);
+        let parents: i64 = conn
+            .query_row("SELECT COUNT(*) FROM parents", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(parents, 1, "die Migration ist zurückgerollt");
+        let fk: i64 = conn
+            .query_row("PRAGMA foreign_keys", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(fk, 1);
+    }
 }
