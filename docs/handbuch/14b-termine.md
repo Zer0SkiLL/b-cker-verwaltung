@@ -57,7 +57,7 @@ Für Dinge, die zum ganzen Termin gehören, legen Sie unter **Eigene Kontrollkä
 
 ## Mails an die Teilnehmer
 
-Im Abschnitt **Mails** wählen Sie bei **An:**, wer die Mail erhält: alle Teilnehmer, die Eingeladenen, die Anwesenden oder alle, bei denen das **Protokoll versendet** noch offen ist. Mit **Mails kopieren** legen Sie die Adressen in die Zwischenablage, **Mail schreiben** öffnet das Mailprogramm. Sind es zu viele Adressen für das Mailprogramm, kopieren Sie sie. Personen ohne Mailadresse werden unter „Ohne Mail“ aufgezählt.
+Im Abschnitt **Mails** wählen Sie bei **An:**, wer die Mail erhält: **Alle Teilnehmer**, **Eingeladene**, **Anwesende** oder **Protokoll offen** (alle, bei denen **Protokoll versendet** noch fehlt). Mit **Mails kopieren** legen Sie die Adressen in die Zwischenablage, **Mail schreiben** öffnet das Mailprogramm. Sind es zu viele Adressen für das Mailprogramm, kopieren Sie sie. Personen ohne Mailadresse werden unter „Ohne Mail“ aufgezählt.
 
 ## Ins nächste Jahr übertragen
 

@@ -122,7 +122,7 @@ describe('Bildschirmfotos', () => {
     const entry = await $('//button[contains(normalize-space(), "Vorstandssitzung März")]');
     await entry.waitForClickable();
     await entry.click();
-    await (await $('h2=Teilnehmer')).waitForDisplayed();
+    await (await $('h3=Teilnehmer')).waitForDisplayed();
     await shot('termine');
   });
 
