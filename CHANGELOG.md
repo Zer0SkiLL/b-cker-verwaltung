@@ -2,6 +2,15 @@
 
 Hier steht, was in jeder Version neu ist. Die neueste Version steht oben.
 
+## [0.10.0] – 04.12.2026
+
+### Neu
+
+- Termin-Arten unter Einstellungen › Listen und Labels pflegen
+- Neue Seite Termine mit Jahresliste, Übersicht offener Punkte und Übertragen ins nächste Jahr
+- Termin bearbeiten: Angaben, Teilnehmer mit Häkchen, Kontrollkästchen und Mails
+- Beim Löschen einer Person steht, in wie vielen Terminen sie vorkommt
+
 ## [0.9.1] – 03.12.2026
 
 ### Behoben
