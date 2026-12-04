@@ -65,6 +65,27 @@ test('Entfernen der Einladung mit Honorar fragt zuerst', async () => {
   expect(api.setParticipantFlag).toHaveBeenCalledWith(1, 'Invited', false);
 });
 
+test('Entfernen ohne Häkchen geschieht sofort', async () => {
+  const user = userEvent.setup();
+  render(ParticipantTable, { participants: [view(1, 'Anna Muster')], readOnly: false });
+  await user.click(screen.getByRole('button', { name: 'Anna Muster entfernen' }));
+  expect(confirmAction).not.toHaveBeenCalled();
+  expect(api.removeParticipant).toHaveBeenCalledWith(1);
+});
+
+test('Entfernen mit Häkchen fragt zuerst', async () => {
+  vi.mocked(confirmAction).mockResolvedValue(false);
+  const user = userEvent.setup();
+  render(ParticipantTable, { participants: [view(1, 'Anna Muster', { minutes_sent: true })], readOnly: false });
+  const button = screen.getByRole('button', { name: 'Anna Muster entfernen' });
+  await user.click(button);
+  expect(confirmAction).toHaveBeenCalledWith('Anna Muster aus diesem Termin entfernen? Die Häkchen gehen verloren.', 'Entfernen');
+  expect(api.removeParticipant).not.toHaveBeenCalled();
+  vi.mocked(confirmAction).mockResolvedValue(true);
+  await user.click(button);
+  expect(api.removeParticipant).toHaveBeenCalledWith(1);
+});
+
 test('gelöschte Person ohne Link', async () => {
   const user = userEvent.setup();
   render(ParticipantTable, {

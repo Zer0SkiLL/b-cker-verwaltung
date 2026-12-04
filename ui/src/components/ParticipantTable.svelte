@@ -35,6 +35,13 @@
       box.checked = v.participant[field];
     }
   }
+
+  async function remove(v: ParticipantView) {
+    const p = v.participant;
+    const hasTick = p.invited || p.attended || p.fee_paid || p.minutes_sent;
+    if (hasTick && !(await confirmAction(`${v.name} aus diesem Termin entfernen? Die Häkchen gehen verloren.`, 'Entfernen'))) return;
+    await act(() => api.removeParticipant(p.id));
+  }
 </script>
 
 {#if error}<div class="form-error">{error}</div>{/if}
@@ -77,7 +84,7 @@
         <td>{@render flagCell(v, 'Protokoll versendet', 'MinutesSent', 'minutes_sent', false)}</td>
         <td>
           {#if !readOnly}
-            <button class="link" aria-label="{v.name} entfernen" onclick={() => act(() => api.removeParticipant(p.id))}>Entfernen</button>
+            <button class="link" aria-label="{v.name} entfernen" onclick={() => remove(v)}>Entfernen</button>
           {/if}
         </td>
       </tr>
