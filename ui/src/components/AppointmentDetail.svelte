@@ -40,6 +40,16 @@
     return out as unknown as AppointmentForm;
   }
 
+  /** Ein Fehler bleibt stehen, solange sein Feld noch Eingaben enthält, die nicht gespeichert sind. */
+  function unsavedErrors(old: FormErrors, current: AppointmentForm, saved: AppointmentForm): FormErrors {
+    const differs = (...keys: (keyof AppointmentForm)[]) => keys.some((k) => current[k] !== saved[k]);
+    const out: FormErrors = {};
+    if (old.name && differs('name')) out.name = old.name;
+    if (old.date && differs('date')) out.date = old.date;
+    if (old.time && differs('timeFrom', 'timeTo', 'allDay')) out.time = old.time;
+    return out;
+  }
+
   async function load(appointmentId: number) {
     const mine = ++seq;
     const gen = errorGen;
@@ -49,10 +59,11 @@
       detail = d;
       kinds = k;
       const fresh = formFrom(d.appointment);
-      form = merge(form, loaded, fresh);
+      const merged = merge(form, loaded, fresh);
+      form = merged;
       loaded = fresh;
       lastSent = JSON.stringify(inputFromAppointment(d.appointment));
-      if (gen === errorGen) errors = {};
+      errors = gen === errorGen ? unsavedErrors(errors, merged, fresh) : errors;
       loadError = null;
     } catch (err) {
       if (mine === seq) loadError = (err as Error).message;

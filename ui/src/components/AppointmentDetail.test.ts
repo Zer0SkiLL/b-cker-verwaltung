@@ -266,7 +266,7 @@ test('fehlgeschlagenes Kontrollkästchen springt zurück', async () => {
   expect(box).not.toBeChecked();
 });
 
-test('ein erfolgreiches Neuladen räumt Feldfehler weg', async () => {
+test('ein Neuladen behält den Fehler eines nicht gespeicherten Feldes', async () => {
   const user = userEvent.setup();
   render(AppointmentDetail, props);
   const date = await screen.findByLabelText('Datum');
@@ -274,6 +274,23 @@ test('ein erfolgreiches Neuladen räumt Feldfehler weg', async () => {
   await user.type(date, 'morgen');
   await user.tab();
   expect(await screen.findByText('Ungültiges Datum (TT.MM.JJJJ)')).toBeInTheDocument();
+  bumpData();
+  await vi.waitFor(() => expect(api.appointmentDetail).toHaveBeenCalledTimes(2));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(screen.getByText('Ungültiges Datum (TT.MM.JJJJ)')).toBeInTheDocument();
+  expect(date).toHaveValue('morgen');
+});
+
+test('ein Neuladen räumt den Fehler weg, sobald das Feld wieder dem Stand entspricht', async () => {
+  const user = userEvent.setup();
+  render(AppointmentDetail, props);
+  const date = await screen.findByLabelText('Datum');
+  await user.clear(date);
+  await user.type(date, 'morgen');
+  await user.tab();
+  expect(await screen.findByText('Ungültiges Datum (TT.MM.JJJJ)')).toBeInTheDocument();
+  await user.clear(date);
+  await user.type(date, '14.03.2027');
   bumpData();
   await vi.waitFor(() => expect(screen.queryByText('Ungültiges Datum (TT.MM.JJJJ)')).not.toBeInTheDocument());
 });
