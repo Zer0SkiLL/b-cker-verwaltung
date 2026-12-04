@@ -105,3 +105,19 @@ test('nur lesend: Häkchen gesperrt, kein Entfernen', () => {
   expect(screen.getByRole('checkbox', { name: 'Eingeladen: Anna Muster' })).toBeDisabled();
   expect(screen.queryByRole('button', { name: /entfernen/ })).not.toBeInTheDocument();
 });
+
+test('nur lesend: gesperrte Zellen zeigen „–“', () => {
+  render(ParticipantTable, { participants: [view(1, 'Anna Muster')], readOnly: true });
+  expect(screen.queryByRole('checkbox', { name: /Anwesend/ })).not.toBeInTheDocument();
+  expect(screen.getAllByText('–')).toHaveLength(2);
+});
+
+test('fehlgeschlagenes Häkchen springt zurück', async () => {
+  vi.mocked(api.setParticipantFlag).mockRejectedValueOnce(new Error('Datei ist gesperrt'));
+  const user = userEvent.setup();
+  render(ParticipantTable, { participants: [view(1, 'Anna Muster')], readOnly: false });
+  const box = screen.getByRole('checkbox', { name: 'Eingeladen: Anna Muster' });
+  await user.click(box);
+  expect(await screen.findByText('Datei ist gesperrt')).toBeInTheDocument();
+  expect(box).not.toBeChecked();
+});

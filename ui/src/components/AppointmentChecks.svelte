@@ -42,7 +42,10 @@
         aria-label="{c.name} erledigt"
         checked={c.done}
         disabled={readOnly}
-        onchange={(e) => act(() => api.setCheckDone(c.id, e.currentTarget.checked))}
+        onchange={async (e) => {
+          const box = e.currentTarget;
+          if (!(await act(() => api.setCheckDone(c.id, box.checked)))) box.checked = c.done;
+        }}
       />
       <input
         aria-label="Name von Kontrollkästchen {c.name}"

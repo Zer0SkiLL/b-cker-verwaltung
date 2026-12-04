@@ -66,7 +66,7 @@ export function inputFromForm(form: AppointmentForm): InputResult {
 /** Ordnet eine Fehlermeldung aus Rust dem passenden Feld zu. */
 export function errorField(message: string): keyof FormErrors {
   if (message.includes('Datum')) return 'date';
-  if (message.includes('Zeit')) return 'time';
+  if (/zeit/i.test(message)) return 'time';
   return 'general';
 }
 

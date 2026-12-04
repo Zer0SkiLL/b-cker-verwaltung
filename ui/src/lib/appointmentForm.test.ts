@@ -1,4 +1,4 @@
-import { addReportText, formFrom, inputFromForm, inputFromAppointment } from './appointmentForm';
+import { addReportText, errorField, formFrom, inputFromForm, inputFromAppointment } from './appointmentForm';
 import type { Appointment } from './types';
 
 const base: Appointment = {
@@ -39,4 +39,11 @@ test('addReportText nennt nur Teile über null', () => {
   expect(addReportText({ added: 2, already: 1, skippedOrganisations: 0 })).toBe('2 hinzugefügt, 1 waren schon dabei');
   expect(addReportText({ added: 7, already: 0, skippedOrganisations: 3 })).toBe('7 hinzugefügt, 3 Betriebe ohne Person übersprungen');
   expect(addReportText({ added: 0, already: 0, skippedOrganisations: 0 })).toBe('0 hinzugefügt');
+});
+
+test('errorField ordnet Datum- und Zeitmeldungen zu, auch „Endzeit“', () => {
+  expect(errorField('Das Datum liegt nicht im Jahr 2027.')).toBe('date');
+  expect(errorField('Die Endzeit liegt vor der Startzeit.')).toBe('time');
+  expect(errorField('Ungültige Zeit (HH:MM)')).toBe('time');
+  expect(errorField('Datei ist gesperrt')).toBe('general');
 });

@@ -25,6 +25,7 @@ vi.mock('../lib/desktop', () => ({
 vi.mock('../lib/router', () => ({ navigate: vi.fn() }));
 
 import * as api from '../lib/api';
+import { bumpData } from '../lib/session';
 import { confirmAction, copyText, openMail } from '../lib/desktop';
 import type { Appointment, AppointmentDetail as Detail } from '../lib/types';
 import AppointmentDetail from './AppointmentDetail.svelte';
@@ -68,9 +69,13 @@ test('Namen speichert beim Verlassen des Feldes', async () => {
 });
 
 test('Häkchen Reservation speichert sofort', async () => {
+  vi.mocked(api.appointmentDetail).mockResolvedValueOnce(detail());
+  vi.mocked(api.appointmentDetail).mockResolvedValue(detail({}, { reservation_confirmed: true }));
   const user = userEvent.setup();
   render(AppointmentDetail, props);
   await user.click(await screen.findByLabelText('Reservation bestätigt'));
+  await user.tab();
+  expect(api.updateAppointment).toHaveBeenCalledTimes(1);
   expect(api.updateAppointment).toHaveBeenCalledWith(1, expect.objectContaining({ reservation_confirmed: true }));
 });
 
@@ -194,4 +199,81 @@ test('nur lesend: Felder gesperrt, Mails bleiben', async () => {
   expect(screen.queryByPlaceholderText('Neues Kontrollkästchen')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Mails kopieren' }));
   expect(copyText).toHaveBeenCalled();
+});
+
+test('Eingaben im nächsten Feld überleben das Neuladen nach dem Speichern', async () => {
+  let finish: () => void = () => undefined;
+  vi.mocked(api.updateAppointment).mockImplementationOnce(() => new Promise((r) => (finish = () => r({} as never))));
+  const user = userEvent.setup();
+  render(AppointmentDetail, props);
+  const name = await screen.findByLabelText('Name');
+  await user.clear(name);
+  await user.type(name, 'Neuer Name');
+  const place = screen.getByLabelText('Ort');
+  await user.clear(place);
+  await user.type(place, 'Neu');
+  const loads = vi.mocked(api.appointmentDetail).mock.calls.length;
+  finish();
+  await vi.waitFor(() => expect(vi.mocked(api.appointmentDetail).mock.calls.length).toBeGreaterThan(loads));
+  expect(screen.getByLabelText('Ort')).toHaveValue('Neu');
+  expect(screen.getByLabelText('Name')).toHaveValue('Neuer Name');
+  await user.tab();
+  expect(api.updateAppointment).toHaveBeenLastCalledWith(1, expect.objectContaining({ location: 'Neu' }));
+});
+
+test('unberührte Felder übernehmen den neuen Stand vom Server', async () => {
+  const user = userEvent.setup();
+  render(AppointmentDetail, props);
+  expect(await screen.findByLabelText('Ort')).toHaveValue('Hotel');
+  vi.mocked(api.appointmentDetail).mockResolvedValue(detail({}, { location: 'Rathaus' }));
+  bumpData();
+  await vi.waitFor(() => expect(screen.getByLabelText('Ort')).toHaveValue('Rathaus'));
+  void user;
+});
+
+test('Endzeit-Fehler erscheint bei den Zeitfeldern', async () => {
+  vi.mocked(api.updateAppointment).mockImplementationOnce(async () => ({}) as never);
+  vi.mocked(api.updateAppointment).mockImplementationOnce(async () => {
+    throw new Error('Die Endzeit liegt vor der Startzeit.');
+  });
+  const user = userEvent.setup();
+  render(AppointmentDetail, props);
+  await user.type(await screen.findByLabelText('Von'), '12:00');
+  await user.type(screen.getByLabelText('Bis'), '10:00');
+  await user.tab();
+  expect(await screen.findByText('Die Endzeit liegt vor der Startzeit.')).toBeInTheDocument();
+  expect(document.querySelector('.form-error')).toBeNull();
+});
+
+test('fehlgeschlagenes Kopfhäkchen springt zurück', async () => {
+  vi.mocked(api.updateAppointment).mockRejectedValueOnce(new Error('Datei ist gesperrt'));
+  const user = userEvent.setup();
+  render(AppointmentDetail, props);
+  const box = await screen.findByLabelText('Reservation bestätigt');
+  await user.click(box);
+  expect(await screen.findByText('Datei ist gesperrt')).toBeInTheDocument();
+  expect(box).not.toBeChecked();
+});
+
+test('fehlgeschlagenes Kontrollkästchen springt zurück', async () => {
+  vi.mocked(api.appointmentDetail).mockResolvedValue(detail({ checks: [{ id: 6, appointment_id: 1, name: 'Apéro', done: false, sort: 0 }] }));
+  vi.mocked(api.setCheckDone).mockRejectedValueOnce(new Error('Datei ist gesperrt'));
+  const user = userEvent.setup();
+  render(AppointmentDetail, props);
+  const box = await screen.findByRole('checkbox', { name: 'Apéro erledigt' });
+  await user.click(box);
+  expect(await screen.findByText('Datei ist gesperrt')).toBeInTheDocument();
+  expect(box).not.toBeChecked();
+});
+
+test('ein erfolgreiches Neuladen räumt Feldfehler weg', async () => {
+  const user = userEvent.setup();
+  render(AppointmentDetail, props);
+  const date = await screen.findByLabelText('Datum');
+  await user.clear(date);
+  await user.type(date, 'morgen');
+  await user.tab();
+  expect(await screen.findByText('Ungültiges Datum (TT.MM.JJJJ)')).toBeInTheDocument();
+  bumpData();
+  await vi.waitFor(() => expect(screen.queryByText('Ungültiges Datum (TT.MM.JJJJ)')).not.toBeInTheDocument());
 });

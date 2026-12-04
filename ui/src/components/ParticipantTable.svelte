@@ -11,12 +11,14 @@
   const FEE_QUESTION = 'Honorar ist als überwiesen markiert. Trotzdem entfernen?';
   let error = $state<string | null>(null);
 
-  async function act(task: () => Promise<unknown>): Promise<void> {
+  async function act(task: () => Promise<unknown>): Promise<boolean> {
     try {
       await runWrite(task);
       error = null;
+      return true;
     } catch (err) {
       error = (err as Error).message;
+      return false;
     }
   }
 
@@ -29,13 +31,15 @@
         return;
       }
     }
-    await act(() => api.setParticipantFlag(v.participant.id, flag, value));
+    if (!(await act(() => api.setParticipantFlag(v.participant.id, flag, value)))) {
+      box.checked = v.participant[field];
+    }
   }
 </script>
 
 {#if error}<div class="form-error">{error}</div>{/if}
 {#snippet flagCell(v: ParticipantView, column: string, flag: ParticipantFlag, field: 'invited' | 'attended' | 'fee_paid' | 'minutes_sent', locked: boolean)}
-  {#if locked && !readOnly}
+  {#if locked}
     <span class="muted">–</span>
   {:else}
     <input

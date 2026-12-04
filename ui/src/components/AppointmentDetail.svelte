@@ -25,15 +25,34 @@
   let errors = $state<FormErrors>({});
   let loadError = $state<string | null>(null);
   let seq = 0;
+  let errorGen = 0;
+  // Stand des Servers: Formular beim letzten Laden und zuletzt gesendete Angaben.
+  let loaded: AppointmentForm | null = null;
+  let lastSent = '';
+
+  /** Nur unberührte Felder übernehmen den neuen Stand; Eingaben in Arbeit bleiben. */
+  function merge(current: AppointmentForm | null, old: AppointmentForm | null, next: AppointmentForm): AppointmentForm {
+    if (!current || !old) return next;
+    const out: Record<string, string | boolean> = { ...next };
+    for (const key of Object.keys(next) as (keyof AppointmentForm)[]) {
+      if (current[key] !== old[key]) out[key] = current[key];
+    }
+    return out as unknown as AppointmentForm;
+  }
 
   async function load(appointmentId: number) {
     const mine = ++seq;
+    const gen = errorGen;
     try {
       const [d, k] = await Promise.all([api.appointmentDetail(appointmentId), api.listLookups('AppointmentKind')]);
       if (mine !== seq) return;
       detail = d;
       kinds = k;
-      form = formFrom(d.appointment);
+      const fresh = formFrom(d.appointment);
+      form = merge(form, loaded, fresh);
+      loaded = fresh;
+      lastSent = JSON.stringify(inputFromAppointment(d.appointment));
+      if (gen === errorGen) errors = {};
       loadError = null;
     } catch (err) {
       if (mine === seq) loadError = (err as Error).message;
@@ -46,29 +65,41 @@
     load(current);
   });
 
-  async function save() {
+  /** Setzt Felder, deren Speichern scheiterte, auf den Stand des Servers zurück. */
+  function revert(keys: (keyof AppointmentForm)[]) {
+    if (!form || !loaded) return;
+    const next: Record<string, string | boolean> = { ...form };
+    for (const key of keys) next[key] = loaded[key];
+    form = next as unknown as AppointmentForm;
+  }
+
+  async function save(revertKeys: (keyof AppointmentForm)[] = []) {
     if (readOnly || !detail || !form) return;
     const result = inputFromForm(form);
     if (!result.ok) {
+      errorGen++;
       errors = result.errors;
       return;
     }
-    if (JSON.stringify(result.input) === JSON.stringify(inputFromAppointment(detail.appointment))) {
-      errors = {};
-      return;
-    }
+    const sent = JSON.stringify(result.input);
+    if (sent === lastSent) return;
+    const previous = lastSent;
+    lastSent = sent;
     try {
       await runWrite(() => api.updateAppointment(id, result.input));
       errors = {};
     } catch (err) {
+      lastSent = previous;
       const message = (err as Error).message;
+      errorGen++;
       errors = { [errorField(message)]: message };
+      revert(revertKeys);
     }
   }
 
   async function toggleAllDay() {
     if (form?.allDay) form = { ...form, timeFrom: '', timeTo: '' };
-    await save();
+    await save(['allDay', 'timeFrom', 'timeTo']);
   }
 
   async function remove() {
@@ -89,7 +120,7 @@
     <h2>{detail.appointment.name}</h2>
     <span class="muted">{detail.kindName ?? STANDARD_KIND}{detail.appointment.recurring ? ' · repetitiv' : ''}</span>
   </div>
-  <div class="fields" onfocusout={save}>
+  <div class="fields" onfocusout={() => save()}>
     <div class="field wide">
       <label for="appt-name">Name</label>
       <input id="appt-name" bind:value={form.name} disabled={readOnly} />
@@ -97,14 +128,14 @@
     </div>
     <div class="field">
       <label for="appt-kind">Art</label>
-      <select id="appt-kind" bind:value={form.kindId} disabled={readOnly} onchange={save}>
+      <select id="appt-kind" bind:value={form.kindId} disabled={readOnly} onchange={() => save(['kindId'])}>
         <option value="">{STANDARD_KIND}</option>
         {#each kinds as k (k.value.id)}<option value={String(k.value.id)}>{k.value.name}</option>{/each}
       </select>
     </div>
     <div class="field">
       <label for="appt-recurring" title="Wiederkehrende Termine kommen beim Übertragen ins nächste Jahr mit.">Repetitiv</label>
-      <input id="appt-recurring" type="checkbox" bind:checked={form.recurring} disabled={readOnly} onchange={save} />
+      <input id="appt-recurring" type="checkbox" bind:checked={form.recurring} disabled={readOnly} onchange={() => save(['recurring'])} />
     </div>
     <div class="field">
       <label for="appt-date">Datum</label>
@@ -130,7 +161,7 @@
     </div>
     <div class="field">
       <label for="appt-reserved">Reservation bestätigt</label>
-      <input id="appt-reserved" type="checkbox" bind:checked={form.reservationConfirmed} disabled={readOnly} onchange={save} />
+      <input id="appt-reserved" type="checkbox" bind:checked={form.reservationConfirmed} disabled={readOnly} onchange={() => save(['reservationConfirmed'])} />
     </div>
     <div class="field wide">
       <label for="appt-notes">Bemerkungen</label>
