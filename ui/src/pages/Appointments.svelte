@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { get } from 'svelte/store';
   import AppointmentDetail from '../components/AppointmentDetail.svelte';
   import EmptyHint from '../components/EmptyHint.svelte';
   import HelpButton from '../components/HelpButton.svelte';
@@ -15,6 +16,7 @@
     yearTotals,
     type OpenKey,
   } from '../lib/appointments';
+  import { replace, route, type Route } from '../lib/router';
   import { dataVersion, readOnly as readOnlyStore, runWrite } from '../lib/session';
   import type { AppointmentInput, AppointmentListItem } from '../lib/types';
 
@@ -67,7 +69,18 @@
     const wantedId = id;
     untrack(() => {
       if (wantedYear !== undefined && wantedYear !== year) selectYear(wantedYear);
-      if (wantedId !== undefined) selectedId = wantedId;
+      selectedId = wantedId ?? null;
+    });
+  });
+
+  // Jahr und Auswahl stehen in der Adresse, damit „← Zurück“ hierher zurückfindet.
+  $effect(() => {
+    const next: Route = { page: 'appointments', year, ...(selectedId === null ? {} : { id: selectedId }) };
+    untrack(() => {
+      const current = get(route);
+      if (current.page !== 'appointments') return;
+      if (current.year === next.year && current.id === next.id) return;
+      replace(next);
     });
   });
 

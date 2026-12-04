@@ -28,6 +28,8 @@ vi.mock('../lib/desktop', () => ({
 
 import * as api from '../lib/api';
 import { confirmAction } from '../lib/desktop';
+import { get } from 'svelte/store';
+import { replace, route } from '../lib/router';
 import { bumpData, sessionInfo } from '../lib/session';
 import type { Appointment, AppointmentListItem, SessionInfo } from '../lib/types';
 import Appointments from './Appointments.svelte';
@@ -222,4 +224,29 @@ test('folgt Änderungen von Jahr und Termin in der Adresse', async () => {
   await rerender({ year: 2028, id: 1 });
   await vi.waitFor(() => expect(api.listAppointments).toHaveBeenCalledWith(2028));
   expect(await screen.findByLabelText('Name')).toHaveValue('Vorstand');
+});
+
+test('Jahr und gewählter Termin stehen in der Adresse', async () => {
+  const a = item(1, 'Vorstand', '2027-01-10');
+  vi.mocked(api.listAppointments).mockResolvedValue([a]);
+  vi.mocked(api.appointmentDetail).mockResolvedValue(detailOf(a));
+  replace({ page: 'appointments' });
+  const user = userEvent.setup();
+  render(Appointments, {});
+  const thisYear = new Date().getFullYear();
+  await vi.waitFor(() => expect(get(route)).toEqual({ page: 'appointments', year: thisYear }));
+  await user.click(await screen.findByRole('button', { name: /Vorstand/ }));
+  await vi.waitFor(() => expect(get(route)).toEqual({ page: 'appointments', year: thisYear, id: 1 }));
+  await user.selectOptions(screen.getByLabelText('Jahr'), '2026');
+  await vi.waitFor(() => expect(get(route)).toEqual({ page: 'appointments', year: 2026 }));
+});
+
+test('gleiches Jahr ohne Termin in der Adresse leert die Auswahl', async () => {
+  const a = item(1, 'Vorstand', '2027-01-10');
+  vi.mocked(api.listAppointments).mockResolvedValue([a]);
+  vi.mocked(api.appointmentDetail).mockResolvedValue(detailOf(a));
+  const { rerender } = render(Appointments, { year: 2027, id: 1 });
+  expect(await screen.findByLabelText('Name')).toHaveValue('Vorstand');
+  await rerender({ year: 2027, id: undefined });
+  expect(await screen.findByText('Termin links auswählen.')).toBeInTheDocument();
 });
