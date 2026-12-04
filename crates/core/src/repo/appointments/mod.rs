@@ -9,6 +9,7 @@ use crate::error::{CoreError, Result};
 use crate::text::clean;
 
 pub mod checks;
+pub mod fill;
 pub mod open;
 pub mod participants;
 pub mod transfer;
