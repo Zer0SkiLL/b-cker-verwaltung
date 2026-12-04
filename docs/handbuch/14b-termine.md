@@ -2,7 +2,7 @@
 
 Auf der Seite **Termine** führen Sie die Termine des Jahres: Sitzungen, Prüfungen und Anlässe. Zu jedem Termin halten Sie fest, wer eingeladen war, wer anwesend war, ob das Honorar überwiesen und das Protokoll versendet ist. Was noch zu tun ist, sehen Sie auf einen Blick.
 
-<!-- Bild termine.png folgt nach dem Bildschirmfoto-Lauf -->
+![Die Seite Termine](bilder/termine.png)
 
 ## Jahr wählen
 
