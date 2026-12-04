@@ -53,7 +53,7 @@ fn group_people_takes_persons_and_chosen_recipients() {
     let p2 = raw_person(&conn, "Zwei");
     let b1 = raw_org(&conn, "Betrieb Eins");
     let b2 = raw_org(&conn, "Betrieb Zwei");
-    let b3 = raw_org(&conn, "Betrieb Drei");
+    raw_org(&conn, "Betrieb Drei");
     link(&conn, p2, b1);
     let mail = org_emails::add(&conn, b2, "laden@zwei.test", None)
         .unwrap()
@@ -68,7 +68,6 @@ fn group_people_takes_persons_and_chosen_recipients() {
         ],
     )
     .unwrap();
-    let _ = b3;
     let result = fill::group_people(&conn, group, today()).unwrap();
     assert_eq!(sorted(result.person_ids), vec![p1, p2]);
     assert_eq!(result.skipped_organisations, 2);
@@ -100,4 +99,40 @@ fn group_people_respects_membership_filter() {
     let result = fill::group_people(&conn, group, today()).unwrap();
     assert_eq!(result.person_ids, vec![active]);
     assert_eq!(result.skipped_organisations, 0);
+}
+
+#[test]
+fn group_people_of_organisations_uses_chosen_person_only() {
+    let conn = test_conn();
+    let chosen = raw_person(&conn, "Gewaehlt");
+    let linked_only = raw_person(&conn, "NurVerknuepft");
+    let b1 = raw_org(&conn, "Betrieb Eins");
+    let b2 = raw_org(&conn, "Betrieb Zwei");
+    raw_org(&conn, "Betrieb Drei");
+    let b4 = raw_org(&conn, "Betrieb Vier");
+    raw_org(&conn, "Betrieb Fuenf");
+    link(&conn, chosen, b1);
+    link(&conn, chosen, b4);
+    link(&conn, linked_only, b1);
+    let mail = org_emails::add(&conn, b2, "laden@zwei.test", None)
+        .unwrap()
+        .id;
+    let filter = Filter {
+        kinds: vec![EntryKind::Organisation],
+        ..Default::default()
+    };
+    let group = saved_groups::save(&conn, "Betriebe", &filter).unwrap();
+    recipients::set(
+        &conn,
+        group,
+        &[
+            (b1, ChoiceInput::Person { id: chosen }),
+            (b2, ChoiceInput::Email { id: mail }),
+            (b4, ChoiceInput::Person { id: chosen }),
+        ],
+    )
+    .unwrap();
+    let result = fill::group_people(&conn, group, today()).unwrap();
+    assert_eq!(result.person_ids, vec![chosen]);
+    assert_eq!(result.skipped_organisations, 3);
 }
