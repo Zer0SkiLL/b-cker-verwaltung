@@ -32,7 +32,7 @@ Im Abschnitt **Teilnehmer** tippen Sie im Feld **Person, Team oder Gruppe hinzuf
 - Bei einem Team kommen alle Mitglieder des Teams dazu.
 - Bei einer Gruppe kommen alle Personen der Gruppe dazu. Gruppen mit Betrieben nehmen die Person, die Sie unter **Empfänger…** für den Betrieb festgelegt haben. Betriebe ohne gewählte Person werden übersprungen.
 
-Nach dem Hinzufügen steht eine Meldung da, zum Beispiel „5 hinzugefügt, 1 waren schon dabei, 2 Betriebe ohne Person übersprungen“. Wer schon dabei ist, wird nicht doppelt eingetragen. Mit **Entfernen** nehmen Sie eine Person wieder aus dem Termin; die Person selbst bleibt bestehen.
+Nach dem Hinzufügen steht eine Meldung da, zum Beispiel „5 hinzugefügt, 2 waren schon dabei, 2 Betriebe ohne Person übersprungen“. Wer schon dabei ist, wird nicht doppelt eingetragen. Mit **Entfernen** nehmen Sie eine Person wieder aus dem Termin; die Person selbst bleibt bestehen.
 
 ## Die vier Häkchen
 

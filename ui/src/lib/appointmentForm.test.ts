@@ -36,9 +36,12 @@ test('leerer Name wird abgelehnt', () => {
 });
 
 test('addReportText nennt nur Teile über null', () => {
-  expect(addReportText({ added: 2, already: 1, skippedOrganisations: 0 })).toBe('2 hinzugefügt, 1 waren schon dabei');
+  expect(addReportText({ added: 2, already: 1, skippedOrganisations: 0 })).toBe('2 hinzugefügt, 1 war schon dabei');
   expect(addReportText({ added: 7, already: 0, skippedOrganisations: 3 })).toBe('7 hinzugefügt, 3 Betriebe ohne Person übersprungen');
   expect(addReportText({ added: 0, already: 0, skippedOrganisations: 0 })).toBe('0 hinzugefügt');
+  expect(addReportText({ added: 1, already: 1, skippedOrganisations: 1 })).toBe(
+    '1 hinzugefügt, 1 war schon dabei, 1 Betrieb ohne Person übersprungen',
+  );
 });
 
 test('errorField ordnet Datum- und Zeitmeldungen zu, auch „Endzeit“', () => {

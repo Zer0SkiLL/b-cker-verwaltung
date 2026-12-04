@@ -105,7 +105,7 @@ test('Übertragen fragt mit Anzahl und wechselt ins neue Jahr', async () => {
   render(Appointments, { year: 2027 });
   await user.click(await screen.findByRole('button', { name: 'Ins Jahr 2028 übertragen' }));
   expect(confirmAction).toHaveBeenCalledWith(
-    '3 wiederkehrende Termine ins Jahr 2028 übertragen? 1 sind dort schon vorhanden und werden übersprungen.',
+    '3 wiederkehrende Termine ins Jahr 2028 übertragen? 1 ist dort schon vorhanden und wird übersprungen.',
     'Übertragen',
   );
   await vi.waitFor(() => expect(api.transferYear).toHaveBeenCalledWith(2027));
@@ -120,6 +120,15 @@ test('Übertragen ohne neue Termine zeigt nur den Hinweis', async () => {
   expect(await screen.findByText('Alle wiederkehrenden Termine sind schon im Jahr 2028.')).toBeInTheDocument();
   expect(confirmAction).not.toHaveBeenCalled();
   expect(api.transferYear).not.toHaveBeenCalled();
+});
+
+test('Übertragen ohne wiederkehrende Termine sagt das', async () => {
+  vi.mocked(api.previewTransfer).mockResolvedValue({ to_year: 2028, create: 0, skipped_existing: 0 });
+  const user = userEvent.setup();
+  render(Appointments, { year: 2027 });
+  await user.click(await screen.findByRole('button', { name: 'Ins Jahr 2028 übertragen' }));
+  expect(await screen.findByText('Keine wiederkehrenden Termine im Jahr 2027.')).toBeInTheDocument();
+  expect(confirmAction).not.toHaveBeenCalled();
 });
 
 test('nur lesend: kein Übertragen, kein Anlegen', async () => {

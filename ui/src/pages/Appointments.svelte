@@ -8,6 +8,8 @@
   import {
     OPEN_LABELS,
     filterOpen,
+    transferNotice,
+    transferQuestion,
     splitUndated,
     whenLabel,
     yearTotals,
@@ -112,13 +114,10 @@
       return;
     }
     if (preview.create === 0) {
-      notice = `Alle wiederkehrenden Termine sind schon im Jahr ${to}.`;
+      notice = transferNotice(from, preview);
       return;
     }
-    const skipped = preview.skipped_existing > 0
-      ? ` ${preview.skipped_existing} sind dort schon vorhanden und werden übersprungen.`
-      : '';
-    const question = `${preview.create} wiederkehrende Termine ins Jahr ${to} übertragen?${skipped}`;
+    const question = transferQuestion(preview);
     if (!(await confirmAction(question, 'Übertragen'))) return;
     if (await act(() => api.transferYear(from))) selectYear(to);
   }

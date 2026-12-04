@@ -37,7 +37,7 @@ test('Team hinzufügen meldet Ergebnis', async () => {
   await pick(user, 'Team: GV-Team');
   await user.click(screen.getByRole('button', { name: 'Hinzufügen' }));
   expect(api.addParticipants).toHaveBeenCalledWith(1, { kind: 'Team', id: 3 });
-  expect(await screen.findByText('2 hinzugefügt, 1 waren schon dabei')).toBeInTheDocument();
+  expect(await screen.findByText('2 hinzugefügt, 1 war schon dabei')).toBeInTheDocument();
 });
 
 test('Person wird mit ihrer Nummer hinzugefügt', async () => {

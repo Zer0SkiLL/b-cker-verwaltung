@@ -4,6 +4,8 @@ import {
   kindLabel,
   OPEN_LABELS,
   splitUndated,
+  transferNotice,
+  transferQuestion,
   STANDARD_KIND,
   whenLabel,
   yearTotals,
@@ -99,4 +101,27 @@ test('feeNeedsConfirm nur beim Entfernen mit bezahltem Honorar', () => {
   expect(feeNeedsConfirm(paid, 'Attended', false)).toBe(true);
   expect(feeNeedsConfirm(paid, 'Attended', true)).toBe(false);
   expect(feeNeedsConfirm(participant(), 'Attended', false)).toBe(false);
+});
+
+describe('Jahreswechsel-Texte', () => {
+  test('Frage in Mehrzahl und Einzahl', () => {
+    expect(transferQuestion({ to_year: 2028, create: 3, skipped_existing: 1 })).toBe(
+      '3 wiederkehrende Termine ins Jahr 2028 übertragen? 1 ist dort schon vorhanden und wird übersprungen.',
+    );
+    expect(transferQuestion({ to_year: 2028, create: 1, skipped_existing: 2 })).toBe(
+      '1 wiederkehrender Termin ins Jahr 2028 übertragen? 2 sind dort schon vorhanden und werden übersprungen.',
+    );
+    expect(transferQuestion({ to_year: 2028, create: 2, skipped_existing: 0 })).toBe(
+      '2 wiederkehrende Termine ins Jahr 2028 übertragen?',
+    );
+  });
+
+  test('Hinweis: keine wiederkehrenden Termine oder alle schon übertragen', () => {
+    expect(transferNotice(2027, { to_year: 2028, create: 0, skipped_existing: 0 })).toBe(
+      'Keine wiederkehrenden Termine im Jahr 2027.',
+    );
+    expect(transferNotice(2027, { to_year: 2028, create: 0, skipped_existing: 2 })).toBe(
+      'Alle wiederkehrenden Termine sind schon im Jahr 2028.',
+    );
+  });
 });

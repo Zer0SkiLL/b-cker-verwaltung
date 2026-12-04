@@ -1,6 +1,7 @@
 // Formular eines Termins: Umwandlung zwischen Anzeige (TT.MM.JJJJ) und Wire-Format.
 import { formatDate, parseDate } from './dates';
 import { emptyToNull } from './forms';
+import { plural } from './importSummary';
 import type { AddReport, Appointment, AppointmentInput } from './types';
 
 export interface AppointmentForm {
@@ -72,7 +73,9 @@ export function errorField(message: string): keyof FormErrors {
 
 export function addReportText(r: AddReport): string {
   const parts = [`${r.added} hinzugefügt`];
-  if (r.already > 0) parts.push(`${r.already} waren schon dabei`);
-  if (r.skippedOrganisations > 0) parts.push(`${r.skippedOrganisations} Betriebe ohne Person übersprungen`);
+  if (r.already > 0) parts.push(`${r.already} ${r.already === 1 ? 'war' : 'waren'} schon dabei`);
+  if (r.skippedOrganisations > 0) {
+    parts.push(`${plural(r.skippedOrganisations, 'Betrieb', 'Betriebe')} ohne Person übersprungen`);
+  }
   return parts.join(', ');
 }

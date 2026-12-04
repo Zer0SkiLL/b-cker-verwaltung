@@ -1,5 +1,6 @@
 // Reine Hilfen für die Seite „Termine“ (ohne Oberfläche, einzeln testbar).
-import type { Appointment, AppointmentListItem, OpenCounts, Participant } from './types';
+import { plural } from './importSummary';
+import type { Appointment, AppointmentListItem, OpenCounts, Participant, TransferPreview } from './types';
 
 export const STANDARD_KIND = 'Sitzung';
 
@@ -60,4 +61,23 @@ export function filterOpen(items: AppointmentListItem[], key: OpenKey | null): A
 /** Wer Einladung oder Anwesenheit wegnimmt, verliert dabei ein bereits bezahltes Honorar. */
 export function feeNeedsConfirm(p: Participant, _flag: 'Invited' | 'Attended', value: boolean): boolean {
   return !value && p.fee_paid;
+}
+
+/** Rückfrage vor dem Jahreswechsel, in Einzahl oder Mehrzahl. */
+export function transferQuestion(p: TransferPreview): string {
+  const what = p.create === 1 ? '1 wiederkehrender Termin' : `${p.create} wiederkehrende Termine`;
+  const skipped =
+    p.skipped_existing === 0
+      ? ''
+      : p.skipped_existing === 1
+        ? ' 1 ist dort schon vorhanden und wird übersprungen.'
+        : ` ${p.skipped_existing} sind dort schon vorhanden und werden übersprungen.`;
+  return `${what} ins Jahr ${p.to_year} übertragen?${skipped}`;
+}
+
+/** Hinweis, wenn es nichts zu übertragen gibt. */
+export function transferNotice(from: number, p: TransferPreview): string {
+  return p.skipped_existing === 0
+    ? `Keine wiederkehrenden Termine im Jahr ${from}.`
+    : `Alle wiederkehrenden Termine sind schon im Jahr ${p.to_year}.`;
 }
