@@ -9,7 +9,9 @@ use crate::error::{CoreError, Result};
 use crate::text::clean;
 
 pub mod checks;
+pub mod open;
 pub mod participants;
+pub mod transfer;
 
 const ENTITY: &str = "Termin";
 
