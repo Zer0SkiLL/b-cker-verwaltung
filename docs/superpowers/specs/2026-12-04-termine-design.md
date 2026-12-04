@@ -52,7 +52,7 @@ CREATE TABLE appointments (
     id INTEGER PRIMARY KEY,
     year INTEGER NOT NULL,
     name TEXT NOT NULL,
-    kind TEXT NOT NULL DEFAULT 'Sitzung',      -- Sitzung | Prüfung | Anlass | Andere
+    kind_id INTEGER REFERENCES lookup_values (id) ON DELETE SET NULL,  -- Art; leer = „Sitzung“
     date TEXT,                                 -- ISO, freiwillig (übertragene Termine haben keins)
     time_from TEXT,                            -- 'HH:MM', leer = ganztags oder unbekannt
     time_to TEXT,
@@ -92,7 +92,12 @@ CREATE TABLE appointment_checks (
 - Namen der eigenen Kontrollkästchen sind pro Termin eindeutig (ohne Gross/Klein); ein doppelter Name wird abgelehnt.
 - `person_name` wird beim Hinzufügen gesetzt und bei Änderungen am Namen der Person aufgefrischt, solange `person_id` besteht. Angezeigt wird der aktuelle Name; nur ohne Person der gespeicherte.
 - Eigene Kontrollkästchen gehören **zum Termin**, nicht zu einzelnen Personen (im Wunsch steht nur bei den anderen Angaben „bei jeder Person“). *Unser Vorschlag.*
-- **Art** ist eine feste Auswahl mit „Sitzung“ als Vorgabe; sie ändert keine Felder, nur die Anzeige. *Unser Vorschlag* (aus „alles andere sind Varianten“).
+- **Art** ist eine eigene Auswahlliste, die das Sekretariat unter **Einstellungen › Auswahllisten** pflegt (neuer Tab **Termin-Arten**, wie Funktionen oder Kategorien: anlegen, umbenennen, löschen). Dafür bekommt `lookup_values.kind` den Wert `appointment_kind`. *Auf Retos Wunsch (2026-12-04).*
+  - Ohne Art gilt ein Termin als **Sitzung** (die „Standardform“); „Sitzung“ ist deshalb kein Eintrag der Liste, sondern die Anzeige für „leer“.
+  - Vorgaben: Neue Dateien erhalten „Prüfung“ und „Anlass“ (`defaults.rs`). Bestehende Dateien erhalten sie mit der Migration; das ändert keine vorhandenen Daten, es ergänzt nur die neue Liste. *Unser Vorschlag.*
+  - Löschen einer verwendeten Art: die bestehende Rückfrage mit Anzahl (`usage_count` zählt auch Termine); betroffene Termine werden zu Sitzungen.
+  - Die Art ändert keine Felder, nur die Anzeige.
+  - Technisch: SQLite kann einen `CHECK` nicht ändern; `lookup_values` muss in der Migration neu aufgebaut werden, obwohl viele Tabellen darauf verweisen. Vorgehen dem Bauer überlassen (z.B. `PRAGMA defer_foreign_keys`, neue Tabelle, kopieren, umbenennen), aber mit Test gegen eine Datei mit Version 4 und vollständigen Verweisen.
 - **Ort** und **Bemerkungen** sind nicht verlangt, aber zu einer Reservation gehört meist ein Ort. *Unser Vorschlag;* beide freiwillig.
 - Code nach dem bestehenden Muster: `crates/core/src/repo/appointments.rs` (+ ggf. Unterteilung), Logik in `crates/app/src/commands/appointments.rs`, dünne Wrapper in `tauri_commands`, schreibende Aktionen über `Session::write`.
 
@@ -159,7 +164,7 @@ Ein Suchfeld (wie **SearchSelect**) mit drei Abschnitten: Personen, Teams, Grupp
 
 Knopf **Ins Jahr {Jahr+1} übertragen**. Nach einer Rückfrage mit Anzahl („5 wiederkehrende Termine nach 2028 übertragen?“) legt das Programm für jeden **repetitiven** Termin des Jahres einen neuen an:
 
-- **übernommen:** Name, Art, repetitiv, Ort, Teilnehmer (nur noch bestehende Personen), Namen der eigenen Kontrollkästchen;
+- **übernommen:** Name, Art (Verweis), repetitiv, Ort, Teilnehmer (nur noch bestehende Personen), Namen der eigenen Kontrollkästchen;
 - **leer:** Datum, Zeit, ganztags, Reservation, Bemerkungen, alle Häkchen;
 - `copied_from_id` zeigt auf den alten Termin.
 
