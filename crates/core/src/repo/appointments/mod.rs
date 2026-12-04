@@ -8,6 +8,9 @@ use super::require_name;
 use crate::error::{CoreError, Result};
 use crate::text::clean;
 
+pub mod checks;
+pub mod participants;
+
 const ENTITY: &str = "Termin";
 
 const COLUMNS: &str = "id, year, name, kind_id, date, time_from, time_to, all_day, recurring, \
@@ -116,11 +119,14 @@ pub fn delete(conn: &Connection, id: i64) -> Result<()> {
     Ok(())
 }
 
-/// Termine eines Jahres: erst die ohne Datum, dann nach Datum, ganztags vor Uhrzeit.
+/// Termine eines Jahres: erst die ohne Datum (nur nach Name), dann nach Datum,
+/// ganztags vor Uhrzeit.
 pub fn list_year(conn: &Connection, year: i32) -> Result<Vec<Appointment>> {
     let mut stmt = conn.prepare(&format!(
         "SELECT {COLUMNS} FROM appointments WHERE year = ?1 \
-         ORDER BY date IS NOT NULL, date, all_day DESC, time_from, name COLLATE NOCASE"
+         ORDER BY date IS NOT NULL, date, \
+         CASE WHEN date IS NULL THEN 0 ELSE all_day END DESC, \
+         CASE WHEN date IS NULL THEN NULL ELSE time_from END, name COLLATE NOCASE"
     ))?;
     let rows = stmt.query_map([year], from_row)?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)

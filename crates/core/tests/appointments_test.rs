@@ -157,3 +157,21 @@ fn delete_removes_and_unknown_id_is_not_found() {
         })
     ));
 }
+
+#[test]
+fn undated_are_ordered_purely_by_name() {
+    let conn = test_conn();
+    let mut late = input("Zeta");
+    late.all_day = true;
+    let mut timed = input("Mitte");
+    timed.time_from = Some("08:00".into());
+    appointments::create(&conn, 2026, &late).unwrap();
+    appointments::create(&conn, 2026, &timed).unwrap();
+    appointments::create(&conn, 2026, &input("alpha")).unwrap();
+    let names: Vec<_> = appointments::list_year(&conn, 2026)
+        .unwrap()
+        .into_iter()
+        .map(|a| a.name)
+        .collect();
+    assert_eq!(names, ["alpha", "Mitte", "Zeta"]);
+}
