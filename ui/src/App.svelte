@@ -4,6 +4,7 @@
   import NoticeBar from './components/NoticeBar.svelte';
   import ReportDialog from './components/ReportDialog.svelte';
   import Sidebar from './components/Sidebar.svelte';
+  import Appointments from './pages/Appointments.svelte';
   import Addresses from './pages/Addresses.svelte';
   import Groups from './pages/Groups.svelte';
   import OrganisationDetail from './pages/OrganisationDetail.svelte';
@@ -75,6 +76,8 @@
         <Teams personId={$route.personId ?? null} />
       {:else if $route.page === 'groups'}
         <Groups />
+      {:else if $route.page === 'appointments'}
+        <Appointments year={$route.year} id={$route.id} />
       {:else if $route.page === 'settings'}
         <Settings tab={$route.tab} />
       {/if}

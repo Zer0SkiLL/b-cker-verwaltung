@@ -146,6 +146,38 @@ export const addTeamMember = (teamId: number, personId: number, role: string | n
 export const removeTeamMember = (teamId: number, personId: number) =>
   call<void>('remove_team_member', { teamId, personId });
 
+// Termine
+export const appointmentYears = () => call<number[]>('appointment_years');
+export const listAppointments = (year: number) =>
+  call<T.AppointmentListItem[]>('list_appointments', { year });
+export const appointmentDetail = (id: number) =>
+  call<T.AppointmentDetail>('appointment_detail', { id });
+export const createAppointment = (year: number, input: T.AppointmentInput) =>
+  call<T.Appointment>('create_appointment', { year, input });
+export const updateAppointment = (id: number, input: T.AppointmentInput) =>
+  call<T.Appointment>('update_appointment', { id, input });
+export const deleteAppointment = (id: number) => call<void>('delete_appointment', { id });
+export const addParticipants = (appointmentId: number, source: T.ParticipantSource) =>
+  call<T.AddReport>('add_participants', { appointmentId, source });
+export const removeParticipant = (participantId: number) =>
+  call<void>('remove_participant', { participantId });
+export const setParticipantFlag = (participantId: number, flag: T.ParticipantFlag, value: boolean) =>
+  call<T.Participant>('set_participant_flag', { participantId, flag, value });
+export const addCheck = (appointmentId: number, name: string) =>
+  call<T.Check>('add_check', { appointmentId, name });
+export const renameCheck = (id: number, name: string) => call<T.Check>('rename_check', { id, name });
+export const setCheckDone = (id: number, done: boolean) =>
+  call<T.Check>('set_check_done', { id, done });
+export const removeCheck = (id: number) => call<void>('remove_check', { id });
+export const previewTransfer = (fromYear: number) =>
+  call<T.TransferPreview>('preview_transfer', { fromYear });
+export const transferYear = (fromYear: number) =>
+  call<T.TransferPreview>('transfer_year', { fromYear });
+export const appointmentMail = (id: number, audience: T.MailAudience) =>
+  call<T.AppointmentMail>('appointment_mail', { id, audience });
+export const personAppointmentCount = (personId: number) =>
+  call<number>('person_appointment_count', { personId });
+
 // Sicherung, Export, Import
 export const backupOverview = () => call<T.BackupOverview>('backup_overview');
 export const setSecondaryDir = (dir: string | null) => call<void>('set_secondary_dir', { dir });

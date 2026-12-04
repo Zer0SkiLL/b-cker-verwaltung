@@ -449,3 +449,113 @@ export interface DiagnoseInfoDto {
   until: string;
   lastSent: string | null;
 }
+
+// Termine. Kerntypen (Appointment, Participant, …) kommen mit snake_case, die Typen der
+// App-Schicht (…Item, …Detail, …View, AddReport, AppointmentMail) mit camelCase.
+export interface Appointment {
+  id: number;
+  year: number;
+  name: string;
+  kind_id: number | null;
+  /** JJJJ-MM-TT */
+  date: string | null;
+  /** HH:MM */
+  time_from: string | null;
+  time_to: string | null;
+  all_day: boolean;
+  recurring: boolean;
+  location: string | null;
+  reservation_confirmed: boolean;
+  notes: string | null;
+  copied_from_id: number | null;
+}
+
+export interface AppointmentInput {
+  name: string;
+  kind_id: number | null;
+  date: string | null;
+  time_from: string | null;
+  time_to: string | null;
+  all_day: boolean;
+  recurring: boolean;
+  location: string | null;
+  reservation_confirmed: boolean;
+  notes: string | null;
+}
+
+export interface Participant {
+  id: number;
+  appointment_id: number;
+  person_id: number | null;
+  person_name: string;
+  invited: boolean;
+  attended: boolean;
+  fee_paid: boolean;
+  minutes_sent: boolean;
+}
+
+export interface ParticipantView {
+  participant: Participant;
+  name: string;
+  email: string | null;
+  compensation: string | null;
+  deleted: boolean;
+}
+
+export interface Check {
+  id: number;
+  appointment_id: number;
+  name: string;
+  done: boolean;
+  sort: number;
+}
+
+export interface OpenCounts {
+  reservation: number;
+  invitation: number;
+  fee: number;
+  minutes: number;
+  checks: number;
+}
+
+export interface AppointmentListItem {
+  appointment: Appointment;
+  kindName: string | null;
+  open: OpenCounts;
+}
+
+export interface AppointmentDetail {
+  appointment: Appointment;
+  kindName: string | null;
+  participants: ParticipantView[];
+  checks: Check[];
+  open: OpenCounts;
+}
+
+export type ParticipantSource =
+  | { kind: 'Person'; id: number }
+  | { kind: 'Team'; id: number }
+  | { kind: 'Group'; id: number };
+
+export type ParticipantFlag = 'Invited' | 'Attended' | 'FeePaid' | 'MinutesSent';
+
+export interface AddReport {
+  added: number;
+  already: number;
+  skippedOrganisations: number;
+}
+
+export type MailAudience = 'All' | 'Invited' | 'Attended' | 'MinutesOpen';
+
+export interface AppointmentMail {
+  joined: string;
+  mailto: string | null;
+  count: number;
+  missing: string[];
+}
+
+export interface TransferPreview {
+  to_year: number;
+  create: number;
+  skipped_existing: number;
+}

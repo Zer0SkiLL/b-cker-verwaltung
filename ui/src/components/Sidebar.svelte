@@ -11,6 +11,7 @@
     { label: 'Adressen', target: { page: 'addresses' }, pages: ['addresses', 'organisation', 'person'] },
     { label: 'Teams', target: { page: 'teams' }, pages: ['teams'] },
     { label: 'Gruppen', target: { page: 'groups' }, pages: ['groups'] },
+    { label: 'Termine', target: { page: 'appointments' }, pages: ['appointments'] },
   ];
 </script>
 
