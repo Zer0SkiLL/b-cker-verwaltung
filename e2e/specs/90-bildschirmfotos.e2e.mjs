@@ -118,7 +118,7 @@ describe('Bildschirmfotos', () => {
     const year = await $('#appt-year');
     await year.waitForDisplayed();
     await year.selectByAttribute('value', '2027');
-    // Der Eintrag zeigt „Datum · Name“; die Vorstandssitzung hat Teilnehmer mit gemischten Häkchen.
+    // Der Eintrag zeigt „Datum · Name“; die Vorstandssitzung März 2027 ist aus 2026 übertragen und hat Teilnehmer mit ersten Einladungen.
     const entry = await $('//button[contains(normalize-space(), "Vorstandssitzung März")]');
     await entry.waitForClickable();
     await entry.click();

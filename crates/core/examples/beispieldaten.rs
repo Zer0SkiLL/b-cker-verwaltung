@@ -11,6 +11,7 @@ use verwaltung_core::query::filter::Filter;
 use verwaltung_core::query::saved_groups;
 use verwaltung_core::repo::affiliations::{self, AffiliationInput};
 use verwaltung_core::repo::appointments::participants::{self, Flag};
+use verwaltung_core::repo::appointments::transfer;
 use verwaltung_core::repo::appointments::{self, checks, AppointmentInput};
 use verwaltung_core::repo::assignments::{self, AssignmentInput};
 use verwaltung_core::repo::defaults::{
@@ -341,7 +342,7 @@ fn termin_jahr(conn: &Connection, year: i32, people: &[i64]) -> Result<()> {
                 all_day: false,
                 recurring: t.recurring,
                 location: (!t.place.is_empty()).then(|| t.place.into()),
-                reservation_confirmed: t.day.is_some() && year == 2026,
+                reservation_confirmed: t.day.is_some(),
                 notes: None,
             },
         )?;
@@ -370,16 +371,53 @@ fn termin_jahr(conn: &Connection, year: i32, people: &[i64]) -> Result<()> {
         }
         if t.name == "GV" {
             let check = checks::add(conn, appointment.id, "Apéro bestellt")?;
-            checks::set_done(conn, check.id, year == 2026)?;
+            checks::set_done(conn, check.id, true)?;
         }
     }
     Ok(())
 }
 
-/// Je vier fiktive Termine in 2026 und 2027 mit gemischten Häkchen.
+/// Das Folgejahr entsteht wie im Programm durch „Ins nächste Jahr übertragen“ (das einmalige Jubiläum
+/// bleibt in 2026); danach bekommen einige Termine Datum, Zeit und erste Einladungen.
+fn termin_folgejahr(conn: &Connection, year: i32) -> Result<()> {
+    transfer::transfer_year(conn, year - 1)?;
+    for appointment in appointments::list_year(conn, year)? {
+        let Some(t) = TERMINE.iter().find(|t| t.name == appointment.name) else {
+            continue;
+        };
+        let Some((month, day)) = t.day else { continue };
+        if t.name == "LAP Praxis" {
+            continue; // bleibt ohne Datum: zeigt die Gruppe „Datum offen“
+        }
+        appointments::update(
+            conn,
+            appointment.id,
+            &AppointmentInput {
+                name: appointment.name.clone(),
+                kind_id: appointment.kind_id,
+                date: date(year, month, day),
+                time_from: t.time.map(|(from, _)| from.into()),
+                time_to: t.time.map(|(_, to)| to.into()),
+                all_day: false,
+                recurring: appointment.recurring,
+                location: appointment.location.clone(),
+                reservation_confirmed: false,
+                notes: None,
+            },
+        )?;
+        if t.name == "Vorstandssitzung März" {
+            for row in participants::list(conn, appointment.id)?.iter().take(3) {
+                participants::set_flag(conn, row.id, Flag::Invited, true)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Vier fiktive Termine in 2026 mit gemischten Häkchen, 2027 daraus übertragen.
 fn termine(conn: &Connection, people: &[i64]) -> Result<()> {
     termin_jahr(conn, 2026, people)?;
-    termin_jahr(conn, 2027, people)
+    termin_folgejahr(conn, 2027)
 }
 
 fn fill(conn: &Connection) -> Result<(usize, usize)> {
