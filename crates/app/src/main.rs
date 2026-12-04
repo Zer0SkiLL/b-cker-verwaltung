@@ -3,7 +3,7 @@
 
 use tauri::{Manager, RunEvent, WindowEvent};
 use verwaltung_app::tauri_commands::{
-    catalog, close_session, data, diagnose, entities, session, AppState,
+    appointments, catalog, close_session, data, diagnose, entities, session, AppState,
 };
 
 fn main() {
@@ -155,6 +155,23 @@ fn main() {
             catalog::delete_team,
             catalog::add_team_member,
             catalog::remove_team_member,
+            appointments::appointment_years,
+            appointments::list_appointments,
+            appointments::appointment_detail,
+            appointments::create_appointment,
+            appointments::update_appointment,
+            appointments::delete_appointment,
+            appointments::add_participants,
+            appointments::remove_participant,
+            appointments::set_participant_flag,
+            appointments::add_check,
+            appointments::rename_check,
+            appointments::set_check_done,
+            appointments::remove_check,
+            appointments::preview_transfer,
+            appointments::transfer_year,
+            appointments::appointment_mail,
+            appointments::person_appointment_count,
         ])
         .build(tauri::generate_context!())
         .expect("Programm konnte nicht gestartet werden");
