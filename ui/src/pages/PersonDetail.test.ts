@@ -40,6 +40,18 @@ test('Löschen nennt die Anzahl Termine', async () => {
   );
 });
 
+test('Löschen nennt einen einzelnen Termin in der Einzahl', async () => {
+  sessionInfo.set({ readOnly: false } as SessionInfo);
+  vi.mocked(api.personAppointmentCount).mockResolvedValueOnce(1);
+  const user = userEvent.setup();
+  render(PersonDetail, { id: 7 });
+  await user.click(await screen.findByRole('button', { name: 'Person löschen' }));
+  expect(confirmAction).toHaveBeenLastCalledWith(
+    'Petra Muster mit allen Verknüpfungen löschen? Die Person bleibt in 1 Termin als Name erhalten.',
+    'Löschen',
+  );
+});
+
 test('Löschen ohne Termine zeigt den Text wie bisher', async () => {
   sessionInfo.set({ readOnly: false } as SessionInfo);
   vi.mocked(api.personAppointmentCount).mockResolvedValueOnce(0);

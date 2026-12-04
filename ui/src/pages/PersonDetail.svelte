@@ -93,7 +93,9 @@
   async function appointmentHint(personId: number): Promise<string> {
     try {
       const count = await api.personAppointmentCount(personId);
-      return count > 0 ? ` Die Person bleibt in ${count} Terminen als Name erhalten.` : '';
+      if (count === 0) return '';
+      const termine = count === 1 ? `${count} Termin` : `${count} Terminen`;
+      return ` Die Person bleibt in ${termine} als Name erhalten.`;
     } catch {
       return '';
     }
