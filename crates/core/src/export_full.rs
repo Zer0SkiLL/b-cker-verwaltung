@@ -11,7 +11,7 @@ use crate::export::{write_xlsx_sheets, Table};
 use crate::text::format_date;
 
 /// Tabellenblätter in Ausgabereihenfolge.
-pub const SHEETS: [&str; 11] = [
+pub const SHEETS: [&str; 14] = [
     "Betriebe",
     "Personen",
     "Zugehörigkeiten",
@@ -21,14 +21,21 @@ pub const SHEETS: [&str; 11] = [
     "Label-Zuweisungen",
     "Teams",
     "Teammitglieder",
+    "Termine",
+    "Termin-Teilnehmer",
+    "Termin-Kontrollkästchen",
     "Auswahllisten",
     "Gespeicherte Gruppen",
 ];
 
 const PERSON_NAME: &str = "trim(coalesce(p.first_name || ' ', '') || p.last_name)";
 
+fn yes_no(column: &str) -> String {
+    format!("CASE WHEN {column} <> 0 THEN 'Ja' ELSE 'Nein' END")
+}
+
 /// (Kopfzeile, SQL, Spalten mit Datum) pro Blatt, in der Reihenfolge von `SHEETS`.
-fn definitions() -> [(Vec<&'static str>, String, Vec<usize>); 11] {
+fn definitions() -> [(Vec<&'static str>, String, Vec<usize>); 14] {
     [
         (
             vec!["ID", "Name/Firma", "Zusatz", "Adresse", "Postfach", "PLZ", "Ort", "Telefon", "Mail", "Mail-Bezeichnung",
@@ -98,6 +105,36 @@ fn definitions() -> [(Vec<&'static str>, String, Vec<usize>); 11] {
             format!(
                 "SELECT tm.id, t.id, t.name, p.id, {PERSON_NAME}, tm.role FROM team_members tm \
                  JOIN teams t ON t.id = tm.team_id JOIN persons p ON p.id = tm.person_id ORDER BY tm.id"
+            ),
+            vec![],
+        ),
+        (
+            vec!["ID", "Jahr", "Name", "Art", "Datum", "Von", "Bis", "Ganztags", "Repetitiv", "Ort",
+                 "Reservation bestätigt", "Bemerkungen", "Kopiert von ID"],
+            format!(
+                "SELECT a.id, a.year, a.name, coalesce(k.name, 'Sitzung'), a.date, a.time_from, a.time_to, \
+                 {}, {}, a.location, {}, a.notes, a.copied_from_id FROM appointments a \
+                 LEFT JOIN lookup_values k ON k.id = a.kind_id ORDER BY a.id",
+                yes_no("a.all_day"), yes_no("a.recurring"), yes_no("a.reservation_confirmed")
+            ),
+            vec![4],
+        ),
+        (
+            vec!["ID", "Termin-ID", "Termin", "Person-ID", "Person", "Eingeladen", "Anwesend",
+                 "Honorar überwiesen", "Protokoll versendet"],
+            format!(
+                "SELECT t.id, a.id, a.name, t.person_id, t.person_name, {}, {}, {}, {} \
+                 FROM appointment_participants t JOIN appointments a ON a.id = t.appointment_id ORDER BY t.id",
+                yes_no("t.invited"), yes_no("t.attended"), yes_no("t.fee_paid"), yes_no("t.minutes_sent")
+            ),
+            vec![],
+        ),
+        (
+            vec!["ID", "Termin-ID", "Termin", "Name", "Erledigt"],
+            format!(
+                "SELECT c.id, a.id, a.name, c.name, {} FROM appointment_checks c \
+                 JOIN appointments a ON a.id = c.appointment_id ORDER BY c.id",
+                yes_no("c.done")
             ),
             vec![],
         ),

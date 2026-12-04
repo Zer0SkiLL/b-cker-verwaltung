@@ -83,6 +83,15 @@ pub fn list(conn: &Connection, appointment_id: i64) -> Result<Vec<Participant>> 
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
+/// Anzahl Termine, an denen die Person teilnimmt.
+pub fn count_for_person(conn: &Connection, person_id: i64) -> Result<i64> {
+    Ok(conn.query_row(
+        "SELECT COUNT(DISTINCT appointment_id) FROM appointment_participants WHERE person_id = ?1",
+        [person_id],
+        |r| r.get(0),
+    )?)
+}
+
 pub fn remove(conn: &Connection, participant_id: i64) -> Result<()> {
     let n = conn.execute(
         "DELETE FROM appointment_participants WHERE id = ?1",
