@@ -11,6 +11,7 @@
     { key: 'OrgType', label: 'Betriebsarten' },
     { key: 'MembershipCategory', label: 'Mitgliederkategorien' },
     { key: 'CantonalAssociation', label: 'Kantonalverbände' },
+    { key: 'AppointmentKind', label: 'Termin-Arten' },
   ];
 
   let active = $state<LookupKind | 'labels'>('labels');

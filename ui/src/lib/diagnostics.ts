@@ -51,6 +51,7 @@ const PAGE_NAMES: Record<Route['page'], string> = {
   person: 'Person (Detail)',
   teams: 'Teams',
   groups: 'Gruppen',
+  appointments: 'Termine',
   settings: 'Einstellungen',
 };
 const TAB_NAMES: Record<string, string> = {

@@ -33,8 +33,8 @@ fn message(err: CoreError) -> String {
 }
 
 #[test]
-fn schema_has_version_four() {
-    assert_eq!(SCHEMA_VERSION, 4);
+fn schema_has_version_five() {
+    assert_eq!(SCHEMA_VERSION, 5);
 }
 
 #[test]

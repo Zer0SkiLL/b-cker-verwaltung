@@ -1,0 +1,177 @@
+mod common;
+use common::{d, test_conn};
+use verwaltung_core::error::CoreError;
+use verwaltung_core::repo::appointments::{self, AppointmentInput};
+
+fn input(name: &str) -> AppointmentInput {
+    AppointmentInput {
+        name: name.into(),
+        kind_id: None,
+        date: None,
+        time_from: None,
+        time_to: None,
+        all_day: false,
+        recurring: true,
+        location: None,
+        reservation_confirmed: false,
+        notes: None,
+    }
+}
+
+fn validation(err: CoreError) -> String {
+    match err {
+        CoreError::Validation(m) => m,
+        other => panic!("Validierungsfehler erwartet, war {other:?}"),
+    }
+}
+
+#[test]
+fn create_trims_and_defaults() {
+    let conn = test_conn();
+    let a = appointments::create(&conn, 2026, &input(" Vorstand ")).unwrap();
+    assert_eq!(a.name, "Vorstand");
+    assert_eq!(a.year, 2026);
+    assert_eq!(a.copied_from_id, None);
+    assert_eq!(appointments::get(&conn, a.id).unwrap(), a);
+    let err = appointments::create(&conn, 2026, &input("  ")).unwrap_err();
+    assert_eq!(validation(err), "Name darf nicht leer sein");
+}
+
+#[test]
+fn date_must_match_year() {
+    let conn = test_conn();
+    let mut i = input("GV");
+    i.date = Some(d(2026, 5, 2));
+    let err = appointments::create(&conn, 2027, &i).unwrap_err();
+    assert_eq!(validation(err), "Das Datum liegt nicht im Jahr 2027.");
+    assert!(appointments::create(&conn, 2026, &i).is_ok());
+}
+
+#[test]
+fn time_order_and_format() {
+    let conn = test_conn();
+    let mut i = input("Sitzung");
+    i.time_from = Some("14:00".into());
+    i.time_to = Some("13:30".into());
+    let err = appointments::create(&conn, 2026, &i).unwrap_err();
+    assert_eq!(validation(err), "Die Endzeit liegt vor der Startzeit.");
+    for bad in ["25:00", "9 Uhr"] {
+        i.time_from = Some(bad.into());
+        i.time_to = None;
+        let err = appointments::create(&conn, 2026, &i).unwrap_err();
+        assert_eq!(validation(err), "Ungültige Zeit (HH:MM)");
+    }
+    i.time_from = Some("9:05".into());
+    let a = appointments::create(&conn, 2026, &i).unwrap();
+    assert_eq!(a.time_from.as_deref(), Some("09:05"));
+}
+
+#[test]
+fn all_day_clears_times() {
+    let conn = test_conn();
+    let mut i = input("Ausflug");
+    i.all_day = true;
+    i.time_from = Some("09:00".into());
+    i.time_to = Some("12:00".into());
+    let a = appointments::create(&conn, 2026, &i).unwrap();
+    assert!(a.all_day);
+    assert_eq!((a.time_from, a.time_to), (None, None));
+}
+
+#[test]
+fn update_keeps_year_and_get_unknown_fails() {
+    let conn = test_conn();
+    let a = appointments::create(&conn, 2026, &input("Alt")).unwrap();
+    let mut i = input("Neu");
+    i.date = Some(d(2026, 6, 1));
+    let u = appointments::update(&conn, a.id, &i).unwrap();
+    assert_eq!((u.year, u.name.as_str()), (2026, "Neu"));
+    assert!(matches!(
+        appointments::update(&conn, 999, &i),
+        Err(CoreError::NotFound {
+            entity: "Termin",
+            ..
+        })
+    ));
+    assert!(matches!(
+        appointments::get(&conn, 999),
+        Err(CoreError::NotFound {
+            entity: "Termin",
+            ..
+        })
+    ));
+}
+
+#[test]
+fn list_year_sorts_undated_first_then_date_time() {
+    let conn = test_conn();
+    let mk = |name: &str, date, time: Option<&str>, all_day| {
+        let mut i = input(name);
+        i.date = date;
+        i.time_from = time.map(String::from);
+        i.all_day = all_day;
+        appointments::create(&conn, 2026, &i).unwrap();
+    };
+    mk("B ohne Datum", None, None, false);
+    mk("A ohne Datum", None, None, false);
+    mk("14.03. 10:00", Some(d(2026, 3, 14)), Some("10:00"), false);
+    mk("14.03. ganztags", Some(d(2026, 3, 14)), None, true);
+    mk("02.02.", Some(d(2026, 2, 2)), None, false);
+    appointments::create(&conn, 2027, &input("Anderes Jahr")).unwrap();
+    let names: Vec<String> = appointments::list_year(&conn, 2026)
+        .unwrap()
+        .into_iter()
+        .map(|a| a.name)
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "A ohne Datum",
+            "B ohne Datum",
+            "02.02.",
+            "14.03. ganztags",
+            "14.03. 10:00"
+        ]
+    );
+}
+
+#[test]
+fn years_lists_distinct_years() {
+    let conn = test_conn();
+    for y in [2027, 2026, 2027] {
+        appointments::create(&conn, y, &input("T")).unwrap();
+    }
+    assert_eq!(appointments::years(&conn).unwrap(), vec![2026, 2027]);
+}
+
+#[test]
+fn delete_removes_and_unknown_id_is_not_found() {
+    let conn = test_conn();
+    let a = appointments::create(&conn, 2026, &input("Weg")).unwrap();
+    appointments::delete(&conn, a.id).unwrap();
+    assert!(matches!(
+        appointments::delete(&conn, a.id),
+        Err(CoreError::NotFound {
+            entity: "Termin",
+            ..
+        })
+    ));
+}
+
+#[test]
+fn undated_are_ordered_purely_by_name() {
+    let conn = test_conn();
+    let mut late = input("Zeta");
+    late.all_day = true;
+    let mut timed = input("Mitte");
+    timed.time_from = Some("08:00".into());
+    appointments::create(&conn, 2026, &late).unwrap();
+    appointments::create(&conn, 2026, &timed).unwrap();
+    appointments::create(&conn, 2026, &input("alpha")).unwrap();
+    let names: Vec<_> = appointments::list_year(&conn, 2026)
+        .unwrap()
+        .into_iter()
+        .map(|a| a.name)
+        .collect();
+    assert_eq!(names, ["alpha", "Mitte", "Zeta"]);
+}

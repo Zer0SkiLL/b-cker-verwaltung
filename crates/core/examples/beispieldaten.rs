@@ -10,6 +10,9 @@ use verwaltung_core::model::{AppliesTo, LookupKind, MemberRef};
 use verwaltung_core::query::filter::Filter;
 use verwaltung_core::query::saved_groups;
 use verwaltung_core::repo::affiliations::{self, AffiliationInput};
+use verwaltung_core::repo::appointments::participants::{self, Flag};
+use verwaltung_core::repo::appointments::transfer;
+use verwaltung_core::repo::appointments::{self, checks, AppointmentInput};
 use verwaltung_core::repo::assignments::{self, AssignmentInput};
 use verwaltung_core::repo::defaults::{
     self, INTAKE_GROUP, MEMBERSHIP_CATEGORIES, PROVISIONAL_LABEL,
@@ -263,12 +266,167 @@ fn mails_und_doppelte(conn: &Connection, orgs: &[i64]) -> Result<()> {
     Ok(())
 }
 
+/// Ein Termin der Beispieldaten: Name, Art, Datum (Monat, Tag), Zeit, Ort, repetitiv, Kreis (Team oder Vorstand),
+/// Anzahl Eingeladene, Anwesende, Honorar überwiesen, Protokoll versendet.
+struct Termin {
+    name: &'static str,
+    kind: Option<&'static str>,
+    day: Option<(u32, u32)>,
+    time: Option<(&'static str, &'static str)>,
+    place: &'static str,
+    recurring: bool,
+    vorstand: bool,
+    counts: [usize; 4],
+}
+
+const TERMINE: [Termin; 4] = [
+    Termin {
+        name: "Vorstandssitzung März",
+        kind: None,
+        day: Some((3, 16)),
+        time: Some(("18:00", "20:00")),
+        place: "Vereinslokal",
+        recurring: true,
+        vorstand: true,
+        counts: [5, 4, 0, 2],
+    },
+    Termin {
+        name: "GV",
+        kind: Some("Anlass"),
+        day: Some((5, 20)),
+        time: Some(("17:00", "21:00")),
+        place: "Hotel Beispiel",
+        recurring: true,
+        vorstand: true,
+        counts: [5, 0, 0, 0],
+    },
+    Termin {
+        name: "LAP Praxis",
+        kind: Some("Prüfung"),
+        day: Some((6, 8)),
+        time: Some(("08:00", "16:00")),
+        place: "Lehrbäckerei Demo",
+        recurring: true,
+        vorstand: false,
+        counts: [4, 3, 2, 1],
+    },
+    Termin {
+        name: "Jubiläum 75 Jahre",
+        kind: Some("Anlass"),
+        day: None,
+        time: None,
+        place: "",
+        recurring: false,
+        vorstand: true,
+        counts: [0, 0, 0, 0],
+    },
+];
+
+fn termin_jahr(conn: &Connection, year: i32, people: &[i64]) -> Result<()> {
+    for t in &TERMINE {
+        let kind_id = match t.kind {
+            Some(name) => {
+                Some(lookups::find_or_create(conn, LookupKind::AppointmentKind, name)?.id)
+            }
+            None => None,
+        };
+        let appointment = appointments::create(
+            conn,
+            year,
+            &AppointmentInput {
+                name: t.name.into(),
+                kind_id,
+                date: t.day.and_then(|(m, d)| date(year, m, d)),
+                time_from: t.time.map(|(from, _)| from.into()),
+                time_to: t.time.map(|(_, to)| to.into()),
+                all_day: false,
+                recurring: t.recurring,
+                location: (!t.place.is_empty()).then(|| t.place.into()),
+                reservation_confirmed: t.day.is_some(),
+                notes: None,
+            },
+        )?;
+        let circle = if t.vorstand {
+            &people[..5]
+        } else {
+            &people[5..9]
+        };
+        let [invited, attended, fee, minutes] = t.counts;
+        for (index, person) in circle.iter().take(invited).enumerate() {
+            participants::add_people(conn, appointment.id, &[*person])?;
+            let row = participants::list(conn, appointment.id)?
+                .into_iter()
+                .find(|p| p.person_id == Some(*person));
+            let Some(row) = row else { continue };
+            participants::set_flag(conn, row.id, Flag::Invited, true)?;
+            if index < attended {
+                participants::set_flag(conn, row.id, Flag::Attended, true)?;
+            }
+            if index < fee {
+                participants::set_flag(conn, row.id, Flag::FeePaid, true)?;
+            }
+            if index < minutes {
+                participants::set_flag(conn, row.id, Flag::MinutesSent, true)?;
+            }
+        }
+        if t.name == "GV" {
+            let check = checks::add(conn, appointment.id, "Apéro bestellt")?;
+            checks::set_done(conn, check.id, true)?;
+        }
+    }
+    Ok(())
+}
+
+/// Das Folgejahr entsteht wie im Programm durch „Ins nächste Jahr übertragen“ (das einmalige Jubiläum
+/// bleibt in 2026); danach bekommen einige Termine Datum, Zeit und erste Einladungen.
+fn termin_folgejahr(conn: &Connection, year: i32) -> Result<()> {
+    transfer::transfer_year(conn, year - 1)?;
+    for appointment in appointments::list_year(conn, year)? {
+        let Some(t) = TERMINE.iter().find(|t| t.name == appointment.name) else {
+            continue;
+        };
+        let Some((month, day)) = t.day else { continue };
+        if t.name == "LAP Praxis" {
+            continue; // bleibt ohne Datum: zeigt die Gruppe „Datum offen“
+        }
+        appointments::update(
+            conn,
+            appointment.id,
+            &AppointmentInput {
+                name: appointment.name.clone(),
+                kind_id: appointment.kind_id,
+                date: date(year, month, day),
+                time_from: t.time.map(|(from, _)| from.into()),
+                time_to: t.time.map(|(_, to)| to.into()),
+                all_day: false,
+                recurring: appointment.recurring,
+                location: appointment.location.clone(),
+                reservation_confirmed: false,
+                notes: None,
+            },
+        )?;
+        if t.name == "Vorstandssitzung März" {
+            for row in participants::list(conn, appointment.id)?.iter().take(3) {
+                participants::set_flag(conn, row.id, Flag::Invited, true)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Vier fiktive Termine in 2026 mit gemischten Häkchen, 2027 daraus übertragen.
+fn termine(conn: &Connection, people: &[i64]) -> Result<()> {
+    termin_jahr(conn, 2026, people)?;
+    termin_folgejahr(conn, 2027)
+}
+
 fn fill(conn: &Connection) -> Result<(usize, usize)> {
     defaults::seed_new_file(conn)?;
     let orgs = betriebe(conn)?;
     let people = personen(conn, &orgs)?;
     mails_und_doppelte(conn, &orgs)?;
     labels_gruppen_team(conn, &orgs, &people)?;
+    termine(conn, &people)?;
     Ok((orgs.len(), people.len() + 1))
 }
 

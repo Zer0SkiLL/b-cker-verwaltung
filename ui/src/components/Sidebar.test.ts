@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { get } from 'svelte/store';
 import { vi } from 'vitest';
 import { reportOpen } from '../lib/diagnostics';
+import { resetRouter, route } from '../lib/router';
 import { bakerMode } from '../lib/osternest/state';
 import Sidebar from './Sidebar.svelte';
 
@@ -33,4 +34,14 @@ describe('Zeichen neben dem Namen', () => {
     const { container } = render(Sidebar);
     expect(container.querySelector('.osternest')).toBeNull();
   });
+});
+
+test('Einträge in dieser Reihenfolge, Termine navigiert zur Terminseite', async () => {
+  resetRouter();
+  const user = userEvent.setup();
+  render(Sidebar);
+  const labels = screen.getAllByRole('button').map((b) => b.textContent?.trim());
+  expect(labels.slice(0, 4)).toEqual(['Adressen', 'Teams', 'Gruppen', 'Termine']);
+  await user.click(screen.getByRole('button', { name: 'Termine' }));
+  expect(get(route)).toEqual({ page: 'appointments' });
 });

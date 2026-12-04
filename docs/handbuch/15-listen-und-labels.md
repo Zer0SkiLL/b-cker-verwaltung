@@ -2,7 +2,7 @@
 
 Hier verwalten Sie Auswahllisten wie Mitgliederkategorien sowie Label-Gruppen und Labels.
 
-Sie finden die Seite unter **Einstellungen** › **Listen und Labels**. Oben wählen Sie, was Sie bearbeiten: **Labels**, **Funktionen**, **Betriebsarten**, **Mitgliederkategorien** oder **Kantonalverbände**.
+Sie finden die Seite unter **Einstellungen** › **Listen und Labels**. Oben wählen Sie, was Sie bearbeiten: **Labels**, **Funktionen**, **Betriebsarten**, **Mitgliederkategorien**, **Kantonalverbände** oder **Termin-Arten**.
 
 ## Labels
 
@@ -19,6 +19,8 @@ Labels sind in Gruppen geordnet. Jede Gruppe gilt für Personen, für Betriebe o
 ![Die Liste der Mitgliederkategorien](bilder/einstellungen-kategorien.png)
 
 **Funktionen**, **Betriebsarten**, **Mitgliederkategorien** und **Kantonalverbände** erscheinen als Auswahl in den Formularen. Neue Einträge legen Sie mit **Neuer Eintrag** und **Hinzufügen** an.
+
+**Termin-Arten** sind die Arten der Termine, zum Beispiel „Prüfung“ oder „Anlass“. Ein Termin ohne Art gilt als Sitzung; „Sitzung“ steht darum nicht in der Liste. Neue und bestehende Dateien erhalten „Prüfung“ und „Anlass“ als Vorgabe. Löschen Sie eine verwendete Art, werden die betroffenen Termine zu Sitzungen.
 
 ## Vorgaben für die Aufnahme einmalig anlegen
 

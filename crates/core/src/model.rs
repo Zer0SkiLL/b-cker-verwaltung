@@ -9,6 +9,7 @@ pub enum LookupKind {
     Function,
     MembershipCategory,
     CantonalAssociation,
+    AppointmentKind,
 }
 
 impl LookupKind {
@@ -18,6 +19,7 @@ impl LookupKind {
             LookupKind::Function => "function",
             LookupKind::MembershipCategory => "membership_category",
             LookupKind::CantonalAssociation => "cantonal_association",
+            LookupKind::AppointmentKind => "appointment_kind",
         }
     }
 
@@ -27,6 +29,7 @@ impl LookupKind {
             Self::Function,
             Self::MembershipCategory,
             Self::CantonalAssociation,
+            Self::AppointmentKind,
         ]
         .into_iter()
         .find(|k| k.as_str() == s)

@@ -12,22 +12,24 @@ test('jede Seite und jeder Einstellungs-Tab hat ein vorhandenes Kapitel', () => 
     { page: 'person', id: null },
     { page: 'teams' },
     { page: 'groups' },
+    { page: 'appointments' },
     { page: 'settings' },
     ...tabs.map((tab): Route => ({ page: 'settings', tab })),
   ];
   for (const route of routes) expect(slugs()).toContain(chapterForRoute(route));
   expect(chapterForRoute({ page: 'addresses' })).toBe('10-adressen');
+  expect(chapterForRoute({ page: 'appointments' })).toBe('14b-termine');
   expect(chapterForRoute({ page: 'settings' })).toBe('15-listen-und-labels');
   expect(chapterForRoute({ page: 'settings', tab: 'about' })).toBe('19-ueber-das-programm');
 });
 
 test('Kapitel folgen inhalt.json und sind nicht leer', () => {
-  expect(CHAPTERS).toHaveLength(23);
+  expect(CHAPTERS).toHaveLength(24);
   expect(slugs()[0]).toBe('01-willkommen');
   expect(slugs()[2]).toBe('02b-einrichten');
   expect(slugs()).toContain('12b-doppelte-personen');
-  expect(slugs()[21]).toBe('20-haeufige-fragen');
-  expect(slugs()[22]).toBe('21-problem-melden');
+  expect(slugs()[22]).toBe('20-haeufige-fragen');
+  expect(slugs()[23]).toBe('21-problem-melden');
   expect(CHAPTERS[3].part).toBe('Abläufe');
   for (const c of CHAPTERS) expect(c.markdown.trim()).not.toBe('');
 });

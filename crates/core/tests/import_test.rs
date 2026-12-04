@@ -501,11 +501,12 @@ fn apply_into_non_empty_db_is_rejected() {
 #[test]
 fn apply_is_atomic() {
     let mut conn = test_conn();
+    let lookups_before = count(&conn, "lookup_values");
     let mut p = planned(vec![firm(2, "Gut", &[]), firm(3, "Schlecht", &[])]);
     p.organisations[1].cantonal = Some("   ".into());
     assert!(apply(&mut conn, &p).is_err());
     assert_eq!(count(&conn, "organisations"), 0);
-    assert_eq!(count(&conn, "lookup_values"), 0);
+    assert_eq!(count(&conn, "lookup_values"), lookups_before);
 }
 
 #[test]

@@ -96,7 +96,7 @@ pub fn merge(
         ));
     }
     persons::get(conn, remove)?;
-    persons::update(conn, keep, input)?;
+    let kept = persons::update(conn, keep, input)?;
     let moves = [
         // Verknüpfungen: identische nicht doppelt.
         "DELETE FROM affiliations WHERE person_id = ?2 AND EXISTS (SELECT 1 FROM affiliations k \
@@ -124,8 +124,36 @@ pub fn merge(
     for sql in moves {
         conn.execute(sql, params![keep, remove])?;
     }
+    move_participations(conn, keep, remove, &kept.display_name())?;
     persons::delete(conn, remove)?;
     persons::get(conn, keep)
+}
+
+/// Termin-Teilnahmen: im selben Termin gelten die Häkchen beider, der Rest wird umgehängt.
+fn move_participations(conn: &Connection, keep: i64, remove: i64, name: &str) -> Result<()> {
+    conn.execute(
+        "UPDATE appointment_participants SET \
+         invited = MAX(appointment_participants.invited, r.invited), attended = MAX(appointment_participants.attended, r.attended), \
+         fee_paid = MAX(appointment_participants.fee_paid, r.fee_paid), minutes_sent = MAX(appointment_participants.minutes_sent, r.minutes_sent) \
+         FROM appointment_participants r \
+         WHERE appointment_participants.person_id = ?1 AND r.person_id = ?2 \
+         AND r.appointment_id = appointment_participants.appointment_id",
+        params![keep, remove],
+    )?;
+    conn.execute(
+        "DELETE FROM appointment_participants WHERE person_id = ?2 AND appointment_id IN \
+         (SELECT appointment_id FROM appointment_participants WHERE person_id = ?1)",
+        params![keep, remove],
+    )?;
+    conn.execute(
+        "UPDATE appointment_participants SET person_id = ?1 WHERE person_id = ?2",
+        params![keep, remove],
+    )?;
+    conn.execute(
+        "UPDATE appointment_participants SET person_name = ?2 WHERE person_id = ?1",
+        params![keep, name],
+    )?;
+    Ok(())
 }
 
 fn same_name_groups(conn: &Connection) -> Result<BTreeMap<String, Vec<i64>>> {

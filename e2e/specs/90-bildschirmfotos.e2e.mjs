@@ -1,6 +1,6 @@
 // Bildschirmfotos fürs Handbuch (docs/handbuch/bilder), mit den Beispieldaten.
 // Erzeugte Bilder: adressen, adressen-filter, adressen-gruppe-speichern, neuer-betrieb, betrieb, betrieb-mails,
-// betrieb-offiziell, betrieb-provisorisch, betrieb-ausgetreten, person, gruppen, gruppe-empfaenger, teams,
+// betrieb-offiziell, betrieb-provisorisch, betrieb-ausgetreten, person, gruppen, gruppe-empfaenger, teams, termine,
 // einstellungen-doppelte, personen-zusammenfuehren, einstellungen-labels,
 // einstellungen-kategorien, einstellungen-sicherung, einstellungen-import, einstellungen-export,
 // einstellungen-ueber, einstellungen-aufbewahrung, problem-melden, hilfe, hilfe-suche,
@@ -111,6 +111,19 @@ describe('Bildschirmfotos', () => {
     await clickButton('Prüfungsexperten (4)');
     await (await $('h2=Prüfungsexperten')).waitForDisplayed();
     await shot('teams');
+  });
+
+  it('Termine', async () => {
+    await goTo('Termine');
+    const year = await $('#appt-year');
+    await year.waitForDisplayed();
+    await year.selectByAttribute('value', '2027');
+    // Der Eintrag zeigt „Datum · Name“; die Vorstandssitzung März 2027 ist aus 2026 übertragen und hat Teilnehmer mit ersten Einladungen.
+    const entry = await $('//button[contains(normalize-space(), "Vorstandssitzung März")]');
+    await entry.waitForClickable();
+    await entry.click();
+    await (await $('h3=Teilnehmer')).waitForDisplayed();
+    await shot('termine');
   });
 
   it('Doppelte Personen', async () => {

@@ -89,8 +89,22 @@
     }
   }
 
+  // Zählt die Termine der Person; schlägt die Zählung fehl, gilt der Text ohne Hinweis.
+  async function appointmentHint(personId: number): Promise<string> {
+    try {
+      const count = await api.personAppointmentCount(personId);
+      if (count === 0) return '';
+      const termine = count === 1 ? `${count} Termin` : `${count} Terminen`;
+      return ` Die Person bleibt in ${termine} als Name erhalten.`;
+    } catch {
+      return '';
+    }
+  }
+
   async function remove() {
-    if (id === null || !(await confirmAction(`${title || 'Person'} mit allen Verknüpfungen löschen?`, 'Löschen'))) return;
+    if (id === null) return;
+    const question = `${title || 'Person'} mit allen Verknüpfungen löschen?${await appointmentHint(id)}`;
+    if (!(await confirmAction(question, 'Löschen'))) return;
     try {
       await runWrite(() => api.deletePerson(id));
       setLeaveGuard(null);

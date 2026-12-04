@@ -1,5 +1,6 @@
 //! `#[tauri::command]`-Hüllen. Keine Logik: Sperre holen, Befehl aufrufen, Ergebnis zurück.
 
+pub mod appointments;
 pub mod catalog;
 pub mod data;
 pub mod diagnose;

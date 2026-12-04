@@ -107,11 +107,14 @@ fn full_export_has_all_sheets_in_order() {
             "Label-Zuweisungen",
             "Teams",
             "Teammitglieder",
+            "Termine",
+            "Termin-Teilnehmer",
+            "Termin-Kontrollkästchen",
             "Auswahllisten",
             "Gespeicherte Gruppen"
         ]
     );
-    assert_eq!(SHEETS.len(), 11);
+    assert_eq!(SHEETS.len(), 14);
 }
 
 #[test]
@@ -177,9 +180,23 @@ fn references_resolved_to_names() {
 #[test]
 fn empty_db_exports_headers_only() {
     let (_d, mut wb) = export(&test_conn());
-    for name in SHEETS {
+    for name in SHEETS.iter().filter(|n| **n != "Auswahllisten") {
         assert_eq!(sheet(&mut wb, name).len(), 1, "{name}");
     }
+}
+
+#[test]
+fn lookup_sheet_names_appointment_kinds() {
+    let (_d, mut wb) = export(&test_conn());
+    let rows = sheet(&mut wb, "Auswahllisten");
+    let kinds: Vec<(&str, &str)> = rows[1..]
+        .iter()
+        .map(|r| (r[1].as_str(), r[2].as_str()))
+        .collect();
+    assert_eq!(
+        kinds,
+        vec![("Termin-Art", "Prüfung"), ("Termin-Art", "Anlass")]
+    );
 }
 
 #[test]
@@ -226,4 +243,97 @@ fn full_export_contains_extra_mails() {
         rows[1][col("Weitere Mails")],
         "laden@beck.test (Laden); kurse@beck.test"
     );
+}
+
+#[test]
+fn appointment_sheets_export_rows() {
+    use verwaltung_core::repo::appointments::participants;
+    use verwaltung_core::repo::appointments::{self, checks, AppointmentInput};
+    let conn = filled();
+    let input = |name: &str, date| AppointmentInput {
+        name: name.into(),
+        kind_id: None,
+        date,
+        time_from: None,
+        time_to: None,
+        all_day: true,
+        recurring: false,
+        location: Some("Zürich".into()),
+        reservation_confirmed: true,
+        notes: None,
+    };
+    let a = appointments::create(&conn, 2026, &input("Vorstand", Some(d(2026, 3, 5)))).unwrap();
+    participants::add_people(&conn, a.id, &[1]).unwrap();
+    checks::add(&conn, a.id, "Saal reservieren").unwrap();
+    let (_d, mut wb) = export(&conn);
+
+    let t = sheet(&mut wb, "Termine");
+    assert_eq!(
+        t[0],
+        vec![
+            "ID",
+            "Jahr",
+            "Name",
+            "Art",
+            "Datum",
+            "Von",
+            "Bis",
+            "Ganztags",
+            "Repetitiv",
+            "Ort",
+            "Reservation bestätigt",
+            "Bemerkungen",
+            "Kopiert von ID"
+        ]
+    );
+    assert_eq!(
+        t[1],
+        vec![
+            "1",
+            "2026",
+            "Vorstand",
+            "Sitzung",
+            "05.03.2026",
+            "",
+            "",
+            "Ja",
+            "Nein",
+            "Zürich",
+            "Ja",
+            "",
+            ""
+        ]
+    );
+    let p = sheet(&mut wb, "Termin-Teilnehmer");
+    assert_eq!(
+        p[0],
+        vec![
+            "ID",
+            "Termin-ID",
+            "Termin",
+            "Person-ID",
+            "Person",
+            "Eingeladen",
+            "Anwesend",
+            "Honorar überwiesen",
+            "Protokoll versendet"
+        ]
+    );
+    assert_eq!(
+        p[1],
+        vec![
+            "1",
+            "1",
+            "Vorstand",
+            "1",
+            "Hans Müller",
+            "Nein",
+            "Nein",
+            "Nein",
+            "Nein"
+        ]
+    );
+    let c = sheet(&mut wb, "Termin-Kontrollkästchen");
+    assert_eq!(c[0], vec!["ID", "Termin-ID", "Termin", "Name", "Erledigt"]);
+    assert_eq!(c[1], vec!["1", "1", "Vorstand", "Saal reservieren", "Nein"]);
 }

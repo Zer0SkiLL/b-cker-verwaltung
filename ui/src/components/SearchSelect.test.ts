@@ -55,3 +55,19 @@ test('Escape schliesst und stellt die bisherige Auswahl wieder her', async () =>
   expect(input).toHaveValue('Bruno Beck');
   expect(onchange).not.toHaveBeenCalled();
 });
+
+test('Einträge mit Abschnitt bekommen je eine Überschrift', async () => {
+  const user = userEvent.setup();
+  render(SearchSelect, {
+    id: 's', label: 'Wahl',
+    options: [
+      { id: 1, name: 'Anna', section: 'Personen' },
+      { id: 2, name: 'Beat', section: 'Personen' },
+      { id: 3, name: 'Team: GV', section: 'Teams' },
+    ],
+  });
+  await user.click(screen.getByRole('combobox'));
+  expect(screen.getAllByText('Personen')).toHaveLength(1);
+  expect(screen.getByText('Teams')).toBeInTheDocument();
+  expect(screen.getAllByRole('option')).toHaveLength(3);
+});

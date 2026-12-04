@@ -49,6 +49,7 @@ const PAGE_CHAPTERS: Record<Exclude<Route['page'], 'settings'>, string> = {
   person: '12-person',
   groups: '13-gruppen',
   teams: '14-teams',
+  appointments: '14b-termine',
 };
 const SETTINGS_CHAPTERS = {
   catalog: '15-listen-und-labels',

@@ -78,7 +78,12 @@ pub fn update(conn: &Connection, id: i64, input: &PersonInput) -> Result<Person>
     if changed == 0 {
         return Err(CoreError::NotFound { entity: ENTITY, id });
     }
-    get(conn, id)
+    let person = get(conn, id)?;
+    conn.execute(
+        "UPDATE appointment_participants SET person_name = ?1 WHERE person_id = ?2",
+        params![person.display_name(), id],
+    )?;
+    Ok(person)
 }
 
 pub fn get(conn: &Connection, id: i64) -> Result<Person> {

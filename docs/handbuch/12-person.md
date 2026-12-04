@@ -25,4 +25,4 @@ Gleich unter dem Namen steht die **Kategorie**, wie beim [Betrieb](11-betrieb.md
 
 ## Löschen
 
-**Person löschen** entfernt die Person mit allen Verknüpfungen, nach einer Rückfrage.
+**Person löschen** entfernt die Person mit allen Verknüpfungen, nach einer Rückfrage. War die Person bei Terminen dabei, nennt die Rückfrage die Anzahl: In diesen Terminen bleibt sie als Name erhalten (siehe [Termine](14b-termine.md)).

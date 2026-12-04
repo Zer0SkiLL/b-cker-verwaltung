@@ -1,6 +1,7 @@
 //! Datenzugriff pro Fachbereich. Alle Funktionen nehmen `&Connection` und liefern neue Werte.
 
 pub mod affiliations;
+pub mod appointments;
 pub mod assignments;
 pub mod defaults;
 pub mod duplicates;

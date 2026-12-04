@@ -13,6 +13,7 @@ export type Route =
   | { page: 'person'; id: number | null }
   | { page: 'teams'; personId?: number }
   | { page: 'groups' }
+  | { page: 'appointments'; year?: number; id?: number }
   | { page: 'settings'; tab?: SettingsTab };
 
 export type LeaveGuard = () => Promise<boolean>;

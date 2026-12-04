@@ -44,3 +44,8 @@ test('resetRouter entfernt den Schutz', async () => {
   await navigate({ page: 'groups' });
   expect(get(route)).toEqual({ page: 'groups' });
 });
+
+test('Termine: Jahr und Termin bleiben in der Route', async () => {
+  await navigate({ page: 'appointments', year: 2027, id: 4 });
+  expect(get(route)).toEqual({ page: 'appointments', year: 2027, id: 4 });
+});
