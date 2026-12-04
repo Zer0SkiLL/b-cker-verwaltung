@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import AppointmentDetail from '../components/AppointmentDetail.svelte';
   import EmptyHint from '../components/EmptyHint.svelte';
   import HelpButton from '../components/HelpButton.svelte';
   import * as api from '../lib/api';
@@ -38,6 +39,7 @@
     try {
       years = await api.appointmentYears();
       items = await api.listAppointments(y);
+      error = null;
     } catch (err) {
       error = (err as Error).message;
     }
@@ -54,7 +56,18 @@
     selectedId = null;
     filterKey = null;
     notice = null;
+    error = null;
   }
+
+  // Ändert sich die Adresse (Jahr oder Termin) nach dem Öffnen der Seite, folgt die Seite.
+  $effect(() => {
+    const wantedYear = routeYear;
+    const wantedId = id;
+    untrack(() => {
+      if (wantedYear !== undefined && wantedYear !== year) selectYear(wantedYear);
+      if (wantedId !== undefined) selectedId = wantedId;
+    });
+  });
 
   async function act(task: () => Promise<unknown>): Promise<boolean> {
     try {
@@ -83,6 +96,7 @@
     });
     if (!ok || created === null) return;
     newName = '';
+    filterKey = null;
     selectedId = created;
   }
 
@@ -168,9 +182,14 @@
     {/if}
   </div>
 
-  <!-- Aufgabe 10 ersetzt den Platzhalter durch AppointmentDetail (selectedId, year). -->
   <div class="detail" data-selected={selectedId}>
-    {#if selectedId === null}<p class="muted">Termin links auswählen.</p>{/if}
+    {#if selectedId === null}
+      <p class="muted">Termin links auswählen.</p>
+    {:else}
+      {#key selectedId}
+        <AppointmentDetail id={selectedId} {readOnly} ondeleted={() => (selectedId = null)} />
+      {/key}
+    {/if}
   </div>
 </div>
 

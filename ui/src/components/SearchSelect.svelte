@@ -2,9 +2,9 @@
   // Auswahlfeld mit Suche: tippen statt scrollen. Ein Namensteil muss mit dem Getippten beginnen.
   import { filterByName } from '../lib/nameSearch';
 
-  type Option = { id: number; name: string };
+  type Option = { id: number; name: string; section?: string };
   type Extra = { value: string; label: string };
-  type Entry = { value: string; label: string };
+  type Entry = { value: string; label: string; section?: string };
 
   let {
     id,
@@ -42,7 +42,7 @@
   const matches = $derived<Entry[]>(
     (filtering ? filterByName(options, query) : [...options])
       .slice(0, MAX_SHOWN)
-      .map((o) => ({ value: String(o.id), label: o.name })),
+      .map((o) => ({ value: String(o.id), label: o.name, section: o.section })),
   );
   const entries = $derived<Entry[]>([...matches, ...extra.map((e) => ({ value: e.value, label: e.label }))]);
 
@@ -123,6 +123,9 @@
   {#if open}
     <ul id={listId} role="listbox" aria-label={label}>
       {#each entries as entry, i (entry.value)}
+        {#if entry.section && entry.section !== entries[i - 1]?.section}
+          <li role="presentation" class="section muted">{entry.section}</li>
+        {/if}
         <li
           role="option"
           aria-selected={i === active}
@@ -179,5 +182,11 @@
   }
   li.empty {
     cursor: default;
+  }
+  li.section {
+    cursor: default;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding-top: 0.5rem;
   }
 </style>

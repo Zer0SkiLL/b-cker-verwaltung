@@ -1,0 +1,164 @@
+<script lang="ts">
+  import AppointmentChecks from './AppointmentChecks.svelte';
+  import AppointmentMails from './AppointmentMails.svelte';
+  import ParticipantAdd from './ParticipantAdd.svelte';
+  import ParticipantTable from './ParticipantTable.svelte';
+  import * as api from '../lib/api';
+  import {
+    errorField,
+    formFrom,
+    inputFromAppointment,
+    inputFromForm,
+    type AppointmentForm,
+    type FormErrors,
+  } from '../lib/appointmentForm';
+  import { STANDARD_KIND } from '../lib/appointments';
+  import { confirmAction } from '../lib/desktop';
+  import { dataVersion, runWrite } from '../lib/session';
+  import type { AppointmentDetail, LookupUsage } from '../lib/types';
+
+  let { id, readOnly, ondeleted }: { id: number; readOnly: boolean; ondeleted: () => void } = $props();
+
+  let detail = $state<AppointmentDetail | null>(null);
+  let form = $state<AppointmentForm | null>(null);
+  let kinds = $state<LookupUsage[]>([]);
+  let errors = $state<FormErrors>({});
+  let loadError = $state<string | null>(null);
+  let seq = 0;
+
+  async function load(appointmentId: number) {
+    const mine = ++seq;
+    try {
+      const [d, k] = await Promise.all([api.appointmentDetail(appointmentId), api.listLookups('AppointmentKind')]);
+      if (mine !== seq) return;
+      detail = d;
+      kinds = k;
+      form = formFrom(d.appointment);
+      loadError = null;
+    } catch (err) {
+      if (mine === seq) loadError = (err as Error).message;
+    }
+  }
+
+  $effect(() => {
+    const current = id;
+    void $dataVersion;
+    load(current);
+  });
+
+  async function save() {
+    if (readOnly || !detail || !form) return;
+    const result = inputFromForm(form);
+    if (!result.ok) {
+      errors = result.errors;
+      return;
+    }
+    if (JSON.stringify(result.input) === JSON.stringify(inputFromAppointment(detail.appointment))) {
+      errors = {};
+      return;
+    }
+    try {
+      await runWrite(() => api.updateAppointment(id, result.input));
+      errors = {};
+    } catch (err) {
+      const message = (err as Error).message;
+      errors = { [errorField(message)]: message };
+    }
+  }
+
+  async function toggleAllDay() {
+    if (form?.allDay) form = { ...form, timeFrom: '', timeTo: '' };
+    await save();
+  }
+
+  async function remove() {
+    if (!detail) return;
+    if (!(await confirmAction(`Termin „${detail.appointment.name}“ löschen?`, 'Löschen'))) return;
+    try {
+      await runWrite(() => api.deleteAppointment(id));
+      ondeleted();
+    } catch (err) {
+      errors = { general: (err as Error).message };
+    }
+  }
+</script>
+
+{#if loadError}<div class="form-error">{loadError}</div>{/if}
+{#if detail && form}
+  <div class="head">
+    <h2>{detail.appointment.name}</h2>
+    <span class="muted">{detail.kindName ?? STANDARD_KIND}{detail.appointment.recurring ? ' · repetitiv' : ''}</span>
+  </div>
+  <div class="fields" onfocusout={save}>
+    <div class="field wide">
+      <label for="appt-name">Name</label>
+      <input id="appt-name" bind:value={form.name} disabled={readOnly} />
+      {#if errors.name}<span class="error">{errors.name}</span>{/if}
+    </div>
+    <div class="field">
+      <label for="appt-kind">Art</label>
+      <select id="appt-kind" bind:value={form.kindId} disabled={readOnly} onchange={save}>
+        <option value="">{STANDARD_KIND}</option>
+        {#each kinds as k (k.value.id)}<option value={String(k.value.id)}>{k.value.name}</option>{/each}
+      </select>
+    </div>
+    <div class="field">
+      <label for="appt-recurring" title="Wiederkehrende Termine kommen beim Übertragen ins nächste Jahr mit.">Repetitiv</label>
+      <input id="appt-recurring" type="checkbox" bind:checked={form.recurring} disabled={readOnly} onchange={save} />
+    </div>
+    <div class="field">
+      <label for="appt-date">Datum</label>
+      <input id="appt-date" bind:value={form.date} placeholder="TT.MM.JJJJ" inputmode="numeric" autocomplete="off" size="12" disabled={readOnly} />
+      {#if errors.date}<span class="error">{errors.date}</span>{/if}
+    </div>
+    <div class="field">
+      <label for="appt-from">Von</label>
+      <input id="appt-from" bind:value={form.timeFrom} placeholder="HH:MM" size="6" disabled={readOnly || form.allDay} />
+    </div>
+    <div class="field">
+      <label for="appt-to">Bis</label>
+      <input id="appt-to" bind:value={form.timeTo} placeholder="HH:MM" size="6" disabled={readOnly || form.allDay} />
+    </div>
+    {#if errors.time}<span class="error full">{errors.time}</span>{/if}
+    <div class="field">
+      <label for="appt-allday">Ganztags</label>
+      <input id="appt-allday" type="checkbox" bind:checked={form.allDay} disabled={readOnly} onchange={toggleAllDay} />
+    </div>
+    <div class="field wide">
+      <label for="appt-location">Ort</label>
+      <input id="appt-location" bind:value={form.location} disabled={readOnly} />
+    </div>
+    <div class="field">
+      <label for="appt-reserved">Reservation bestätigt</label>
+      <input id="appt-reserved" type="checkbox" bind:checked={form.reservationConfirmed} disabled={readOnly} onchange={save} />
+    </div>
+    <div class="field wide">
+      <label for="appt-notes">Bemerkungen</label>
+      <textarea id="appt-notes" rows="3" bind:value={form.notes} disabled={readOnly}></textarea>
+    </div>
+  </div>
+  {#if errors.general}<div class="form-error">{errors.general}</div>{/if}
+
+  <h3>Teilnehmer</h3>
+  <ParticipantTable participants={detail.participants} {readOnly} />
+  {#if !readOnly}<ParticipantAdd appointmentId={id} />{/if}
+
+  <AppointmentChecks appointmentId={id} checks={detail.checks} {readOnly} />
+
+  <h3>Mails</h3>
+  <AppointmentMails appointmentId={id} />
+
+  {#if !readOnly}
+    <div class="toolbar footer"><button class="danger" onclick={remove}>Termin löschen</button></div>
+  {/if}
+{/if}
+
+<style>
+  .head { display: flex; align-items: baseline; gap: 0.75rem; }
+  .head h2 { margin: 0; }
+  .fields { display: flex; flex-wrap: wrap; gap: 0 1rem; align-items: flex-start; margin-top: 0.75rem; }
+  .field.wide { flex: 1 1 100%; }
+  .full { flex: 1 1 100%; }
+  h3 { margin: 1.25rem 0 0.4rem; font-size: 0.95rem; }
+  .footer { margin-top: 1.5rem; }
+</style>

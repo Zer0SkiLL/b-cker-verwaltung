@@ -8,16 +8,27 @@ vi.mock('../lib/api', () => ({
   createAppointment: vi.fn(async () => ({ id: 9 })),
   previewTransfer: vi.fn(async () => ({ to_year: 2028, create: 3, skipped_existing: 1 })),
   transferYear: vi.fn(async () => ({ to_year: 2028, create: 3, skipped_existing: 1 })),
+  appointmentDetail: vi.fn(),
+  deleteAppointment: vi.fn(async () => undefined),
+  listLookups: vi.fn(async () => []),
+  appointmentMail: vi.fn(async () => ({ joined: '', mailto: null, count: 0, missing: [] })),
+  listPeople: vi.fn(async () => []),
+  listTeams: vi.fn(async () => []),
+  listGroups: vi.fn(async () => []),
   sessionInfo: vi.fn(async () => ({
     path: '/x', readOnly: false, heldBy: null,
     backup: { secondaryDir: '/s', lastSecondary: null, reminderDue: false },
   })),
 }));
-vi.mock('../lib/desktop', () => ({ confirmAction: vi.fn(async () => true) }));
+vi.mock('../lib/desktop', () => ({
+  confirmAction: vi.fn(async () => true),
+  copyText: vi.fn(),
+  openMail: vi.fn(),
+}));
 
 import * as api from '../lib/api';
 import { confirmAction } from '../lib/desktop';
-import { sessionInfo } from '../lib/session';
+import { bumpData, sessionInfo } from '../lib/session';
 import type { Appointment, AppointmentListItem, SessionInfo } from '../lib/types';
 import Appointments from './Appointments.svelte';
 
@@ -36,8 +47,14 @@ function item(id: number, name: string, date: string | null, open = {}): Appoint
   return { appointment, kindName: null, open: { ...none, ...open } };
 }
 
+function detailOf(i: AppointmentListItem) {
+  return { appointment: i.appointment, kindName: null, participants: [], checks: [], open: i.open };
+}
+
 beforeEach(() => {
   sessionInfo.set(info(false));
+  vi.mocked(api.appointmentDetail).mockReset();
+  vi.mocked(api.deleteAppointment).mockClear();
   vi.mocked(api.listAppointments).mockReset();
   vi.mocked(api.listAppointments).mockResolvedValue([]);
   vi.mocked(api.transferYear).mockClear();
@@ -131,4 +148,69 @@ test('leeres Jahr erklärt den nächsten Schritt', async () => {
   render(Appointments, { year: 2027 });
   expect(await screen.findByText(/Noch keine Termine in 2027\. Geben Sie unten einen Namen ein/)).toBeInTheDocument();
   expect(within(document.body).getByRole('button', { name: /Mehr zu/ })).toBeInTheDocument();
+});
+
+test('wählt einen Termin und zeigt rechts seine Angaben', async () => {
+  const vorstand = item(1, 'Vorstand', '2027-01-10');
+  vi.mocked(api.listAppointments).mockResolvedValue([vorstand]);
+  vi.mocked(api.appointmentDetail).mockResolvedValue(detailOf(vorstand));
+  const user = userEvent.setup();
+  render(Appointments, { year: 2027 });
+  expect(await screen.findByText('Termin links auswählen.')).toBeInTheDocument();
+  await user.click(await screen.findByRole('button', { name: /Vorstand/ }));
+  expect(await screen.findByLabelText('Name')).toHaveValue('Vorstand');
+  expect(screen.queryByText('Termin links auswählen.')).not.toBeInTheDocument();
+});
+
+test('nach dem Löschen ist nichts mehr gewählt', async () => {
+  const vorstand = item(1, 'Vorstand', '2027-01-10');
+  vi.mocked(api.listAppointments).mockResolvedValue([vorstand]);
+  vi.mocked(api.appointmentDetail).mockResolvedValue(detailOf(vorstand));
+  const user = userEvent.setup();
+  render(Appointments, { year: 2027, id: 1 });
+  await user.click(await screen.findByRole('button', { name: 'Termin löschen' }));
+  await vi.waitFor(() => expect(api.deleteAppointment).toHaveBeenCalledWith(1));
+  expect(await screen.findByText('Termin links auswählen.')).toBeInTheDocument();
+});
+
+test('ein geladener Fehler verschwindet beim nächsten erfolgreichen Laden', async () => {
+  vi.mocked(api.listAppointments).mockRejectedValueOnce(new Error('Datei ist gesperrt'));
+  render(Appointments, { year: 2027 });
+  expect(await screen.findByText('Datei ist gesperrt')).toBeInTheDocument();
+  bumpData();
+  await vi.waitFor(() => expect(screen.queryByText('Datei ist gesperrt')).not.toBeInTheDocument());
+});
+
+test('Jahreswechsel löscht den alten Fehler', async () => {
+  vi.mocked(api.listAppointments).mockRejectedValueOnce(new Error('Datei ist gesperrt'));
+  const user = userEvent.setup();
+  render(Appointments, { year: 2027 });
+  expect(await screen.findByText('Datei ist gesperrt')).toBeInTheDocument();
+  vi.mocked(api.listAppointments).mockImplementation(() => new Promise(() => undefined));
+  await user.selectOptions(screen.getByLabelText('Jahr'), '2026');
+  expect(screen.queryByText('Datei ist gesperrt')).not.toBeInTheDocument();
+});
+
+test('ein neuer Termin ist sichtbar, auch wenn ein Filter aktiv war', async () => {
+  vi.mocked(api.listAppointments).mockResolvedValue([item(1, 'Vorstand', '2027-01-10', { fee: 2 })]);
+  const user = userEvent.setup();
+  render(Appointments, { year: 2027 });
+  await user.click(await screen.findByRole('button', { name: 'Honorar 2' }));
+  expect(screen.getByRole('button', { name: 'Honorar 2' })).toHaveClass('active');
+  vi.mocked(api.appointmentDetail).mockResolvedValue(detailOf(item(9, 'Neu', null)));
+  await user.type(screen.getByPlaceholderText('Neuer Termin'), 'Neu');
+  await user.click(screen.getByRole('button', { name: 'Anlegen' }));
+  await vi.waitFor(() => expect(api.createAppointment).toHaveBeenCalled());
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Honorar 2' })).not.toHaveClass('active'));
+});
+
+test('folgt Änderungen von Jahr und Termin in der Adresse', async () => {
+  const a = item(1, 'Vorstand', '2027-01-10');
+  vi.mocked(api.listAppointments).mockResolvedValue([a]);
+  vi.mocked(api.appointmentDetail).mockResolvedValue(detailOf(a));
+  const { rerender } = render(Appointments, { year: 2027 });
+  await screen.findByRole('button', { name: /Vorstand/ });
+  await rerender({ year: 2028, id: 1 });
+  await vi.waitFor(() => expect(api.listAppointments).toHaveBeenCalledWith(2028));
+  expect(await screen.findByLabelText('Name')).toHaveValue('Vorstand');
 });
