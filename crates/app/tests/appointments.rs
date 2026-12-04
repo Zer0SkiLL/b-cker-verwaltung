@@ -51,12 +51,15 @@ fn years_include_current_year() {
     let dir = tempfile::tempdir().unwrap();
     let mut s = fresh_session(dir.path());
     let this_year = today().year();
-    assert_eq!(appointment_years(&s, today()).unwrap(), vec![this_year]);
+    assert_eq!(
+        appointment_years(&s, today()).unwrap(),
+        vec![this_year, this_year + 1]
+    );
     create_appointment(&mut s, 2024, &input("Alt")).unwrap();
     create_appointment(&mut s, 2028, &input("Neu")).unwrap();
     assert_eq!(
         appointment_years(&s, today()).unwrap(),
-        vec![2024, this_year, 2028]
+        vec![2024, this_year, this_year + 1, 2028]
     );
     let items = list_appointments(&s, 2024).unwrap();
     assert_eq!(items.len(), 1);

@@ -97,8 +97,15 @@ fn apply_migrations(conn: &Connection, migrations: &[&str], target: i64) -> Resu
     conn.pragma_update(None, "foreign_keys", "OFF")?;
     let result = run_migrations(conn, migrations, current, target);
     let restored = conn.pragma_update(None, "foreign_keys", "ON");
-    result?;
-    Ok(restored?)
+    match (result, restored) {
+        (Err(migration), Err(restore)) => {
+            // Der Migrationsfehler ist der wichtigere; den zweiten nicht verschlucken.
+            log::error!("Fremdschlüssel konnten nach fehlgeschlagener Migration nicht wieder eingeschaltet werden: {restore}");
+            Err(migration)
+        }
+        (Err(migration), Ok(())) => Err(migration),
+        (Ok(()), restored) => Ok(restored?),
+    }
 }
 
 fn run_migrations(conn: &Connection, migrations: &[&str], current: i64, target: i64) -> Result<()> {

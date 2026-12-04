@@ -79,13 +79,15 @@ pub struct AppointmentMail {
     pub missing: Vec<String>,
 }
 
-/// Jahre mit Terminen plus das aktuelle Jahr, aufsteigend.
+/// Jahre mit Terminen plus das aktuelle und das nächste Jahr, aufsteigend.
 pub fn appointment_years(s: &Session, today: NaiveDate) -> AppResult<Vec<i32>> {
     let mut years = s.read(appts::years)?;
-    if !years.contains(&today.year()) {
-        years.push(today.year());
-        years.sort_unstable();
+    for y in [today.year(), today.year() + 1] {
+        if !years.contains(&y) {
+            years.push(y);
+        }
     }
+    years.sort_unstable();
     Ok(years)
 }
 
