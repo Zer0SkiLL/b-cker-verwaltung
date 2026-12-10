@@ -3,7 +3,7 @@
   import * as api from '../../lib/api';
   import { confirmAction, pickFile, pickSavePath, todayStamp } from '../../lib/desktop';
   import { newFileFields, setColumn, shownMapping } from '../../lib/importMapping';
-  import { newEntriesText, plural, summaryText } from '../../lib/importSummary';
+  import { newEntriesText, plural, summaryText, UNDO_GONE, UNDO_INVALID } from '../../lib/importSummary';
   import { runWrite } from '../../lib/session';
   import type { ImportPreview, ImportSummary } from '../../lib/types';
   import ColumnMapping from './ColumnMapping.svelte';
@@ -18,6 +18,8 @@
   let info = $state<string | null>(null);
   let busy = $state(false);
   let mode = $state<'new' | 'persons'>('new');
+  /** Zählt jede Dateiwahl, auch bei gleichem Pfad: so beginnt der Personen-Import jedes Mal frisch. */
+  let pickId = $state(0);
 
   const readOnly = $derived($readOnlyStore);
   /** „Neue Datei füllen“ geht nur in eine leere Datei; ob sie leer ist, zeigt die Vorschau der gewählten Liste. */
@@ -43,6 +45,7 @@
       const picked = await pickFile('Excel oder CSV', ['xlsx', 'xlsm', 'xls', 'ods', 'csv']);
       if (!picked) return;
       path = picked;
+      pickId += 1;
       summary = null;
       preview = await api.importPreview(picked, null);
       if (!preview.databaseEmpty) mode = 'persons';
@@ -85,9 +88,14 @@
       );
       if (!ok) return;
       const backup = summary.undoBackup;
-      await runWrite(() => api.importUndo(backup));
+      try {
+        await runWrite(() => api.importUndo(backup));
+        info = 'Import rückgängig gemacht.';
+      } catch (err) {
+        if ((err as Error).message !== UNDO_INVALID) throw err;
+        info = UNDO_GONE;
+      }
       summary = null;
-      info = 'Import rückgängig gemacht.';
     });
 </script>
 
@@ -125,7 +133,7 @@
 </div>
 
 {#if mode === 'persons'}
-  {#if path}{#key path}<ImportPersons {path} />{/key}{/if}
+  {#if path}{#key pickId}<ImportPersons {path} />{/key}{/if}
 {:else if preview}
   <ColumnMapping
     headers={preview.headers}

@@ -29,6 +29,8 @@ pub struct PersonsSummary {
     pub label_name: String,
     pub group_id: i64,
     pub group_created: bool,
+    /// Es gab schon eine gespeicherte Gruppe gleichen Namens, die nicht unser Import-Filter ist.
+    pub group_foreign: bool,
     pub report: Vec<ReportEntry>,
 }
 
@@ -61,7 +63,7 @@ pub fn apply_persons(
         };
         assign_labels(&tx, person_id, row, &import).map_err(|e| row_error(row, e))?;
     }
-    let (group_id, group_created) = import_group(&tx, &import, &mut report)?;
+    let group = import_group(&tx, &import, &mut report)?;
     tx.commit()?;
     report.sort_by_key(|r| r.line);
     log::info!("Personen-Import: {created} neu angelegt, {merged} ergänzt");
@@ -69,8 +71,9 @@ pub fn apply_persons(
         created,
         merged,
         label_name: import.name,
-        group_id,
-        group_created,
+        group_id: group.id,
+        group_created: group.created,
+        group_foreign: group.foreign,
         report,
     })
 }
@@ -159,12 +162,19 @@ fn import_label(
     label_or_create(conn, IMPORT_GROUP, AppliesTo::Person, &name)
 }
 
+/// Die gespeicherte Gruppe zum Import: neu angelegt, schon vorhanden oder eine fremde gleichen Namens.
+struct ImportGroup {
+    id: i64,
+    created: bool,
+    foreign: bool,
+}
+
 /// Gespeicherte Gruppe mit dem Namen des Import-Labels; eine gleichnamige bleibt unverändert.
 fn import_group(
     conn: &Connection,
     import: &Label,
     report: &mut Vec<ReportEntry>,
-) -> Result<(i64, bool)> {
+) -> Result<ImportGroup> {
     let filter = Filter {
         label_ids: vec![import.id],
         ..Default::default()
@@ -174,15 +184,24 @@ fn import_group(
         .find(|(_, name)| name.trim().to_lowercase() == import.name.to_lowercase());
     match same_name {
         Some((id, _)) => {
-            if saved_groups::load(conn, id)? != filter {
+            let foreign = saved_groups::load(conn, id)? != filter;
+            if foreign {
                 report.push(group_note(format!(
                     "Gespeicherte Gruppe „{}“ gab es schon und bleibt unverändert.",
                     import.name
                 )));
             }
-            Ok((id, false))
+            Ok(ImportGroup {
+                id,
+                created: false,
+                foreign,
+            })
         }
-        None => Ok((saved_groups::save(conn, &import.name, &filter)?, true)),
+        None => Ok(ImportGroup {
+            id: saved_groups::save(conn, &import.name, &filter)?,
+            created: true,
+            foreign: false,
+        }),
     }
 }
 

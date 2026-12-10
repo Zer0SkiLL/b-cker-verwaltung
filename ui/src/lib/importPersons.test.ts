@@ -111,6 +111,23 @@ describe('Entscheide', () => {
   });
 });
 
+describe('Entscheide decken jede Zeile mit Treffer ab', () => {
+  const matches = [match(4, [7]), match(6, [7]), match(11, [8, 9])];
+  const lines = ['4', '6', '11'];
+
+  test('initialDecisions, setAll und keepDecisions haben je einen Eintrag pro Zeile', () => {
+    expect(Object.keys(initialDecisions(matches)).sort()).toEqual([...lines].sort());
+    expect(Object.keys(setAll(matches, 'merge')).sort()).toEqual([...lines].sort());
+    expect(Object.keys(setAll(matches, 'new')).sort()).toEqual([...lines].sort());
+    expect(Object.keys(keepDecisions(matches, {})).sort()).toEqual([...lines].sort());
+  });
+
+  test('keepDecisions lässt Entscheide zu Zeilen weg, die in der neuen Vorschau keinen Treffer mehr haben', () => {
+    const previous = { 4: { kind: 'New' }, 99: { kind: 'New' } } as const;
+    expect(Object.keys(keepDecisions(matches, previous)).sort()).toEqual([...lines].sort());
+  });
+});
+
 describe('Texte', () => {
   const summary = (over: Partial<PersonsSummary>): PersonsSummary => ({
     created: 73,
@@ -118,6 +135,7 @@ describe('Texte', () => {
     labelName: 'Import vom 10.12.2026',
     groupId: 5,
     groupCreated: true,
+    groupForeign: false,
     report: [],
     undoBackup: '/b.sqlite',
     ...over,
@@ -132,6 +150,12 @@ describe('Texte', () => {
   test('summaryText mit bestehender Gruppe', () => {
     expect(summaryText(summary({ groupCreated: false }))).toBe(
       '82 Personen: 73 neu angelegt, 9 zusammengeführt. Gruppe ‚Import vom 10.12.2026‘ ergänzt.',
+    );
+  });
+
+  test('summaryText mit gleichnamiger fremder Gruppe sagt, dass sie nicht verändert wurde', () => {
+    expect(summaryText(summary({ groupCreated: false, groupForeign: true }))).toBe(
+      '82 Personen: 73 neu angelegt, 9 zusammengeführt. Gruppe ‚Import vom 10.12.2026‘ besteht schon und wurde nicht verändert.',
     );
   });
 

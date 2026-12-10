@@ -122,6 +122,7 @@ fn creates_a_saved_group_with_the_import_label_filter() {
     let mut conn = test_conn();
     let summary = run(&mut conn, &plan(vec![row(2, input("Anna", "Muster"))]), &[]);
     assert!(summary.group_created);
+    assert!(!summary.group_foreign);
     assert_eq!(
         saved_groups::list(&conn).unwrap(),
         vec![(summary.group_id, IMPORT_NAME.to_string())]
@@ -335,6 +336,10 @@ fn second_import_on_the_same_day_reuses_label_and_group() {
     assert!(first.group_created);
     let second = run(&mut conn, &plan(vec![row(2, input("Beat", "Meier"))]), &[]);
     assert!(!second.group_created);
+    assert!(
+        !second.group_foreign,
+        "unsere eigene Gruppe ist nicht fremd"
+    );
     assert_eq!(second.group_id, first.group_id);
     assert!(second.report.is_empty());
     assert_eq!(count(&conn, "saved_groups"), 1);
@@ -375,6 +380,7 @@ fn existing_saved_group_with_the_same_name_stays_unchanged() {
     let id = saved_groups::save(&conn, IMPORT_NAME, &own).unwrap();
     let summary = run(&mut conn, &plan(vec![row(2, input("Anna", "Muster"))]), &[]);
     assert!(!summary.group_created);
+    assert!(summary.group_foreign);
     assert_eq!(summary.group_id, id);
     assert_eq!(saved_groups::load(&conn, id).unwrap(), own);
     assert_eq!(count(&conn, "saved_groups"), 1);
@@ -428,6 +434,25 @@ fn candidate_deleted_since_the_preview_fails_and_changes_nothing() {
     let decisions: BTreeMap<usize, Decision> = [(3, Decision::Merge { id: existing.id })]
         .into_iter()
         .collect();
+    let err = apply_persons(&mut conn, &list, &decisions, today()).unwrap_err();
+    match err {
+        CoreError::Import(text) => assert_eq!(
+            text,
+            "Die Adresskartei hat sich seit der Vorschau geändert. Bitte erneut prüfen."
+        ),
+        other => panic!("falscher Fehler: {other:?}"),
+    }
+    assert_eq!(table_counts(&conn), before);
+}
+
+#[test]
+fn person_created_since_the_preview_fails_and_changes_nothing() {
+    let mut conn = test_conn();
+    let list = plan(vec![row(2, input("Anna", "Muster"))]);
+    // Vorschau: kein Treffer, also keine Entscheidung. Danach legt jemand die Person an.
+    let decisions: BTreeMap<usize, Decision> = BTreeMap::new();
+    persons::create(&conn, &input("Anna", "Muster")).unwrap();
+    let before = table_counts(&conn);
     let err = apply_persons(&mut conn, &list, &decisions, today()).unwrap_err();
     match err {
         CoreError::Import(text) => assert_eq!(

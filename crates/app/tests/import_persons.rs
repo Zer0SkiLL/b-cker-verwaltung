@@ -76,6 +76,11 @@ fn with_existing(dir: &Path) -> Session {
     s
 }
 
+/// Entscheidungen der Vorschau, wenn Anna Muster (Zeile 2) als neue Person angelegt wird.
+fn anna_as_new() -> BTreeMap<usize, Decision> {
+    [(2, Decision::New)].into()
+}
+
 fn person_count(s: &Session) -> usize {
     s.read(persons::list).unwrap().len()
 }
@@ -178,6 +183,7 @@ fn apply_into_non_empty_file_then_undo_restores_state() {
     .unwrap();
     assert_eq!((summary.created, summary.merged), (1, 1));
     assert!(summary.group_created);
+    assert!(!summary.group_foreign);
     assert!(Path::new(&summary.undo_backup).exists());
     assert_eq!(person_count(&s), 2);
     import_undo(&mut s, Path::new(&summary.undo_backup), Local::now()).unwrap();
@@ -195,7 +201,7 @@ fn undo_is_gone_after_another_write() {
         &file,
         mapping(),
         LabelMap::new(),
-        BTreeMap::new(),
+        anna_as_new(),
         Local::now(),
     )
     .unwrap();
@@ -355,7 +361,7 @@ fn undo_is_gone_after_restoring_another_backup() {
         &list(dir.path()),
         mapping(),
         LabelMap::new(),
-        BTreeMap::new(),
+        anna_as_new(),
         Local::now(),
     )
     .unwrap();
@@ -373,7 +379,7 @@ fn undo_is_gone_after_taking_over_the_lock() {
         &list(dir.path()),
         mapping(),
         LabelMap::new(),
-        BTreeMap::new(),
+        anna_as_new(),
         Local::now(),
     )
     .unwrap();

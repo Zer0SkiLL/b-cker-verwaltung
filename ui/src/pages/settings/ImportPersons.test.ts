@@ -46,7 +46,7 @@ const preview: PersonsPreview = {
 };
 
 const summary = {
-  created: 2, merged: 1, labelName: 'Import vom 10.12.2026', groupId: 5, groupCreated: true,
+  created: 2, merged: 1, labelName: 'Import vom 10.12.2026', groupId: 5, groupCreated: true, groupForeign: false,
   report: [{ line: 0, column: null, message: 'Label-Gruppe Importe erweitert' }], undoBackup: '/d/backups/v.sqlite',
 };
 
@@ -226,4 +226,23 @@ test('eine Liste ohne Personen lässt sich nicht übernehmen', async () => {
   expect(await screen.findByText('Die Liste enthält keine Personen zum Hinzufügen.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Übernehmen' })).toBeDisabled();
   vi.mocked(api.personsImportPreview).mockResolvedValue(preview);
+});
+
+test('ist Rückgängig nicht mehr möglich, verschwindet das Angebot und der Hinweis erscheint', async () => {
+  const user = await open();
+  await user.click(screen.getByRole('button', { name: 'Übernehmen' }));
+  vi.mocked(api.importUndo).mockRejectedValueOnce(new Error('Ungültige Sicherung für das Rückgängigmachen.'));
+  await user.click(await screen.findByRole('button', { name: 'Rückgängig' }));
+  expect(await screen.findByText('Rückgängig ist nicht mehr möglich, die Datei wurde seither geändert.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Rückgängig' })).not.toBeInTheDocument();
+  expect(screen.queryByText(/Import abgeschlossen/)).not.toBeInTheDocument();
+});
+
+test('ein anderer Fehler beim Rückgängigmachen lässt das Angebot stehen', async () => {
+  const user = await open();
+  await user.click(screen.getByRole('button', { name: 'Übernehmen' }));
+  vi.mocked(api.importUndo).mockRejectedValueOnce(new Error('Datei gesperrt'));
+  await user.click(await screen.findByRole('button', { name: 'Rückgängig' }));
+  expect(await screen.findByText('Datei gesperrt')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Rückgängig' })).toBeInTheDocument();
 });

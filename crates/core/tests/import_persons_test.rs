@@ -653,14 +653,39 @@ mod matching {
     }
 
     #[test]
-    fn check_decisions_accepts_valid_and_missing_entries() {
+    fn check_decisions_accepts_one_entry_per_match_line() {
         let conn = test_conn();
         let (m, a, _) = matches_for_check(&conn);
         let mut decisions = BTreeMap::new();
-        assert_eq!(check_decisions(&m, &decisions), Ok(()));
         decisions.insert(2, Decision::Merge { id: a });
         decisions.insert(3, Decision::New);
         assert_eq!(check_decisions(&m, &decisions), Ok(()));
+        decisions.insert(2, Decision::New);
+        assert_eq!(check_decisions(&m, &decisions), Ok(()));
+    }
+
+    #[test]
+    fn check_decisions_rejects_a_match_line_without_entry() {
+        let conn = test_conn();
+        let (m, a, _) = matches_for_check(&conn);
+        assert_eq!(
+            check_decisions(&m, &BTreeMap::new()),
+            Err(STALE.to_string())
+        );
+        let mut decisions = BTreeMap::new();
+        decisions.insert(2, Decision::Merge { id: a });
+        assert_eq!(check_decisions(&m, &decisions), Err(STALE.to_string()));
+    }
+
+    #[test]
+    fn check_decisions_rejects_an_entry_for_a_line_without_match() {
+        let conn = test_conn();
+        let (m, a, _) = matches_for_check(&conn);
+        let mut decisions = BTreeMap::new();
+        decisions.insert(2, Decision::Merge { id: a });
+        decisions.insert(3, Decision::New);
+        decisions.insert(77, Decision::New);
+        assert_eq!(check_decisions(&m, &decisions), Err(STALE.to_string()));
     }
 
     #[test]

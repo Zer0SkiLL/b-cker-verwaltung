@@ -453,6 +453,8 @@ export interface PersonsSummary {
   labelName: string;
   groupId: number;
   groupCreated: boolean;
+  /** Eine gespeicherte Gruppe gleichen Namens gab es schon und blieb unverändert. */
+  groupForeign: boolean;
   report: ReportEntry[];
   undoBackup: string;
 }

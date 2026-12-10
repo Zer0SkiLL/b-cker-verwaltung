@@ -16,6 +16,7 @@
     type Decisions,
     type LabelMap,
   } from '../../lib/importPersons';
+  import { UNDO_GONE, UNDO_INVALID } from '../../lib/importSummary';
   import { navigate } from '../../lib/router';
   import { readOnly as readOnlyStore, runWrite } from '../../lib/session';
   import type { Decision, PersonsPreview, PersonsSummary } from '../../lib/types';
@@ -93,9 +94,14 @@
       );
       if (!ok) return;
       const backup = summary.undoBackup;
-      await runWrite(() => api.importUndo(backup));
+      try {
+        await runWrite(() => api.importUndo(backup));
+        info = 'Import rückgängig gemacht.';
+      } catch (err) {
+        if ((err as Error).message !== UNDO_INVALID) throw err;
+        info = UNDO_GONE;
+      }
       summary = null;
-      info = 'Import rückgängig gemacht.';
     });
 
   const openGroup = () =>

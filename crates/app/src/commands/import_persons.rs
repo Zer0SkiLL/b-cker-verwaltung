@@ -73,6 +73,8 @@ pub struct PersonsSummaryDto {
     pub label_name: String,
     pub group_id: i64,
     pub group_created: bool,
+    /// Eine gespeicherte Gruppe gleichen Namens gab es schon und blieb unverändert.
+    pub group_foreign: bool,
     pub report: Vec<ReportEntryDto>,
     /// Sicherung von unmittelbar vor dem Import (für „Import rückgängig machen“).
     pub undo_backup: String,
@@ -261,6 +263,7 @@ pub fn persons_import_apply(
         label_name: summary.label_name,
         group_id: summary.group_id,
         group_created: summary.group_created,
+        group_foreign: summary.group_foreign,
         report: report_dtos(&summary.report),
         undo_backup: backup.display().to_string(),
     })

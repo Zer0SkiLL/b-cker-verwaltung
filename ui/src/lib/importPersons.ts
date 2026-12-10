@@ -98,6 +98,9 @@ export function applyQuestion(persons: number, decisions: Decisions): string {
 }
 
 export function summaryText(s: PersonsSummary): string {
-  const group = `Gruppe ‚${s.labelName}‘ ${s.groupCreated ? 'angelegt' : 'ergänzt'}.`;
+  const name = `Gruppe ‚${s.labelName}‘`;
+  const group = s.groupForeign
+    ? `${name} besteht schon und wurde nicht verändert.`
+    : `${name} ${s.groupCreated ? 'angelegt' : 'ergänzt'}.`;
   return `${plural(s.created + s.merged, 'Person', 'Personen')}: ${s.created} neu angelegt, ${s.merged} zusammengeführt. ${group}`;
 }

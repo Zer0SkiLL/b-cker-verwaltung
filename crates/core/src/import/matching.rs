@@ -78,11 +78,17 @@ pub fn match_rows(
     Ok(out)
 }
 
-/// Prüft die Entscheidungen des Benutzers gegen die Vorschau. Zeilen ohne Eintrag gelten als `New`.
+/// Prüft die Entscheidungen des Benutzers gegen die Vorschau. Jede Zeile mit Treffer braucht
+/// genau einen Eintrag, und es darf keine Entscheidung zu einer Zeile ohne Treffer geben;
+/// sonst hat sich die Adresskartei seit der Vorschau geändert.
 pub fn check_decisions(
     matches: &[RowMatch],
     decisions: &BTreeMap<usize, Decision>,
 ) -> std::result::Result<(), String> {
+    let lines: HashSet<usize> = matches.iter().map(|m| m.line).collect();
+    if decisions.len() != lines.len() || decisions.keys().any(|line| !lines.contains(line)) {
+        return Err(STALE.into());
+    }
     let mut used: HashSet<i64> = HashSet::new();
     let mut twice = false;
     for (line, decision) in decisions {

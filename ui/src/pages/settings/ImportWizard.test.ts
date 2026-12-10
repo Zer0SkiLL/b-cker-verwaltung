@@ -35,6 +35,7 @@ vi.mock('../../lib/api', () => ({
   exportImportPreview: vi.fn(async () => undefined),
   exportReport: vi.fn(async () => undefined),
   personsImportPreview: vi.fn(async () => personsPreview),
+  personsImportApply: vi.fn(async () => ({ created: 1, merged: 0, labelName: 'Import vom 10.12.2026', groupId: 5, groupCreated: true, groupForeign: false, report: [], undoBackup: '/d/backups/p.sqlite' })),
   loadGroup: vi.fn(async () => ({})),
   sessionInfo: vi.fn(async () => null),
 }));
@@ -177,4 +178,56 @@ test('in einer leeren Datei lässt sich die Betriebsart wählen', async () => {
   expect(screen.queryByText('Betrieb / Person')).not.toBeInTheDocument();
   await user.click(screen.getByRole('radio', { name: /Neue Datei füllen/ }));
   expect(await screen.findByText('Betrieb / Person')).toBeInTheDocument();
+});
+
+async function openPersonsMode() {
+  vi.mocked(api.importPreview).mockResolvedValue({ ...preview, databaseEmpty: false });
+  vi.mocked(api.personsImportPreview).mockClear();
+  vi.mocked(api.importUndo).mockClear();
+  sessionInfo.set(writable);
+  const user = userEvent.setup();
+  render(ImportWizard);
+  await user.click(screen.getByRole('button', { name: '1. Excel-Datei wählen…' }));
+  expect(await screen.findByText('Anna Keller')).toBeInTheDocument();
+  return user;
+}
+
+test('dieselbe Datei noch einmal wählen lädt die Vorschau der Personen neu', async () => {
+  const user = await openPersonsMode();
+  expect(api.personsImportPreview).toHaveBeenCalledTimes(1);
+  await user.click(screen.getByRole('button', { name: '1. Excel-Datei wählen…' }));
+  await vi.waitFor(() => expect(api.personsImportPreview).toHaveBeenCalledTimes(2));
+  expect(await screen.findByText('Anna Keller')).toBeInTheDocument();
+  vi.mocked(api.importPreview).mockResolvedValue(preview);
+});
+
+test('nach Übernehmen und Rückgängig zeigt dieselbe Datei wieder eine Vorschau', async () => {
+  const user = await openPersonsMode();
+  await user.click(screen.getByRole('button', { name: 'Übernehmen' }));
+  await user.click(await screen.findByRole('button', { name: 'Rückgängig' }));
+  expect(await screen.findByText('Import rückgängig gemacht.')).toBeInTheDocument();
+  expect(screen.queryByText('Anna Keller')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '1. Excel-Datei wählen…' }));
+  expect(await screen.findByText('Anna Keller')).toBeInTheDocument();
+  expect(api.personsImportPreview).toHaveBeenCalledTimes(2);
+  vi.mocked(api.importPreview).mockResolvedValue(preview);
+});
+
+test('ist Rückgängig nicht mehr möglich, verschwindet das Angebot und der Hinweis erscheint', async () => {
+  const user = await openPersonsMode();
+  await user.click(screen.getByRole('button', { name: 'Übernehmen' }));
+  vi.mocked(api.importUndo).mockRejectedValueOnce(new Error('Ungültige Sicherung für das Rückgängigmachen.'));
+  await user.click(await screen.findByRole('button', { name: 'Rückgängig' }));
+  expect(await screen.findByText('Rückgängig ist nicht mehr möglich, die Datei wurde seither geändert.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Rückgängig' })).not.toBeInTheDocument();
+  vi.mocked(api.importPreview).mockResolvedValue(preview);
+});
+
+test('„Neue Datei füllen“: ist Rückgängig nicht mehr möglich, verschwindet das Angebot', async () => {
+  const user = await open();
+  await user.click(screen.getByRole('button', { name: 'Übernehmen' }));
+  vi.mocked(api.importUndo).mockRejectedValueOnce(new Error('Ungültige Sicherung für das Rückgängigmachen.'));
+  await user.click(await screen.findByRole('button', { name: 'Import rückgängig machen' }));
+  expect(await screen.findByText('Rückgängig ist nicht mehr möglich, die Datei wurde seither geändert.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Import rückgängig machen' })).not.toBeInTheDocument();
 });
