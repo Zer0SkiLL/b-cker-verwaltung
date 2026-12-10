@@ -250,6 +250,21 @@ fn field_keys_roundtrip() {
 }
 
 #[test]
+fn new_person_fields_have_stable_keys() {
+    use verwaltung_core::import::mapping::Field;
+    for (field, key) in [
+        (Field::Salutation, "salutation"),
+        (Field::BirthDate, "birth_date"),
+        (Field::AhvNumber, "ahv_number"),
+        (Field::LabelValues, "label_values"),
+        (Field::NotesExtra, "notes_extra"),
+    ] {
+        assert_eq!(field_key(field), key);
+        assert_eq!(parse_field(key), Some(field));
+    }
+}
+
+#[test]
 fn report_export_writes_csv() {
     let dir = tempfile::tempdir().unwrap();
     let mut s = fresh_session(dir.path());

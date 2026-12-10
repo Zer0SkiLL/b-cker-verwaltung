@@ -23,7 +23,7 @@ use crate::session::Session;
 pub const MAPPING_MISMATCH: &str = "Die Zuordnung passt nicht zur Datei.";
 pub const UNDO_INVALID: &str = "Ungültige Sicherung für das Rückgängigmachen.";
 
-pub const ALL_FIELDS: [Field; 32] = [
+pub const ALL_FIELDS: [Field; 37] = [
     Field::Company,
     Field::LastName,
     Field::FirstName,
@@ -55,6 +55,11 @@ pub const ALL_FIELDS: [Field; 32] = [
     Field::CatWithoutSbc,
     Field::CatRealEstate,
     Field::CatNone,
+    Field::Salutation,
+    Field::BirthDate,
+    Field::AhvNumber,
+    Field::LabelValues,
+    Field::NotesExtra,
     Field::Ignore,
 ];
 
@@ -125,6 +130,11 @@ pub fn field_key(field: Field) -> &'static str {
         Field::CatWithoutSbc => "cat_without_sbc",
         Field::CatRealEstate => "cat_real_estate",
         Field::CatNone => "cat_none",
+        Field::Salutation => "salutation",
+        Field::BirthDate => "birth_date",
+        Field::AhvNumber => "ahv_number",
+        Field::LabelValues => "label_values",
+        Field::NotesExtra => "notes_extra",
         Field::Ignore => "ignore",
     }
 }

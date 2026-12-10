@@ -32,6 +32,11 @@ export const FIELD_LABELS: Record<string, string> = {
   cat_without_sbc: 'Kategorie: Ohne SBC (Ja/Nein)',
   cat_real_estate: 'Kategorie: Immog (Ja/Nein)',
   cat_none: 'Kategorie: Kein Mitglied (Ja/Nein)',
+  salutation: 'Anrede',
+  birth_date: 'Geburtsdatum',
+  ahv_number: 'AHV-Nummer',
+  label_values: 'Labels aus Werten',
+  notes_extra: 'In Bemerkungen',
   ignore: '– nicht übernehmen –',
 };
 
