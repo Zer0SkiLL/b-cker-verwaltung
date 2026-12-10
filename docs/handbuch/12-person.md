@@ -28,6 +28,17 @@ Gleich unter dem Namen steht die **Kategorie**, wie beim [Betrieb](11-betrieb.md
 - **Labels:** wie beim Betrieb, zum Beispiel „Vorstand“.
 - **Teams:** In welchen Teams die Person ist. Wählen Sie bei **Team hinzufügen…** ein Team, geben Sie wenn gewünscht eine **Rolle** ein und klicken Sie auf **Hinzufügen**. Das **×** nimmt die Person aus dem Team. Gibt es noch kein passendes Team, klicken Sie auf **Teams bearbeiten**: Die Seite [Teams](14-teams.md) öffnet sich und schlägt die Person zum Zuordnen vor.
 
+## Termine
+
+Wenn die Person bei mindestens einem Termin als Teilnehmerin eingetragen ist, zeigt ihre Seite unten den Abschnitt **Termine**. Kommt sie bei keinem Termin vor, fehlt der Abschnitt.
+
+- Die Termine sind nach Jahr geordnet, das neueste Jahr zuerst. Innerhalb eines Jahres gilt die Reihenfolge der Seite [Termine](14b-termine.md), Termine ohne Datum zuerst („Datum offen“).
+- Jede Zeile zeigt das Datum, den Namen des Termins, die Art und die Häkchen der Person: „eingeladen · anwesend · Honorar · Protokoll“, wobei nur die gesetzten erscheinen. Ist gar nichts gesetzt, steht „nicht eingeladen“.
+- Ein Klick auf den Namen öffnet den Termin auf der Seite **Termine**, im richtigen Jahr.
+- Der Abschnitt ist nur eine Anzeige. Ändern können Sie die Häkchen im Termin selbst.
+
+Eine Übersicht über alle Personen und Termine eines Jahres erhalten Sie mit **Teilnahme exportieren…** (siehe [Termine](14b-termine.md#teilnahme-exportieren)).
+
 ## Löschen
 
 **Person löschen** entfernt die Person mit allen Verknüpfungen, nach einer Rückfrage. War die Person bei Terminen dabei, nennt die Rückfrage die Anzahl: In diesen Terminen bleibt sie als Name erhalten (siehe [Termine](14b-termine.md)).

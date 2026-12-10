@@ -118,6 +118,8 @@ describe('Bildschirmfotos', () => {
     const year = await $('#appt-year');
     await year.waitForDisplayed();
     await year.selectByAttribute('value', '2027');
+    // Die Liste ist nach Gruppen gegliedert (Vorstand, LAP; die Gruppe wird beim Übertragen mitgenommen).
+    await (await $('//button[contains(@class, "group-head")][contains(normalize-space(), "Vorstand")]')).waitForDisplayed();
     // Der Eintrag zeigt „Datum · Name“; die Vorstandssitzung März 2027 ist aus 2026 übertragen und hat Teilnehmer mit ersten Einladungen.
     const entry = await $('//button[contains(normalize-space(), "Vorstandssitzung März")]');
     await entry.waitForClickable();

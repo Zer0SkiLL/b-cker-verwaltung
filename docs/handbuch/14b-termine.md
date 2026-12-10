@@ -6,7 +6,7 @@ Auf der Seite **Termine** führen Sie die Termine des Jahres: Sitzungen, Prüfun
 
 ## Jahr wählen
 
-Oben rechts wählen Sie das **Jahr**. Die Liste zeigt die Termine dieses Jahres, Termine ohne Datum zuerst unter **Datum offen**. Hinter jedem Termin steht, wie viel noch offen ist („3 offen“), oder ein Häkchen, wenn alles erledigt ist.
+Oben rechts wählen Sie das **Jahr**. Die Liste zeigt die Termine dieses Jahres, Termine ohne Datum zuerst unter **Datum offen**. Hinter jedem Termin steht, wie viel noch offen ist („3 offen“), oder ein Häkchen, wenn alles erledigt ist. Haben Sie Termine in Gruppen eingeteilt, sieht die Liste etwas anders aus (siehe den Abschnitt „Gruppen“ weiter unten).
 
 ## Termin anlegen
 
@@ -16,6 +16,7 @@ Geben Sie links unter der Liste einen Namen in **Neuer Termin** ein und klicken 
 
 - **Name:** zum Beispiel „Vorstandssitzung März“.
 - **Art:** „Prüfung“, „Anlass“ oder eine eigene Art. Bleibt das Feld leer, ist es eine Sitzung. Die Arten pflegen Sie unter **Einstellungen** › **Listen und Labels** im Tab **Termin-Arten** (siehe [Listen und Labels](15-listen-und-labels.md)).
+- **Gruppe:** Damit fassen Sie zusammengehörige Termine zusammen, zum Beispiel alle Lehrabschlussprüfungen unter „LAP“ (siehe den Abschnitt „Gruppen“ weiter unten). Leer heisst: ohne Gruppe.
 - **Repetitiv:** Kreuzen Sie das an, wenn der Termin jedes Jahr wiederkehrt. Solche Termine kommen beim Übertragen ins nächste Jahr mit (siehe unten).
 - **Datum:** im Format TT.MM.JJJJ. Das Datum muss im gewählten Jahr liegen, sonst erscheint „Das Datum liegt nicht im Jahr …“. Ohne Datum steht der Termin unter **Datum offen**.
 - **Von** und **Bis:** die Uhrzeit im Format HH:MM. Die Endzeit darf nicht vor der Startzeit liegen.
@@ -23,6 +24,18 @@ Geben Sie links unter der Liste einen Namen in **Neuer Termin** ein und klicken 
 - **Ort**
 - **Reservation bestätigt:** Haken Sie das ab, sobald der Raum oder Ort reserviert ist. Bis dahin zählt die Reservation als offen.
 - **Bemerkungen**
+
+## Gruppen
+
+Mit **Gruppe** bringen Sie Ordnung in ein Jahr mit vielen Terminen: Alle Termine mit derselben Gruppe stehen in der Liste zusammen.
+
+- **Gruppe vergeben:** Tippen Sie im Termin bei **Gruppe** einen Namen ein, zum Beispiel „LAP“ oder „Vorstand“. Das Feld schlägt Gruppen vor, die Sie schon verwendet haben. Die Gruppe wird gespeichert, sobald Sie das Feld verlassen. Leer lassen heisst: ohne Gruppe.
+- **Schreibweise:** Gibt es „LAP“ schon, und Sie tippen „lap“, übernimmt das Programm die bestehende Schreibweise „LAP“. So entstehen nie zwei Abschnitte für dieselbe Gruppe.
+- **Liste:** Für jede Gruppe gibt es einen eigenen Abschnitt mit dem Namen und der Anzahl Termine, zum Beispiel „▾ LAP (3)“, dazu „N offen“ oder ein Häkchen. Die Abschnitte sind alphabetisch geordnet, **Ohne Gruppe** steht zuletzt. Ein Klick auf die Kopfzeile klappt den Abschnitt zu oder wieder auf. Beim Start des Programms sind alle Abschnitte offen; was Sie zuklappen, bleibt zugeklappt, bis Sie das Programm schliessen. Hat das Jahr keinen Termin mit Gruppe, gibt es keine Abschnitte.
+- **Filter:** Der Filter über der Liste (siehe „Was noch offen ist“) gilt in allen Abschnitten. Abschnitte ohne passenden Termin verschwinden dann.
+- **Neuer Termin:** Er bekommt keine Gruppe, auch wenn gerade ein Termin einer Gruppe ausgewählt ist.
+- **Umbenennen:** Eine Gruppe benennen Sie um, indem Sie das Feld **Gruppe** in jedem ihrer Termine ändern.
+- **Ins nächste Jahr:** Beim Übertragen kommt die Gruppe mit (siehe unten).
 
 ## Teilnehmer hinzufügen
 
@@ -47,6 +60,15 @@ Solange die Voraussetzung fehlt, steht in der Zelle ein „–“. Nehmen Sie ei
 
 Wurde eine Person später gelöscht, bleibt sie in den alten Terminen mit ihrem Namen stehen, grau dargestellt.
 
+### Alle anwählen
+
+Über jeder der vier Spalten steht in der Kopfzeile ein Kästchen. Damit setzen oder entfernen Sie das Häkchen für alle Personen des Termins auf einmal. Das ist praktisch, wenn fast alle dabei waren: Wählen Sie erst alle an und nehmen Sie dann die Fehlenden einzeln weg.
+
+- Das Kästchen ist gesetzt, wenn bei allen Personen, bei denen das Häkchen möglich ist, schon eines steht. Es ist halb gefüllt, wenn es nur bei einigen so ist, sonst leer.
+- **Anwählen** gilt für dieselben Regeln wie einzeln: **Anwesend** setzt das Programm nur bei Eingeladenen, **Honorar überwiesen** nur bei Anwesenden. Alle anderen Personen bleiben unverändert. Gibt es niemanden, bei dem das Häkchen möglich wäre, ist das Kästchen gesperrt.
+- **Abwählen** entfernt auch die davon abhängigen Häkchen. Wenn dabei bei einer oder mehreren Personen das Honorar als überwiesen markiert war, fragt das Programm einmal nach: „Bei 3 Personen ist das Honorar als überwiesen markiert. Trotzdem entfernen?“ Mit **Entfernen** bestätigen Sie, mit **Abbrechen** bleibt alles, wie es war.
+- Ist die Datei nur lesend geöffnet, sind die Kästchen gesperrt.
+
 ## Eigene Kontrollkästchen
 
 Für Dinge, die zum ganzen Termin gehören, legen Sie unter **Eigene Kontrollkästchen** eigene Punkte an, zum Beispiel „Apéro bestellt“. Geben Sie den Namen in **Neues Kontrollkästchen** ein und klicken Sie auf **Hinzufügen**. Haken Sie den Punkt ab, wenn er erledigt ist. Das **×** löscht den Punkt wieder. Jeden Namen gibt es pro Termin nur einmal.
@@ -63,11 +85,23 @@ Im Abschnitt **Mails** wählen Sie bei **An:**, wer die Mail erhält: **Alle Tei
 
 Oben rechts steht **Ins Jahr … übertragen** (zum Beispiel **Ins Jahr 2027 übertragen**). Das Programm fragt nach, wie viele Termine übertragen werden, und legt sie im nächsten Jahr an.
 
-- **Übertragen** werden nur Termine mit dem Häkchen **Repetitiv**: mit Name, Art, Ort, den Teilnehmern und den Namen der eigenen Kontrollkästchen.
+- **Übertragen** werden nur Termine mit dem Häkchen **Repetitiv**: mit Name, Art, **Gruppe**, Ort, den Teilnehmern und den Namen der eigenen Kontrollkästchen.
 - **Leer** bleiben alle Häkchen der Teilnehmer, die Kontrollkästchen (nicht abgehakt), Datum, Uhrzeit, Reservation und Bemerkungen. Das Datum tragen Sie im neuen Jahr selbst ein.
 - **Einmalige Termine**, etwa ein Jubiläum, bleiben im alten Jahr.
 
 Sie können jederzeit nochmals auf **Ins Jahr … übertragen** klicken, zum Beispiel nachdem Sie einen weiteren Termin als repetitiv markiert haben. Dann kommt nur dazu, was im neuen Jahr noch fehlt; bereits übertragene Termine bleiben unverändert.
+
+## Teilnahme exportieren
+
+Wer war an welchen Terminen dabei? Das zeigt eine Tabelle für das ganze Jahr. Wählen Sie oben das **Jahr** und klicken Sie auf **Teilnahme exportieren…**. Das Programm fragt nach dem Speicherort; vorgeschlagen ist der Dateiname „Teilnahme 2027.xlsx“ (mit dem gewählten Jahr). Gibt es im Jahr keinen Termin, ist der Knopf gesperrt.
+
+Die Excel-Datei hat ein Blatt „Teilnahme 2027“:
+
+- **Zeilen:** Jede Person, die im Jahr bei mindestens einem Termin vorkommt, alphabetisch nach Nachname und Vorname. Personen, die später gelöscht wurden, stehen mit ihrem gespeicherten Namen in der Spalte Nachname.
+- **Spalten:** Nachname und Vorname, dann ein Termin pro Spalte in der Reihenfolge der Liste, also nach Gruppen geordnet. Die Spaltenüberschrift lautet „TT.MM. Name“, bei Terminen ohne Datum nur der Name. Gibt es Gruppen, steht über den Überschriften eine Zeile mit dem Namen der Gruppe. Ganz rechts steht die Spalte **Anwesend total** mit der Anzahl Termine, an denen die Person anwesend war.
+- **Zellen:** „anwesend“, wenn bei **Anwesend** ein Häkchen steht; sonst „eingeladen“, wenn die Person eingeladen war; sonst leer, auch wenn sie bei diesem Termin gar nicht aufgeführt ist. **Honorar überwiesen** und **Protokoll versendet** erscheinen nicht.
+
+Die AHV-Nummer ist nie in dieser Tabelle.
 
 ## Termin löschen
 
