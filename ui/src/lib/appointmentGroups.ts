@@ -50,3 +50,13 @@ export function toggleGroup(key: string): void {
     return next;
   });
 }
+
+/** Klappt einen Abschnitt auf (z. B. damit ein neu angelegter Termin sichtbar ist). */
+export function expandGroup(key: string): void {
+  collapsedGroups.update((current) => {
+    if (!current.has(key)) return current;
+    const next = new Set(current);
+    next.delete(key);
+    return next;
+  });
+}

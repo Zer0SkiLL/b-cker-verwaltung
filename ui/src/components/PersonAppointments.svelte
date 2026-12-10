@@ -10,13 +10,18 @@
 
   let items = $state<PersonAppointment[]>([]);
   let failure = $state<string | null>(null);
+  // Nur die Antwort des letzten Aufrufs zählt (Personenwechsel, neue Daten).
+  let seq = 0;
 
   async function load(current: number) {
+    const mine = ++seq;
     try {
-      items = await api.personAppointments(current);
+      const next = await api.personAppointments(current);
+      if (mine !== seq) return;
+      items = next;
       failure = null;
     } catch (err) {
-      failure = (err as Error).message;
+      if (mine === seq) failure = (err as Error).message;
     }
   }
 
@@ -30,6 +35,7 @@
 </script>
 
 {#if failure}
+  <h2>Termine</h2>
   <div class="form-error">{failure}</div>
 {:else if groups.length > 0}
   <h2>Termine</h2>

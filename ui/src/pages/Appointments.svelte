@@ -9,6 +9,7 @@
   import {
     NO_GROUP_LABEL,
     collapsedGroups,
+    expandGroup,
     groupKey,
     groupSections,
     toggleGroup,
@@ -116,12 +117,15 @@
     const name = newName.trim();
     if (!name) return;
     let created: number | null = null;
+    const input = blankInput(name);
     const ok = await act(async () => {
-      created = (await api.createAppointment(year, blankInput(name))).id;
+      created = (await api.createAppointment(year, input)).id;
     });
     if (!ok || created === null) return;
     newName = '';
     filterKey = null;
+    // Der neue Termin soll sofort zu sehen sein, auch wenn sein Abschnitt zugeklappt war.
+    expandGroup(groupKey(input.group_name));
     selectedId = created;
   }
 

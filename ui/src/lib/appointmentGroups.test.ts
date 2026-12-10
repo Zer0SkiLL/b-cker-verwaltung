@@ -3,6 +3,7 @@ import {
   NO_GROUP_KEY,
   NO_GROUP_LABEL,
   collapsedGroups,
+  expandGroup,
   groupKey,
   groupSections,
   toggleGroup,
@@ -73,4 +74,15 @@ test('Zuklapp-Zustand: zuklappen, wieder aufklappen, ohne den alten Satz zu ver�
   expect(before.has('LAP')).toBe(false);
   toggleGroup('LAP');
   expect(get(collapsedGroups).has('LAP')).toBe(false);
+});
+
+test('expandGroup klappt nur den genannten Abschnitt auf und lässt den alten Satz unverändert', () => {
+  collapsedGroups.set(new Set(['LAP', NO_GROUP_KEY]));
+  const before = get(collapsedGroups);
+  expandGroup(NO_GROUP_KEY);
+  expect([...get(collapsedGroups)]).toEqual(['LAP']);
+  expect(before.has(NO_GROUP_KEY)).toBe(true);
+  const same = get(collapsedGroups);
+  expandGroup('unbekannt');
+  expect(get(collapsedGroups)).toBe(same);
 });

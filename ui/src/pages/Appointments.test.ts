@@ -395,3 +395,18 @@ test('Teilnahme exportieren geht auch im Lesemodus', async () => {
   await screen.findByRole('button', { name: /Vorstand/ });
   expect(screen.getByRole('button', { name: 'Teilnahme exportieren…' })).toBeEnabled();
 });
+
+test('Neuer Termin klappt den zugeklappten Abschnitt „Ohne Gruppe“ auf', async () => {
+  vi.mocked(api.listAppointments).mockResolvedValue(grouped());
+  const user = userEvent.setup();
+  render(Appointments, { year: 2027 });
+  const head = await screen.findByRole('button', { name: /Ohne Gruppe \(1\)/ });
+  await user.click(head);
+  expect(head).toHaveAttribute('aria-expanded', 'false');
+  vi.mocked(api.listAppointments).mockResolvedValue([...grouped(), item(9, 'Neu', null)]);
+  vi.mocked(api.appointmentDetail).mockResolvedValue(detailOf(item(9, 'Neu', null)));
+  await user.type(screen.getByPlaceholderText('Neuer Termin'), 'Neu');
+  await user.click(screen.getByRole('button', { name: 'Anlegen' }));
+  expect(await screen.findByRole('button', { name: /Ohne Gruppe \(2\)/ })).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('button', { name: /· Neu/ })).toBeInTheDocument();
+});
