@@ -1,5 +1,7 @@
 //! Termine (Sitzungen, Prüfungen, Anlässe) eines Jahres.
 
+use std::collections::HashSet;
+
 use chrono::{Datelike, NaiveDate};
 use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
@@ -17,7 +19,7 @@ pub mod transfer;
 const ENTITY: &str = "Termin";
 
 const COLUMNS: &str = "id, year, name, kind_id, date, time_from, time_to, all_day, recurring, \
-                       location, reservation_confirmed, notes, copied_from_id";
+                       location, reservation_confirmed, notes, copied_from_id, group_name";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Appointment {
@@ -34,6 +36,8 @@ pub struct Appointment {
     pub reservation_confirmed: bool,
     pub notes: Option<String>,
     pub copied_from_id: Option<i64>,
+    /// Gruppe als Freitext; `None` heisst „ohne Gruppe“.
+    pub group_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -48,6 +52,7 @@ pub struct AppointmentInput {
     pub location: Option<String>,
     pub reservation_confirmed: bool,
     pub notes: Option<String>,
+    pub group_name: Option<String>,
 }
 
 /// Geprüfte und bereinigte Teile der Eingabe, bereit zum Speichern.
@@ -55,14 +60,15 @@ struct Checked {
     name: String,
     time_from: Option<String>,
     time_to: Option<String>,
+    group_name: Option<String>,
 }
 
 pub fn create(conn: &Connection, year: i32, input: &AppointmentInput) -> Result<Appointment> {
-    let c = check(year, input)?;
+    let c = check(conn, year, None, input)?;
     conn.execute(
         "INSERT INTO appointments(year, name, kind_id, date, time_from, time_to, all_day, \
-         recurring, location, reservation_confirmed, notes) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+         recurring, location, reservation_confirmed, notes, group_name) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
         params![
             year,
             c.name,
@@ -75,6 +81,7 @@ pub fn create(conn: &Connection, year: i32, input: &AppointmentInput) -> Result<
             clean(&input.location),
             input.reservation_confirmed,
             clean(&input.notes),
+            c.group_name,
         ],
     )?;
     get(conn, conn.last_insert_rowid())
@@ -83,11 +90,11 @@ pub fn create(conn: &Connection, year: i32, input: &AppointmentInput) -> Result<
 /// Ändert einen Termin; das Jahr bleibt unverändert.
 pub fn update(conn: &Connection, id: i64, input: &AppointmentInput) -> Result<Appointment> {
     let year = get(conn, id)?.year;
-    let c = check(year, input)?;
+    let c = check(conn, year, Some(id), input)?;
     conn.execute(
         "UPDATE appointments SET name = ?1, kind_id = ?2, date = ?3, time_from = ?4, \
          time_to = ?5, all_day = ?6, recurring = ?7, location = ?8, \
-         reservation_confirmed = ?9, notes = ?10 WHERE id = ?11",
+         reservation_confirmed = ?9, notes = ?10, group_name = ?11 WHERE id = ?12",
         params![
             c.name,
             input.kind_id,
@@ -99,6 +106,7 @@ pub fn update(conn: &Connection, id: i64, input: &AppointmentInput) -> Result<Ap
             clean(&input.location),
             input.reservation_confirmed,
             clean(&input.notes),
+            c.group_name,
             id,
         ],
     )?;
@@ -142,8 +150,54 @@ pub fn years(conn: &Connection) -> Result<Vec<i32>> {
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
-fn check(year: i32, input: &AppointmentInput) -> Result<Checked> {
+/// Alle bisher verwendeten Gruppen (alle Jahre), je einmal, alphabetisch ohne Gross/Klein.
+pub fn group_names(conn: &Connection) -> Result<Vec<String>> {
+    let mut stmt = conn.prepare(
+        "SELECT DISTINCT group_name FROM appointments WHERE group_name IS NOT NULL ORDER BY group_name",
+    )?;
+    let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+    let mut seen = HashSet::new();
+    let mut names = Vec::new();
+    for name in rows {
+        let name = name?;
+        if seen.insert(name.to_lowercase()) {
+            names.push(name);
+        }
+    }
+    names.sort_by_cached_key(|n| n.to_lowercase());
+    Ok(names)
+}
+
+/// Bereinigt die Gruppe; gibt es sie schon (ohne Gross/Klein) in einem anderen Termin,
+/// gilt deren Schreibweise. Verglichen wird in Rust, da SQLites `lower()` Umlaute nicht erfasst.
+fn canonical_group(
+    conn: &Connection,
+    group: &Option<String>,
+    own_id: Option<i64>,
+) -> Result<Option<String>> {
+    let Some(group) = clean(group) else {
+        return Ok(None);
+    };
+    let wanted = group.to_lowercase();
+    let mut stmt = conn.prepare(
+        "SELECT group_name FROM appointments WHERE group_name IS NOT NULL AND id != ?1 ORDER BY id",
+    )?;
+    let existing = stmt
+        .query_map([own_id.unwrap_or(-1)], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?
+        .into_iter()
+        .find(|g| g.to_lowercase() == wanted);
+    Ok(Some(existing.unwrap_or(group)))
+}
+
+fn check(
+    conn: &Connection,
+    year: i32,
+    own_id: Option<i64>,
+    input: &AppointmentInput,
+) -> Result<Checked> {
     let name = require_name(&input.name)?;
+    let group_name = canonical_group(conn, &input.group_name, own_id)?;
     if input.date.is_some_and(|d| d.year() != year) {
         return Err(CoreError::Validation(format!(
             "Das Datum liegt nicht im Jahr {year}."
@@ -154,6 +208,7 @@ fn check(year: i32, input: &AppointmentInput) -> Result<Checked> {
             name,
             time_from: None,
             time_to: None,
+            group_name,
         });
     }
     let time_from = normalize_opt(&input.time_from)?;
@@ -169,6 +224,7 @@ fn check(year: i32, input: &AppointmentInput) -> Result<Checked> {
         name,
         time_from,
         time_to,
+        group_name,
     })
 }
 
@@ -209,5 +265,6 @@ fn from_row(row: &Row) -> rusqlite::Result<Appointment> {
         reservation_confirmed: row.get(10)?,
         notes: row.get(11)?,
         copied_from_id: row.get(12)?,
+        group_name: row.get(13)?,
     })
 }

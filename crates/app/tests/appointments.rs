@@ -32,6 +32,7 @@ fn input(name: &str) -> AppointmentInput {
         location: None,
         reservation_confirmed: false,
         notes: None,
+        group_name: None,
     }
 }
 

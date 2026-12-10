@@ -267,10 +267,11 @@ fn mails_und_doppelte(conn: &Connection, orgs: &[i64]) -> Result<()> {
 }
 
 /// Ein Termin der Beispieldaten: Name, Art, Datum (Monat, Tag), Zeit, Ort, repetitiv, Kreis (Team oder Vorstand),
-/// Anzahl Eingeladene, Anwesende, Honorar überwiesen, Protokoll versendet.
+/// Anzahl Eingeladene, Anwesende, Honorar überwiesen, Protokoll versendet; dazu die Gruppe.
 struct Termin {
     name: &'static str,
     kind: Option<&'static str>,
+    group: Option<&'static str>,
     day: Option<(u32, u32)>,
     time: Option<(&'static str, &'static str)>,
     place: &'static str,
@@ -283,6 +284,7 @@ const TERMINE: [Termin; 4] = [
     Termin {
         name: "Vorstandssitzung März",
         kind: None,
+        group: Some("Vorstand"),
         day: Some((3, 16)),
         time: Some(("18:00", "20:00")),
         place: "Vereinslokal",
@@ -293,6 +295,7 @@ const TERMINE: [Termin; 4] = [
     Termin {
         name: "GV",
         kind: Some("Anlass"),
+        group: Some("Vorstand"),
         day: Some((5, 20)),
         time: Some(("17:00", "21:00")),
         place: "Hotel Beispiel",
@@ -303,6 +306,7 @@ const TERMINE: [Termin; 4] = [
     Termin {
         name: "LAP Praxis",
         kind: Some("Prüfung"),
+        group: Some("LAP"),
         day: Some((6, 8)),
         time: Some(("08:00", "16:00")),
         place: "Lehrbäckerei Demo",
@@ -313,6 +317,7 @@ const TERMINE: [Termin; 4] = [
     Termin {
         name: "Jubiläum 75 Jahre",
         kind: Some("Anlass"),
+        group: None,
         day: None,
         time: None,
         place: "",
@@ -344,6 +349,7 @@ fn termin_jahr(conn: &Connection, year: i32, people: &[i64]) -> Result<()> {
                 location: (!t.place.is_empty()).then(|| t.place.into()),
                 reservation_confirmed: t.day.is_some(),
                 notes: None,
+                group_name: t.group.map(Into::into),
             },
         )?;
         let circle = if t.vorstand {
@@ -403,6 +409,7 @@ fn termin_folgejahr(conn: &Connection, year: i32) -> Result<()> {
                 location: appointment.location.clone(),
                 reservation_confirmed: false,
                 notes: None,
+                group_name: appointment.group_name.clone(),
             },
         )?;
         if t.name == "Vorstandssitzung März" {

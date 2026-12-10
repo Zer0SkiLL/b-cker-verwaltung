@@ -15,6 +15,7 @@ fn input(name: &str) -> AppointmentInput {
         location: None,
         reservation_confirmed: false,
         notes: None,
+        group_name: None,
     }
 }
 
@@ -174,4 +175,67 @@ fn undated_are_ordered_purely_by_name() {
         .map(|a| a.name)
         .collect();
     assert_eq!(names, ["alpha", "Mitte", "Zeta"]);
+}
+
+fn in_group(name: &str, group: &str) -> AppointmentInput {
+    AppointmentInput {
+        group_name: Some(group.into()),
+        ..input(name)
+    }
+}
+
+#[test]
+fn group_name_is_trimmed_and_empty_is_none() {
+    let conn = test_conn();
+    let a = appointments::create(&conn, 2026, &in_group("LAP 1", "  LAP  ")).unwrap();
+    assert_eq!(a.group_name.as_deref(), Some("LAP"));
+    let b = appointments::create(&conn, 2026, &in_group("Ohne", "   ")).unwrap();
+    assert_eq!(b.group_name, None);
+    let c = appointments::update(&conn, a.id, &in_group("LAP 1", "")).unwrap();
+    assert_eq!(c.group_name, None);
+}
+
+#[test]
+fn existing_spelling_wins() {
+    let conn = test_conn();
+    appointments::create(&conn, 2026, &in_group("A", "LAP")).unwrap();
+    let b = appointments::create(&conn, 2026, &in_group("B", "lap")).unwrap();
+    assert_eq!(b.group_name.as_deref(), Some("LAP"));
+    let c = appointments::create(&conn, 2027, &in_group("C", " Lap ")).unwrap();
+    assert_eq!(c.group_name.as_deref(), Some("LAP"));
+    // Beim Ändern gewinnt ebenfalls die Schreibweise der übrigen Termine.
+    let d = appointments::create(&conn, 2026, &in_group("D", "Vorstand")).unwrap();
+    let d = appointments::update(&conn, d.id, &in_group("D", "lAp")).unwrap();
+    assert_eq!(d.group_name.as_deref(), Some("LAP"));
+}
+
+#[test]
+fn existing_spelling_wins_with_umlauts() {
+    let conn = test_conn();
+    appointments::create(&conn, 2026, &in_group("A", "Ärzte")).unwrap();
+    let b = appointments::create(&conn, 2026, &in_group("B", "ärzte")).unwrap();
+    assert_eq!(b.group_name.as_deref(), Some("Ärzte"));
+}
+
+#[test]
+fn own_spelling_can_be_changed_when_alone() {
+    let conn = test_conn();
+    let a = appointments::create(&conn, 2026, &in_group("A", "LAP")).unwrap();
+    let a = appointments::update(&conn, a.id, &in_group("A", "lap")).unwrap();
+    assert_eq!(a.group_name.as_deref(), Some("lap"));
+}
+
+#[test]
+fn group_names_lists_each_once() {
+    let conn = test_conn();
+    assert!(appointments::group_names(&conn).unwrap().is_empty());
+    appointments::create(&conn, 2026, &in_group("A", "Vorstand")).unwrap();
+    appointments::create(&conn, 2026, &in_group("B", "LAP")).unwrap();
+    appointments::create(&conn, 2027, &in_group("C", "LAP")).unwrap();
+    appointments::create(&conn, 2027, &in_group("D", "beta")).unwrap();
+    appointments::create(&conn, 2027, &input("Ohne Gruppe")).unwrap();
+    assert_eq!(
+        appointments::group_names(&conn).unwrap(),
+        vec!["beta", "LAP", "Vorstand"]
+    );
 }

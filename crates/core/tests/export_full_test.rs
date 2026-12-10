@@ -263,6 +263,7 @@ fn appointment_sheets_export_rows() {
         location: Some("Zürich".into()),
         reservation_confirmed: true,
         notes: None,
+        group_name: Some("Vorstand".into()),
     };
     let a = appointments::create(&conn, 2026, &input("Vorstand", Some(d(2026, 3, 5)))).unwrap();
     participants::add_people(&conn, a.id, &[1]).unwrap();
@@ -277,6 +278,7 @@ fn appointment_sheets_export_rows() {
             "Jahr",
             "Name",
             "Art",
+            "Gruppe",
             "Datum",
             "Von",
             "Bis",
@@ -295,6 +297,7 @@ fn appointment_sheets_export_rows() {
             "2026",
             "Vorstand",
             "Sitzung",
+            "Vorstand",
             "05.03.2026",
             "",
             "",

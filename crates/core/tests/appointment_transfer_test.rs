@@ -18,6 +18,7 @@ fn input(name: &str, recurring: bool) -> AppointmentInput {
         location: None,
         reservation_confirmed: false,
         notes: None,
+        group_name: None,
     }
 }
 
@@ -229,4 +230,26 @@ fn open_counts_without_participants() {
         }
     );
     assert_eq!(c.total(), 2);
+}
+
+#[test]
+fn transfer_copies_group() {
+    let conn = test_conn();
+    let source = AppointmentInput {
+        group_name: Some("LAP".into()),
+        ..input("LAP Praxis", true)
+    };
+    appointments::create(&conn, 2027, &source).unwrap();
+    appointments::create(&conn, 2027, &input("Vorstand", true)).unwrap();
+    transfer_year(&conn, 2027).unwrap();
+    let next = appointments::list_year(&conn, 2028).unwrap();
+    let group = |name: &str| {
+        next.iter()
+            .find(|a| a.name == name)
+            .unwrap()
+            .group_name
+            .clone()
+    };
+    assert_eq!(group("LAP Praxis").as_deref(), Some("LAP"));
+    assert_eq!(group("Vorstand"), None);
 }
