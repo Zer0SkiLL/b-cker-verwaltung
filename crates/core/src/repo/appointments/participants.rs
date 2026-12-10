@@ -5,7 +5,9 @@ use std::collections::HashSet;
 use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 
-use super::get;
+use super::{
+    from_row as from_appointment_row, get, Appointment, COLUMNS as APPOINTMENT_COLUMNS, YEAR_ORDER,
+};
 use crate::error::{CoreError, Result};
 use crate::repo::persons;
 
@@ -79,7 +81,7 @@ pub fn list(conn: &Connection, appointment_id: i64) -> Result<Vec<Participant>> 
         "SELECT {COLUMNS} FROM appointment_participants WHERE appointment_id = ?1 \
          ORDER BY person_name COLLATE NOCASE, id"
     ))?;
-    let rows = stmt.query_map([appointment_id], from_row)?;
+    let rows = stmt.query_map([appointment_id], |r| from_row_at(r, 0))?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
@@ -90,6 +92,47 @@ pub fn count_for_person(conn: &Connection, person_id: i64) -> Result<i64> {
         [person_id],
         |r| r.get(0),
     )?)
+}
+
+/// Ein Termin einer Person mit deren Häkchen darin.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PersonAppointment {
+    pub appointment: Appointment,
+    pub kind_name: Option<String>,
+    pub participant: Participant,
+}
+
+/// Alle Termine, an denen die Person teilnimmt: Jahr absteigend, innerhalb des Jahres
+/// wie auf der Termine-Seite.
+pub fn for_person(conn: &Connection, person_id: i64) -> Result<Vec<PersonAppointment>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {}, {}, k.name FROM appointment_participants p \
+         JOIN appointments a ON a.id = p.appointment_id \
+         LEFT JOIN lookup_values k ON k.id = a.kind_id \
+         WHERE p.person_id = ?1 ORDER BY a.year DESC, {YEAR_ORDER}",
+        qualified("a", APPOINTMENT_COLUMNS),
+        qualified("p", COLUMNS),
+    ))?;
+    let participant_at = APPOINTMENT_COLUMNS.split(',').count();
+    let kind_at = participant_at + COLUMNS.split(',').count();
+    let rows = stmt.query_map([person_id], |r| {
+        Ok(PersonAppointment {
+            appointment: from_appointment_row(r)?,
+            participant: from_row_at(r, participant_at)?,
+            kind_name: r.get(kind_at)?,
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+/// „a, b“ wird zu „t.a, t.b“.
+fn qualified(table: &str, columns: &str) -> String {
+    columns
+        .split(',')
+        .map(|c| format!("{table}.{}", c.trim()))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 pub fn remove(conn: &Connection, participant_id: i64) -> Result<()> {
@@ -193,7 +236,7 @@ fn get_participant(conn: &Connection, id: i64) -> Result<Participant> {
     conn.query_row(
         &format!("SELECT {COLUMNS} FROM appointment_participants WHERE id = ?1"),
         [id],
-        from_row,
+        |r| from_row_at(r, 0),
     )
     .optional()?
     .ok_or_else(|| not_found(id))
@@ -207,15 +250,16 @@ fn validation(message: &str) -> CoreError {
     CoreError::Validation(message.into())
 }
 
-fn from_row(row: &Row) -> rusqlite::Result<Participant> {
+/// Liest die Spalten von `COLUMNS`, die ab Spalte `at` der Zeile stehen.
+fn from_row_at(row: &Row, at: usize) -> rusqlite::Result<Participant> {
     Ok(Participant {
-        id: row.get(0)?,
-        appointment_id: row.get(1)?,
-        person_id: row.get(2)?,
-        person_name: row.get(3)?,
-        invited: row.get(4)?,
-        attended: row.get(5)?,
-        fee_paid: row.get(6)?,
-        minutes_sent: row.get(7)?,
+        id: row.get(at)?,
+        appointment_id: row.get(at + 1)?,
+        person_id: row.get(at + 2)?,
+        person_name: row.get(at + 3)?,
+        invited: row.get(at + 4)?,
+        attended: row.get(at + 5)?,
+        fee_paid: row.get(at + 6)?,
+        minutes_sent: row.get(at + 7)?,
     })
 }

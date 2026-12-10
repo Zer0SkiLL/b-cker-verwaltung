@@ -507,6 +507,13 @@ export interface ParticipantView {
   deleted: boolean;
 }
 
+/** Ein Termin einer Person mit ihren Häkchen darin (neuestes Jahr zuerst). */
+export interface PersonAppointment {
+  appointment: Appointment;
+  kindName: string | null;
+  participant: Participant;
+}
+
 export interface Check {
   id: number;
   appointment_id: number;

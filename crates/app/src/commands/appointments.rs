@@ -10,7 +10,9 @@ use verwaltung_core::error::Result as CoreResult;
 use verwaltung_core::repo::appointments::checks::{self, Check};
 use verwaltung_core::repo::appointments::fill;
 use verwaltung_core::repo::appointments::open::{open_counts, OpenCounts};
-use verwaltung_core::repo::appointments::participants::{self, Flag, Participant};
+use verwaltung_core::repo::appointments::participants::{
+    self, Flag, Participant, PersonAppointment,
+};
 use verwaltung_core::repo::appointments::transfer::{self, TransferPreview};
 use verwaltung_core::repo::appointments::{self as appts, Appointment, AppointmentInput};
 use verwaltung_core::repo::{lookups, persons};
@@ -288,4 +290,9 @@ pub fn appointment_group_names(s: &Session) -> AppResult<Vec<String>> {
 
 pub fn person_appointment_count(s: &Session, person_id: i64) -> AppResult<i64> {
     s.read(|c| participants::count_for_person(c, person_id))
+}
+
+/// Die Termine einer Person mit ihren Häkchen, neuestes Jahr zuerst.
+pub fn person_appointments(s: &Session, person_id: i64) -> AppResult<Vec<PersonAppointment>> {
+    s.read(|c| participants::for_person(c, person_id))
 }

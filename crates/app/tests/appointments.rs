@@ -6,8 +6,8 @@ use common::{db_path, fresh_session, org_input, who};
 use verwaltung_app::commands::appointments::{
     add_check, add_participants, appointment_detail, appointment_group_names, appointment_mail,
     appointment_years, create_appointment, list_appointments, person_appointment_count,
-    set_participant_flag, set_participant_flag_all, transfer_year, AddReport, MailAudience,
-    ParticipantSource,
+    person_appointments, set_participant_flag, set_participant_flag_all, transfer_year, AddReport,
+    MailAudience, ParticipantSource,
 };
 use verwaltung_app::session::{Session, READ_ONLY};
 use verwaltung_core::query::filter::Filter;
@@ -111,6 +111,10 @@ fn detail_shows_names_mail_and_compensation() {
     assert_eq!(d.checks.len(), 1);
     assert_eq!(d.open.checks, 1);
     assert_eq!(person_appointment_count(&s, anna).unwrap(), 1);
+    let own = person_appointments(&s, anna).unwrap();
+    assert_eq!(own.len(), 1);
+    assert_eq!(own[0].appointment.id, a.id);
+    assert_eq!(own[0].participant.person_id, Some(anna));
 }
 
 #[test]

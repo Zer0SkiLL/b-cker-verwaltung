@@ -18,6 +18,7 @@ vi.mock('../lib/api', () => ({
   updatePerson: vi.fn(async (_id: number, input: unknown) => ({ id: 7, ...(input as object) })),
   personDuplicates: vi.fn(async () => []),
   personAppointmentCount: vi.fn(async () => 0),
+  personAppointments: vi.fn(async () => []),
   sessionInfo: vi.fn(async () => null),
 }));
 vi.mock('../lib/desktop', () => ({ confirmAction: vi.fn(async () => false) }));
@@ -133,4 +134,46 @@ test('Ungültiges Geburtsdatum verhindert das Speichern mit Fehlertext', async (
   await user.click(screen.getByRole('button', { name: 'Speichern' }));
   expect(await screen.findByText('Ungültiges Datum (TT.MM.JJJJ)')).toBeInTheDocument();
   expect(api.updatePerson).not.toHaveBeenCalled();
+});
+
+function personAppointment(id: number, year: number, name: string, date: string | null, ticks: object = {}) {
+  return {
+    appointment: {
+      id, year, name, kind_id: null, date, time_from: null, time_to: null, all_day: false, recurring: false,
+      location: null, reservation_confirmed: false, notes: null, copied_from_id: null, group_name: null,
+    },
+    kindName: id === 2 ? 'GV' : null,
+    participant: {
+      id: id * 10, appointment_id: id, person_id: 7, person_name: 'Petra Muster',
+      invited: false, attended: false, fee_paid: false, minutes_sent: false, ...ticks,
+    },
+  };
+}
+
+test('Ohne Termine gibt es keinen Abschnitt „Termine“', async () => {
+  render(PersonDetail, { id: 7 });
+  await screen.findByRole('heading', { name: 'Teams' });
+  expect(api.personAppointments).toHaveBeenCalledWith(7);
+  expect(screen.queryByRole('heading', { name: 'Termine' })).not.toBeInTheDocument();
+});
+
+test('Termine stehen nach Jahr gruppiert, der Name führt zum Termin', async () => {
+  vi.mocked(api.personAppointments).mockResolvedValueOnce([
+    personAppointment(1, 2027, 'Vorstand', '2027-03-14', { invited: true, attended: true }),
+    personAppointment(2, 2026, 'Generalversammlung', null),
+    personAppointment(3, 2026, 'Protokollsitzung', '2026-01-05', { minutes_sent: true }),
+  ] as never);
+  const user = userEvent.setup();
+  render(PersonDetail, { id: 7 });
+  expect(await screen.findByRole('heading', { name: 'Termine' })).toBeInTheDocument();
+  const years = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+  expect(years).toEqual(['2027', '2026']);
+  expect(screen.getByText('14.03.')).toBeInTheDocument();
+  expect(screen.getByText('Datum offen')).toBeInTheDocument();
+  expect(screen.getByText('eingeladen · anwesend')).toBeInTheDocument();
+  expect(screen.getByText('nicht eingeladen')).toBeInTheDocument();
+  expect(screen.getByText('Protokoll')).toBeInTheDocument();
+  expect(screen.getByText('GV')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Vorstand' }));
+  expect(get(route)).toEqual({ page: 'appointments', year: 2027, id: 1 });
 });

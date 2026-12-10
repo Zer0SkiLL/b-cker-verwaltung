@@ -1,6 +1,6 @@
 // Reine Hilfen für die Seite „Termine“ (ohne Oberfläche, einzeln testbar).
 import { plural } from './importSummary';
-import type { Appointment, AppointmentListItem, OpenCounts, Participant, ParticipantFlag, TransferPreview } from './types';
+import type { Appointment, AppointmentListItem, OpenCounts, Participant, ParticipantFlag, PersonAppointment, TransferPreview } from './types';
 
 export const STANDARD_KIND = 'Sitzung';
 
@@ -111,4 +111,25 @@ export function transferNotice(from: number, p: TransferPreview): string {
   return p.skipped_existing === 0
     ? `Keine wiederkehrenden Termine im Jahr ${from}.`
     : `Alle wiederkehrenden Termine sind schon im Jahr ${p.to_year}.`;
+}
+
+/** Die gesetzten Häkchen einer Person im Termin als Text, sonst „nicht eingeladen“. */
+export function tickSummary(p: Participant): string {
+  const set = [
+    p.invited && 'eingeladen',
+    p.attended && 'anwesend',
+    p.fee_paid && 'Honorar',
+    p.minutes_sent && 'Protokoll',
+  ].filter((label): label is string => label !== false);
+  return set.length > 0 ? set.join(' · ') : 'nicht eingeladen';
+}
+
+/** Fasst aufeinanderfolgende Termine desselben Jahres zusammen; die Reihenfolge bleibt. */
+export function yearGroups(items: PersonAppointment[]): { year: number; items: PersonAppointment[] }[] {
+  return items.reduce<{ year: number; items: PersonAppointment[] }[]>((groups, item) => {
+    const last = groups[groups.length - 1];
+    return last && last.year === item.appointment.year
+      ? [...groups.slice(0, -1), { year: last.year, items: [...last.items, item] }]
+      : [...groups, { year: item.appointment.year, items: [item] }];
+  }, []);
 }

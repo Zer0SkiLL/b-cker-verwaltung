@@ -174,6 +174,7 @@ fn main() {
             appointments::transfer_year,
             appointments::appointment_mail,
             appointments::person_appointment_count,
+            appointments::person_appointments,
         ])
         .build(tauri::generate_context!())
         .expect("Programm konnte nicht gestartet werden");

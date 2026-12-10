@@ -1,9 +1,12 @@
 mod common;
+use chrono::NaiveDate;
 use common::{count, raw_person, test_conn};
 use rusqlite::Connection;
 use verwaltung_core::error::CoreError;
+use verwaltung_core::model::LookupKind;
 use verwaltung_core::repo::appointments::participants::{self, AddResult, Flag};
 use verwaltung_core::repo::appointments::{self, checks, AppointmentInput};
+use verwaltung_core::repo::lookups;
 
 fn appointment(conn: &Connection, name: &str) -> i64 {
     let input = AppointmentInput {
@@ -297,4 +300,102 @@ fn set_all_unknown_appointment_is_not_found() {
     let conn = test_conn();
     let err = participants::set_flag_all(&conn, 9999, Flag::Invited, true).unwrap_err();
     assert!(matches!(err, CoreError::NotFound { .. }));
+}
+
+fn placed(
+    conn: &Connection,
+    year: i32,
+    name: &str,
+    date: Option<&str>,
+    all_day: bool,
+    time_from: Option<&str>,
+    kind_id: Option<i64>,
+) -> i64 {
+    let input = AppointmentInput {
+        name: name.into(),
+        kind_id,
+        date: date.map(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").unwrap()),
+        time_from: time_from.map(Into::into),
+        time_to: None,
+        all_day,
+        recurring: false,
+        location: None,
+        reservation_confirmed: false,
+        notes: None,
+        group_name: None,
+    };
+    appointments::create(conn, year, &input).unwrap().id
+}
+
+#[test]
+fn for_person_sorted_newest_year_first() {
+    let conn = test_conn();
+    let person = raw_person(&conn, "Muster");
+    let other = raw_person(&conn, "Anders");
+    let kind = lookups::find_or_create(&conn, LookupKind::AppointmentKind, "Anlass")
+        .unwrap()
+        .id;
+    let a2025 = placed(&conn, 2025, "Alt", Some("2025-05-01"), false, None, None);
+    let open_b = placed(&conn, 2026, "Zweiter ohne Datum", None, false, None, None);
+    let open_a = placed(&conn, 2026, "Erster ohne Datum", None, false, None, None);
+    let late = placed(
+        &conn,
+        2026,
+        "Spät",
+        Some("2026-03-01"),
+        false,
+        Some("18:00"),
+        Some(kind),
+    );
+    let early = placed(
+        &conn,
+        2026,
+        "Früh",
+        Some("2026-03-01"),
+        false,
+        Some("08:00"),
+        None,
+    );
+    let all_day = placed(
+        &conn,
+        2026,
+        "Ganztags",
+        Some("2026-03-01"),
+        true,
+        None,
+        None,
+    );
+    let earlier = placed(
+        &conn,
+        2026,
+        "Früher Tag",
+        Some("2026-02-01"),
+        false,
+        None,
+        None,
+    );
+    let not_member = placed(&conn, 2026, "Ohne sie", None, false, None, None);
+    for id in [a2025, open_b, open_a, late, early, all_day, earlier] {
+        participants::add_people(&conn, id, &[person]).unwrap();
+    }
+    participants::add_people(&conn, not_member, &[other]).unwrap();
+    let flags = participants::list(&conn, late).unwrap()[0].id;
+    participants::set_flag(&conn, flags, Flag::Invited, true).unwrap();
+
+    let rows = participants::for_person(&conn, person).unwrap();
+
+    let ids: Vec<i64> = rows.iter().map(|r| r.appointment.id).collect();
+    assert_eq!(ids, [open_a, open_b, earlier, all_day, early, late, a2025]);
+    let late_row = rows.iter().find(|r| r.appointment.id == late).unwrap();
+    assert_eq!(late_row.kind_name.as_deref(), Some("Anlass"));
+    assert!(late_row.participant.invited);
+    assert_eq!(late_row.participant.person_id, Some(person));
+    assert_eq!(rows[0].kind_name, None);
+}
+
+#[test]
+fn for_person_without_appointments_is_empty() {
+    let conn = test_conn();
+    let person = raw_person(&conn, "Muster");
+    assert!(participants::for_person(&conn, person).unwrap().is_empty());
 }

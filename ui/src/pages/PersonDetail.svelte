@@ -7,6 +7,7 @@
   import LabelAssignments from '../components/LabelAssignments.svelte';
   import CategoryPicker from '../components/CategoryPicker.svelte';
   import MembershipList from '../components/MembershipList.svelte';
+  import PersonAppointments from '../components/PersonAppointments.svelte';
   import PersonFields from '../components/PersonFields.svelte';
   import TeamAssignments from '../components/TeamAssignments.svelte';
   import * as api from '../lib/api';
@@ -140,4 +141,5 @@
   <h2>Teams</h2>
   <TeamAssignments personId={id} assigned={detail.teams} teams={options.teams} {readOnly} />
   <div><button class="link" onclick={() => navigate({ page: 'teams', personId: id })}>Teams bearbeiten</button></div>
+  <PersonAppointments personId={id} />
 {/if}

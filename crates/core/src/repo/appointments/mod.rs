@@ -130,14 +130,17 @@ pub fn delete(conn: &Connection, id: i64) -> Result<()> {
     Ok(())
 }
 
-/// Termine eines Jahres: erst die ohne Datum (nur nach Name), dann nach Datum,
-/// ganztags vor Uhrzeit.
+/// Reihenfolge der Termine innerhalb eines Jahres (Tabelle als `a` benannt): erst die ohne
+/// Datum (nur nach Name), dann nach Datum, ganztags vor Uhrzeit. Gilt für die Termine-Seite
+/// und die Termine einer Person.
+const YEAR_ORDER: &str = "a.date IS NOT NULL, a.date, \
+     CASE WHEN a.date IS NULL THEN 0 ELSE a.all_day END DESC, \
+     CASE WHEN a.date IS NULL THEN NULL ELSE a.time_from END, a.name COLLATE NOCASE";
+
+/// Termine eines Jahres in der Reihenfolge von [`YEAR_ORDER`].
 pub fn list_year(conn: &Connection, year: i32) -> Result<Vec<Appointment>> {
     let mut stmt = conn.prepare(&format!(
-        "SELECT {COLUMNS} FROM appointments WHERE year = ?1 \
-         ORDER BY date IS NOT NULL, date, \
-         CASE WHEN date IS NULL THEN 0 ELSE all_day END DESC, \
-         CASE WHEN date IS NULL THEN NULL ELSE time_from END, name COLLATE NOCASE"
+        "SELECT {COLUMNS} FROM appointments a WHERE a.year = ?1 ORDER BY {YEAR_ORDER}"
     ))?;
     let rows = stmt.query_map([year], from_row)?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)

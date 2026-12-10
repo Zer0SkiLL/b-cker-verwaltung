@@ -6,13 +6,15 @@ import {
   kindLabel,
   OPEN_LABELS,
   splitUndated,
+  tickSummary,
+  yearGroups,
   transferNotice,
   transferQuestion,
   STANDARD_KIND,
   whenLabel,
   yearTotals,
 } from './appointments';
-import type { Appointment, AppointmentListItem, OpenCounts, Participant } from './types';
+import type { Appointment, AppointmentListItem, OpenCounts, Participant, PersonAppointment } from './types';
 
 const NONE: OpenCounts = { reservation: 0, invitation: 0, fee: 0, minutes: 0, checks: 0 };
 
@@ -175,5 +177,45 @@ describe('Jahreswechsel-Texte', () => {
     expect(transferNotice(2027, { to_year: 2028, create: 0, skipped_existing: 2 })).toBe(
       'Alle wiederkehrenden Termine sind schon im Jahr 2028.',
     );
+  });
+});
+
+describe('tickSummary', () => {
+  const none = { invited: false, attended: false, fee_paid: false, minutes_sent: false };
+
+  test('nennt die gesetzten Häkchen in fester Reihenfolge', () => {
+    expect(tickSummary(participant({ invited: true, attended: true, fee_paid: true, minutes_sent: true }))).toBe(
+      'eingeladen · anwesend · Honorar · Protokoll',
+    );
+    expect(tickSummary(participant({ ...none, invited: true, attended: true }))).toBe('eingeladen · anwesend');
+    expect(tickSummary(participant({ ...none, invited: true, minutes_sent: true }))).toBe('eingeladen · Protokoll');
+  });
+
+  test('nur Protokoll gesetzt', () => {
+    expect(tickSummary(participant({ ...none, minutes_sent: true }))).toBe('Protokoll');
+  });
+
+  test('nichts gesetzt heisst nicht eingeladen', () => {
+    expect(tickSummary(participant(none))).toBe('nicht eingeladen');
+  });
+});
+
+describe('yearGroups', () => {
+  const row = (id: number, year: number): PersonAppointment => ({
+    appointment: appointment({ id, year }),
+    kindName: null,
+    participant: participant({ appointment_id: id }),
+  });
+
+  test('gruppiert aufeinanderfolgende Jahre und behält die Reihenfolge', () => {
+    const groups = yearGroups([row(1, 2027), row(2, 2027), row(3, 2026)]);
+    expect(groups.map((g) => [g.year, g.items.map((i) => i.appointment.id)])).toEqual([
+      [2027, [1, 2]],
+      [2026, [3]],
+    ]);
+  });
+
+  test('leer bleibt leer', () => {
+    expect(yearGroups([])).toEqual([]);
   });
 });

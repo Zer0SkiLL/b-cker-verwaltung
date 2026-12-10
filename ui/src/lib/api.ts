@@ -180,6 +180,8 @@ export const appointmentMail = (id: number, audience: T.MailAudience) =>
   call<T.AppointmentMail>('appointment_mail', { id, audience });
 export const personAppointmentCount = (personId: number) =>
   call<number>('person_appointment_count', { personId });
+export const personAppointments = (personId: number) =>
+  call<T.PersonAppointment[]>('person_appointments', { personId });
 
 // Sicherung, Export, Import
 export const backupOverview = () => call<T.BackupOverview>('backup_overview');
