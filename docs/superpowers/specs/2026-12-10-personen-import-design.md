@@ -47,7 +47,7 @@ Reto hat A gewählt (2026-12-10), mit einer allgemeinen Zuordnung „Spaltenwert
 
 ## Entscheide
 
-### 1. Neue Felder bei Personen (Migration `0006_person_birth_ahv.sql`)
+### 1. Neue Felder bei Personen (Migration `0006`, gemeinsam mit `appointments.group_name` aus dem Termine-Nachtrag)
 
 ```sql
 ALTER TABLE persons ADD COLUMN birth_date TEXT;   -- ISO
@@ -95,7 +95,7 @@ Neue Felder und Kopfzeilen (ohne Gross/Klein):
 
 Bestehend und passend: name, vorname, strasse, plz, ort, telefon, mail, bemerkungen.
 
-- **In Bemerkungen**: Der Inhalt kommt als Zeile „{Kopfzeile}: {Wert}“ in die Bemerkungen. Für „Mitglied Verband“ vorbelegt, bis das Sekretariat sagt, was der Wert bedeutet (Rückfrage offen). Mehrere Spalten dürfen dieses Feld haben (Ausnahme von „erste Spalte gilt“).
+- **In Bemerkungen**: Der Inhalt kommt als Zeile „{Kopfzeile}: {Wert}“ in die Bemerkungen. Für „Mitglied Verband“ vorbelegt (Kantonalverband; das Sekretariat will ihn nur als Info behalten). Mehrere Spalten dürfen dieses Feld haben (Ausnahme von „erste Spalte gilt“).
 - Geburtsdatum wird mit den bestehenden Datumsregeln gelesen (Excel-Datum oder „18.09.1987“).
 
 ### 4. Labels aus Werten
@@ -173,9 +173,9 @@ Nach Zuordnung und Vorschau zeigt die Seite den Schritt **3. Abgleich**. Für je
 
 Neue Funktion und Migration → Minor (0.11.0), zusammen mit den Termine-Wünschen derselben Mail, falls diese bis dahin fertig sind.
 
-## Offene Rückfragen ans Sekretariat
+## Rückfragen ans Sekretariat (beantwortet 2026-12-10)
 
-- **Mitglied Verband** (Werte wie „TG“, „kein Mitglied“): Was bedeutet der Wert, und soll er irgendwo hin (z.B. Label pro Kantonalverband)? Bis zur Antwort: in die Bemerkungen.
+- **Mitglied Verband** (Werte wie „TG“, „kein Mitglied“) ist der Kantonalverband. „Ich brauche ihn eigentlich nicht, möchte die Info aber behalten“ → Bemerkungen („Mitglied Verband: TG“), wie in Abschnitt 3 vorgesehen.
 
 ## Dem Bauer überlassen
 
