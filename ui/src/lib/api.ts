@@ -164,6 +164,8 @@ export const removeParticipant = (participantId: number) =>
   call<void>('remove_participant', { participantId });
 export const setParticipantFlag = (participantId: number, flag: T.ParticipantFlag, value: boolean) =>
   call<T.Participant>('set_participant_flag', { participantId, flag, value });
+export const setParticipantFlagAll = (appointmentId: number, flag: T.ParticipantFlag, value: boolean) =>
+  call<number>('set_participant_flag_all', { appointmentId, flag, value });
 export const addCheck = (appointmentId: number, name: string) =>
   call<T.Check>('add_check', { appointmentId, name });
 export const renameCheck = (id: number, name: string) => call<T.Check>('rename_check', { id, name });

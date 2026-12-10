@@ -79,6 +79,16 @@ pub fn set_participant_flag(
 }
 
 #[tauri::command(async)]
+pub fn set_participant_flag_all(
+    state: State<AppState>,
+    appointment_id: i64,
+    flag: Flag,
+    value: bool,
+) -> AppResult<usize> {
+    state.with(|s| ap::set_participant_flag_all(s, appointment_id, flag, value))
+}
+
+#[tauri::command(async)]
 pub fn add_check(state: State<AppState>, appointment_id: i64, name: String) -> AppResult<Check> {
     state.with(|s| ap::add_check(s, appointment_id, &name))
 }

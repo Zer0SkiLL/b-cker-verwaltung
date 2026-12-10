@@ -201,6 +201,15 @@ pub fn set_participant_flag(
     s.write(|c| participants::set_flag(c, participant_id, flag, value))
 }
 
+pub fn set_participant_flag_all(
+    s: &mut Session,
+    appointment_id: i64,
+    flag: Flag,
+    value: bool,
+) -> AppResult<usize> {
+    s.write(|c| participants::set_flag_all(c, appointment_id, flag, value))
+}
+
 pub fn add_check(s: &mut Session, appointment_id: i64, name: &str) -> AppResult<Check> {
     s.write(|c| checks::add(c, appointment_id, name))
 }

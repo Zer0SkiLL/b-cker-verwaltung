@@ -1,6 +1,6 @@
 // Reine Hilfen für die Seite „Termine“ (ohne Oberfläche, einzeln testbar).
 import { plural } from './importSummary';
-import type { Appointment, AppointmentListItem, OpenCounts, Participant, TransferPreview } from './types';
+import type { Appointment, AppointmentListItem, OpenCounts, Participant, ParticipantFlag, TransferPreview } from './types';
 
 export const STANDARD_KIND = 'Sitzung';
 
@@ -61,6 +61,37 @@ export function filterOpen(items: AppointmentListItem[], key: OpenKey | null): A
 /** Wer Einladung oder Anwesenheit wegnimmt, verliert dabei ein bereits bezahltes Honorar. */
 export function feeNeedsConfirm(p: Participant, _flag: 'Invited' | 'Attended', value: boolean): boolean {
   return !value && p.fee_paid;
+}
+
+export type HeaderState = 'all' | 'some' | 'none' | 'disabled';
+
+const FLAG_FIELD: Record<ParticipantFlag, 'invited' | 'attended' | 'fee_paid' | 'minutes_sent'> = {
+  Invited: 'invited',
+  Attended: 'attended',
+  FeePaid: 'fee_paid',
+  MinutesSent: 'minutes_sent',
+};
+
+/** Darf das Häkchen in dieser Zeile gesetzt werden? Anwesend braucht Einladung, Honorar Anwesenheit. */
+function canSet(p: Participant, flag: ParticipantFlag): boolean {
+  if (flag === 'Attended') return p.invited;
+  if (flag === 'FeePaid') return p.attended;
+  return true;
+}
+
+/** Zustand des Kopf-Kästchens einer Spalte; nur Zeilen zählen, in denen das Häkchen erlaubt ist. */
+export function headerState(rows: Participant[], flag: ParticipantFlag): HeaderState {
+  const allowed = rows.filter((p) => canSet(p, flag));
+  if (allowed.length === 0) return 'disabled';
+  const set = allowed.filter((p) => p[FLAG_FIELD[flag]]).length;
+  if (set === allowed.length) return 'all';
+  return set === 0 ? 'none' : 'some';
+}
+
+/** Wie viele bezahlte Honorare gehen verloren, wenn das Häkchen bei allen entfernt wird? */
+export function feeLossCount(rows: Participant[], flag: ParticipantFlag, value: boolean): number {
+  if (value || flag === 'MinutesSent') return 0;
+  return rows.filter((p) => p.fee_paid).length;
 }
 
 /** Rückfrage vor dem Jahreswechsel, in Einzahl oder Mehrzahl. */

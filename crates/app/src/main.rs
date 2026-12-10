@@ -165,6 +165,7 @@ fn main() {
             appointments::add_participants,
             appointments::remove_participant,
             appointments::set_participant_flag,
+            appointments::set_participant_flag_all,
             appointments::add_check,
             appointments::rename_check,
             appointments::set_check_done,

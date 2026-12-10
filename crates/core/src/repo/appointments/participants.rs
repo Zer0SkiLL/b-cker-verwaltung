@@ -111,42 +111,82 @@ pub fn set_flag(
     flag: Flag,
     value: bool,
 ) -> Result<Participant> {
-    let mut p = get_participant(conn, participant_id)?;
+    let current = get_participant(conn, participant_id)?;
+    check_allowed(&current, flag, value)?;
+    let p = apply_flag(&current, flag, value);
+    save_flags(conn, &p)?;
+    Ok(p)
+}
+
+/// Setzt ein Häkchen bei allen Teilnehmern eines Termins, nach denselben Regeln wie
+/// `set_flag`: Zeilen, bei denen das Setzen nicht erlaubt ist, bleiben unverändert.
+/// Alles in einer Transaktion; Rückgabe ist die Anzahl tatsächlich geänderter Zeilen.
+pub fn set_flag_all(
+    conn: &Connection,
+    appointment_id: i64,
+    flag: Flag,
+    value: bool,
+) -> Result<usize> {
+    get(conn, appointment_id)?;
+    let tx = conn.unchecked_transaction()?;
+    let mut changed = 0;
+    for current in list(&tx, appointment_id)? {
+        if check_allowed(&current, flag, value).is_err() {
+            continue;
+        }
+        let next = apply_flag(&current, flag, value);
+        if next != current {
+            save_flags(&tx, &next)?;
+            changed += 1;
+        }
+    }
+    tx.commit()?;
+    Ok(changed)
+}
+
+/// Voraussetzungen fürs Setzen: Anwesend braucht Einladung, Honorar Anwesenheit.
+fn check_allowed(p: &Participant, flag: Flag, value: bool) -> Result<()> {
     match (flag, value) {
-        (Flag::Invited, v) => {
-            p.invited = v;
-            if !v {
+        (Flag::Attended, true) if !p.invited => {
+            Err(validation("Anwesend setzt eine Einladung voraus."))
+        }
+        (Flag::FeePaid, true) if !p.attended => {
+            Err(validation("Honorar setzt Anwesenheit voraus."))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Neue Häkchen einer Zeile; das Entfernen nimmt die abhängigen Häkchen mit.
+fn apply_flag(current: &Participant, flag: Flag, value: bool) -> Participant {
+    let mut p = current.clone();
+    match flag {
+        Flag::Invited => {
+            p.invited = value;
+            if !value {
                 p.attended = false;
                 p.fee_paid = false;
             }
         }
-        (Flag::Attended, true) if !p.invited => {
-            return Err(validation("Anwesend setzt eine Einladung voraus."));
-        }
-        (Flag::Attended, v) => {
-            p.attended = v;
-            if !v {
+        Flag::Attended => {
+            p.attended = value;
+            if !value {
                 p.fee_paid = false;
             }
         }
-        (Flag::FeePaid, true) if !p.attended => {
-            return Err(validation("Honorar setzt Anwesenheit voraus."));
-        }
-        (Flag::FeePaid, v) => p.fee_paid = v,
-        (Flag::MinutesSent, v) => p.minutes_sent = v,
+        Flag::FeePaid => p.fee_paid = value,
+        Flag::MinutesSent => p.minutes_sent = value,
     }
+    p
+}
+
+fn save_flags(conn: &Connection, p: &Participant) -> Result<()> {
     conn.execute(
         "UPDATE appointment_participants SET invited = ?1, attended = ?2, fee_paid = ?3, \
          minutes_sent = ?4 WHERE id = ?5",
-        params![
-            p.invited,
-            p.attended,
-            p.fee_paid,
-            p.minutes_sent,
-            participant_id
-        ],
+        params![p.invited, p.attended, p.fee_paid, p.minutes_sent, p.id],
     )?;
-    Ok(p)
+    Ok(())
 }
 
 fn get_participant(conn: &Connection, id: i64) -> Result<Participant> {

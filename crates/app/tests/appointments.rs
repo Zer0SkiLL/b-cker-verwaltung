@@ -6,7 +6,8 @@ use common::{db_path, fresh_session, org_input, who};
 use verwaltung_app::commands::appointments::{
     add_check, add_participants, appointment_detail, appointment_group_names, appointment_mail,
     appointment_years, create_appointment, list_appointments, person_appointment_count,
-    set_participant_flag, transfer_year, AddReport, MailAudience, ParticipantSource,
+    set_participant_flag, set_participant_flag_all, transfer_year, AddReport, MailAudience,
+    ParticipantSource,
 };
 use verwaltung_app::session::{Session, READ_ONLY};
 use verwaltung_core::query::filter::Filter;
@@ -221,6 +222,29 @@ fn writes_fail_read_only() {
     let mut ben = Session::default();
     ben.open(&db_path(dir.path()), &who("ben")).unwrap();
     let err = create_appointment(&mut ben, 2026, &input("X")).unwrap_err();
+    assert_eq!(err.0, READ_ONLY);
+}
+
+#[test]
+fn set_flag_all_writes_and_fails_read_only() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = fresh_session(dir.path());
+    let a = create_appointment(&mut s, 2026, &input("Vorstand")).unwrap();
+    let p1 = person(&mut s, "Anna", "Eins", None, None);
+    let p2 = person(&mut s, "Beat", "Zwei", None, None);
+    for id in [p1, p2] {
+        add_participants(&mut s, a.id, &ParticipantSource::Person { id }, today()).unwrap();
+    }
+    assert_eq!(
+        set_participant_flag_all(&mut s, a.id, Flag::Invited, true).unwrap(),
+        2
+    );
+    let detail = verwaltung_app::commands::appointments::appointment_detail(&s, a.id).unwrap();
+    assert!(detail.participants.iter().all(|v| v.participant.invited));
+
+    let mut ben = Session::default();
+    ben.open(&db_path(dir.path()), &who("ben")).unwrap();
+    let err = set_participant_flag_all(&mut ben, a.id, Flag::Invited, false).unwrap_err();
     assert_eq!(err.0, READ_ONLY);
 }
 

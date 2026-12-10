@@ -1,6 +1,8 @@
 import {
+  feeLossCount,
   feeNeedsConfirm,
   filterOpen,
+  headerState,
   kindLabel,
   OPEN_LABELS,
   splitUndated,
@@ -102,6 +104,55 @@ test('feeNeedsConfirm nur beim Entfernen mit bezahltem Honorar', () => {
   expect(feeNeedsConfirm(paid, 'Attended', false)).toBe(true);
   expect(feeNeedsConfirm(paid, 'Attended', true)).toBe(false);
   expect(feeNeedsConfirm(participant(), 'Attended', false)).toBe(false);
+});
+
+describe('headerState', () => {
+  const rows = (...over: Partial<Participant>[]) => over.map((o, i) => participant({ id: i + 1, ...o }));
+
+  test('Eingeladen und Protokoll zählen alle Zeilen', () => {
+    expect(headerState(rows({ invited: false }, { invited: false }), 'Invited')).toBe('none');
+    expect(headerState(rows({ invited: true }, { invited: false }), 'Invited')).toBe('some');
+    expect(headerState(rows({ invited: true }, { invited: true }), 'Invited')).toBe('all');
+    expect(headerState(rows({ minutes_sent: true }, { minutes_sent: false }), 'MinutesSent')).toBe('some');
+  });
+
+  test('Anwesend zählt nur Eingeladene', () => {
+    const r = rows({ invited: true, attended: true }, { invited: true, attended: false }, { invited: false, attended: false });
+    expect(headerState(r, 'Attended')).toBe('some');
+    expect(headerState(rows({ invited: true, attended: true }, { invited: false, attended: false }), 'Attended')).toBe('all');
+  });
+
+  test('Honorar zählt nur Anwesende', () => {
+    const r = rows({ attended: true, fee_paid: true }, { attended: false, fee_paid: false });
+    expect(headerState(r, 'FeePaid')).toBe('all');
+    expect(headerState(rows({ attended: true, fee_paid: false }), 'FeePaid')).toBe('none');
+  });
+
+  test('ohne erlaubte Zeile gesperrt, auch ohne Teilnehmer', () => {
+    expect(headerState(rows({ invited: false }), 'Attended')).toBe('disabled');
+    expect(headerState(rows({ attended: false }), 'FeePaid')).toBe('disabled');
+    expect(headerState([], 'Invited')).toBe('disabled');
+  });
+});
+
+describe('feeLossCount', () => {
+  const rows = [
+    participant({ id: 1, fee_paid: true }),
+    participant({ id: 2, fee_paid: true }),
+    participant({ id: 3, fee_paid: false }),
+  ];
+
+  test('zählt bezahlte Honorare, die das Entfernen träfe', () => {
+    expect(feeLossCount(rows, 'Invited', false)).toBe(2);
+    expect(feeLossCount(rows, 'Attended', false)).toBe(2);
+    expect(feeLossCount(rows, 'FeePaid', false)).toBe(2);
+  });
+
+  test('Setzen und Protokoll verlieren kein Honorar', () => {
+    expect(feeLossCount(rows, 'Invited', true)).toBe(0);
+    expect(feeLossCount(rows, 'FeePaid', true)).toBe(0);
+    expect(feeLossCount(rows, 'MinutesSent', false)).toBe(0);
+  });
 });
 
 describe('Jahreswechsel-Texte', () => {

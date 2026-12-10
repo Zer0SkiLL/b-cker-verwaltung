@@ -196,3 +196,105 @@ fn deleting_appointment_removes_participants_and_checks() {
     assert_eq!(count(&conn, "appointment_checks"), 0);
     assert_eq!(count(&conn, "persons"), 1);
 }
+
+fn three_participants(conn: &Connection) -> (i64, Vec<i64>) {
+    let a = appointment(conn, "Vorstand");
+    let people: Vec<i64> = ["Bäcker", "Müller", "Zeller"]
+        .iter()
+        .map(|n| raw_person(conn, n))
+        .collect();
+    participants::add_people(conn, a, &people).unwrap();
+    let ids = participants::list(conn, a)
+        .unwrap()
+        .into_iter()
+        .map(|p| p.id)
+        .collect();
+    (a, ids)
+}
+
+#[test]
+fn set_all_attended_only_on_invited() {
+    let conn = test_conn();
+    let (a, ids) = three_participants(&conn);
+    participants::set_flag(&conn, ids[0], Flag::Invited, true).unwrap();
+    participants::set_flag(&conn, ids[1], Flag::Invited, true).unwrap();
+    let n = participants::set_flag_all(&conn, a, Flag::Attended, true).unwrap();
+    assert_eq!(n, 2);
+    let rows = participants::list(&conn, a).unwrap();
+    assert_eq!(
+        rows.iter().map(|p| p.attended).collect::<Vec<_>>(),
+        [true, true, false]
+    );
+    // zweiter Lauf ändert nichts mehr
+    assert_eq!(
+        participants::set_flag_all(&conn, a, Flag::Attended, true).unwrap(),
+        0
+    );
+}
+
+#[test]
+fn set_all_fee_only_on_attended() {
+    let conn = test_conn();
+    let (a, ids) = three_participants(&conn);
+    participants::set_flag_all(&conn, a, Flag::Invited, true).unwrap();
+    participants::set_flag(&conn, ids[2], Flag::Attended, true).unwrap();
+    let n = participants::set_flag_all(&conn, a, Flag::FeePaid, true).unwrap();
+    assert_eq!(n, 1);
+    let rows = participants::list(&conn, a).unwrap();
+    assert_eq!(
+        rows.iter().map(|p| p.fee_paid).collect::<Vec<_>>(),
+        [false, false, true]
+    );
+}
+
+#[test]
+fn unset_all_invited_clears_attended_and_fee() {
+    let conn = test_conn();
+    let (a, ids) = three_participants(&conn);
+    participants::set_flag_all(&conn, a, Flag::Invited, true).unwrap();
+    participants::set_flag_all(&conn, a, Flag::Attended, true).unwrap();
+    participants::set_flag_all(&conn, a, Flag::FeePaid, true).unwrap();
+    participants::set_flag(&conn, ids[0], Flag::MinutesSent, true).unwrap();
+    let n = participants::set_flag_all(&conn, a, Flag::Invited, false).unwrap();
+    assert_eq!(n, 3);
+    for p in participants::list(&conn, a).unwrap() {
+        assert!(!p.invited && !p.attended && !p.fee_paid);
+    }
+    assert!(participants::list(&conn, a).unwrap()[0].minutes_sent);
+}
+
+#[test]
+fn set_all_counts_rows_of_deleted_persons() {
+    let conn = test_conn();
+    let (a, _) = three_participants(&conn);
+    conn.execute(
+        "DELETE FROM persons WHERE id = (SELECT person_id FROM appointment_participants \
+         WHERE appointment_id = ?1 AND person_name = 'Müller')",
+        [a],
+    )
+    .unwrap();
+    let n = participants::set_flag_all(&conn, a, Flag::MinutesSent, true).unwrap();
+    assert_eq!(n, 3);
+    let rows = participants::list(&conn, a).unwrap();
+    assert!(rows.iter().any(|p| p.person_id.is_none()));
+    assert!(rows.iter().all(|p| p.minutes_sent));
+}
+
+#[test]
+fn set_all_only_touches_the_given_appointment() {
+    let conn = test_conn();
+    let (a, _) = three_participants(&conn);
+    let (b, _) = three_participants(&conn);
+    participants::set_flag_all(&conn, a, Flag::Invited, true).unwrap();
+    assert!(participants::list(&conn, b)
+        .unwrap()
+        .iter()
+        .all(|p| !p.invited));
+}
+
+#[test]
+fn set_all_unknown_appointment_is_not_found() {
+    let conn = test_conn();
+    let err = participants::set_flag_all(&conn, 9999, Flag::Invited, true).unwrap_err();
+    assert!(matches!(err, CoreError::NotFound { .. }));
+}
