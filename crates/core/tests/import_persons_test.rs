@@ -1,4 +1,5 @@
 //! Spaltenzuordnung für die Expertenliste (Modus „Personen hinzufügen“), fiktive Kopfzeilen.
+mod common;
 use verwaltung_core::import::mapping::{persons_mode_fields, Field, Mapping};
 
 /// Kopfzeilen der Expertenliste, wie sie in der Datei stehen.
@@ -422,5 +423,245 @@ mod plan {
             &LabelMap::new(),
         );
         assert!(p.report.is_empty());
+    }
+}
+
+// ---------- Abgleich mit bestehenden Personen ----------
+
+mod matching {
+    use std::collections::BTreeMap;
+
+    use chrono::NaiveDate;
+    use rusqlite::Connection;
+    use verwaltung_core::import::matching::{check_decisions, match_rows, Decision, RowMatch};
+    use verwaltung_core::import::persons_plan::{PersonsPlan, PlannedRow};
+    use verwaltung_core::repo::affiliations::{self, AffiliationInput};
+    use verwaltung_core::repo::organisations::{self, OrganisationInput};
+    use verwaltung_core::repo::persons::{self, PersonInput};
+
+    use crate::common::{d, function, test_conn};
+
+    const STALE: &str =
+        "Die Adresskartei hat sich seit der Vorschau geändert. Bitte erneut prüfen.";
+    const TWICE: &str = "Eine Person kann nur von einer Zeile ergänzt werden.";
+
+    fn today() -> NaiveDate {
+        d(2026, 12, 10)
+    }
+
+    fn input(first: Option<&str>, last: &str) -> PersonInput {
+        PersonInput {
+            first_name: first.map(Into::into),
+            last_name: last.into(),
+            ..Default::default()
+        }
+    }
+
+    fn add(conn: &Connection, first: Option<&str>, last: &str) -> i64 {
+        persons::create(conn, &input(first, last)).unwrap().id
+    }
+
+    fn plan(rows: &[(Option<&str>, &str)]) -> PersonsPlan {
+        PersonsPlan {
+            data_rows: rows.len(),
+            rows: rows
+                .iter()
+                .enumerate()
+                .map(|(i, (first, last))| PlannedRow {
+                    line: i + 2,
+                    input: input(*first, last),
+                    label_ids: vec![],
+                    extra_notes: vec![],
+                })
+                .collect(),
+            ..Default::default()
+        }
+    }
+
+    fn ids(m: &RowMatch) -> Vec<i64> {
+        m.candidates.iter().map(|c| c.id).collect()
+    }
+
+    #[test]
+    fn one_hit_defaults_to_merge() {
+        let conn = test_conn();
+        let id = add(&conn, Some("Anna"), "Muster");
+        add(&conn, Some("Beat"), "Beispiel");
+        let m = match_rows(&conn, &plan(&[(Some("Anna"), "Muster")]), today()).unwrap();
+        assert_eq!(m.len(), 1);
+        assert_eq!(m[0].line, 2);
+        assert_eq!(ids(&m[0]), vec![id]);
+        assert_eq!(m[0].default, Decision::Merge { id });
+        assert_eq!(m[0].candidates[0].display_name, "Anna Muster");
+    }
+
+    #[test]
+    fn rows_without_a_hit_do_not_appear() {
+        let conn = test_conn();
+        add(&conn, Some("Anna"), "Muster");
+        let p = plan(&[(Some("Neu"), "Person"), (Some("Anna"), "Muster")]);
+        let m = match_rows(&conn, &p, today()).unwrap();
+        assert_eq!(m.len(), 1);
+        assert_eq!(m[0].line, 3);
+    }
+
+    #[test]
+    fn two_hits_default_to_new_and_show_city_and_organisations() {
+        let conn = test_conn();
+        let a = add(&conn, Some("Anna"), "Muster");
+        let b = persons::create(
+            &conn,
+            &PersonInput {
+                city: Some("Aarau".into()),
+                birth_date: Some(d(1980, 1, 2)),
+                ..input(Some("Anna"), "Muster")
+            },
+        )
+        .unwrap()
+        .id;
+        let org = organisations::create(
+            &conn,
+            &OrganisationInput {
+                name: "Bäckerei Beispiel".into(),
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .id;
+        affiliations::create(
+            &conn,
+            &AffiliationInput {
+                person_id: b,
+                organisation_id: org,
+                function_id: function(&conn, "Inhaber"),
+                valid_from: None,
+                valid_to: None,
+            },
+        )
+        .unwrap();
+        let m = match_rows(&conn, &plan(&[(Some("Anna"), "Muster")]), today()).unwrap();
+        assert_eq!(ids(&m[0]), vec![a, b]);
+        assert_eq!(m[0].default, Decision::New);
+        assert!(m[0].candidates[0].organisations.is_empty());
+        assert_eq!(m[0].candidates[1].city.as_deref(), Some("Aarau"));
+        assert_eq!(m[0].candidates[1].birth_date, Some(d(1980, 1, 2)));
+        assert_eq!(m[0].candidates[1].organisations, vec!["Bäckerei Beispiel"]);
+    }
+
+    #[test]
+    fn past_affiliations_are_not_listed() {
+        let conn = test_conn();
+        let id = add(&conn, Some("Anna"), "Muster");
+        let org = organisations::create(
+            &conn,
+            &OrganisationInput {
+                name: "Alte Backstube".into(),
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .id;
+        affiliations::create(
+            &conn,
+            &AffiliationInput {
+                person_id: id,
+                organisation_id: org,
+                function_id: function(&conn, "Inhaber"),
+                valid_from: None,
+                valid_to: Some(d(2020, 1, 1)),
+            },
+        )
+        .unwrap();
+        let m = match_rows(&conn, &plan(&[(Some("Anna"), "Muster")]), today()).unwrap();
+        assert!(m[0].candidates[0].organisations.is_empty());
+    }
+
+    #[test]
+    fn two_rows_one_hit_first_merges_second_is_new() {
+        let conn = test_conn();
+        let id = add(&conn, Some("Anna"), "Muster");
+        let p = plan(&[(Some("Anna"), "Muster"), (Some("anna"), "MUSTER")]);
+        let m = match_rows(&conn, &p, today()).unwrap();
+        assert_eq!(m.len(), 2);
+        assert_eq!(m[0].default, Decision::Merge { id });
+        assert_eq!(m[1].default, Decision::New);
+        assert_eq!(ids(&m[1]), vec![id]);
+    }
+
+    #[test]
+    fn row_without_first_name_only_hits_person_without_first_name() {
+        let conn = test_conn();
+        let without = add(&conn, None, "Muster");
+        add(&conn, Some("Anna"), "Muster");
+        let m = match_rows(&conn, &plan(&[(None, "Muster")]), today()).unwrap();
+        assert_eq!(ids(&m[0]), vec![without]);
+        assert_eq!(m[0].candidates[0].display_name, "Muster");
+        // Umgekehrt trifft eine Zeile mit Vorname die Person ohne Vornamen nicht.
+        let m = match_rows(&conn, &plan(&[(Some("Berta"), "Muster")]), today()).unwrap();
+        assert!(m.is_empty());
+    }
+
+    #[test]
+    fn umlaut_spelling_matches() {
+        let conn = test_conn();
+        let id = add(&conn, Some("René"), "Müller");
+        let m = match_rows(&conn, &plan(&[(Some("Rene"), "Mueller")]), today()).unwrap();
+        assert_eq!(ids(&m[0]), vec![id]);
+    }
+
+    fn matches_for_check(conn: &Connection) -> (Vec<RowMatch>, i64, i64) {
+        let a = add(conn, Some("Anna"), "Muster");
+        let b = add(conn, Some("Anna"), "Muster");
+        add(conn, Some("Beat"), "Beispiel");
+        let p = plan(&[(Some("Anna"), "Muster"), (Some("Beat"), "Beispiel")]);
+        (match_rows(conn, &p, today()).unwrap(), a, b)
+    }
+
+    #[test]
+    fn check_decisions_accepts_valid_and_missing_entries() {
+        let conn = test_conn();
+        let (m, a, _) = matches_for_check(&conn);
+        let mut decisions = BTreeMap::new();
+        assert_eq!(check_decisions(&m, &decisions), Ok(()));
+        decisions.insert(2, Decision::Merge { id: a });
+        decisions.insert(3, Decision::New);
+        assert_eq!(check_decisions(&m, &decisions), Ok(()));
+    }
+
+    #[test]
+    fn check_decisions_rejects_an_id_that_is_no_candidate() {
+        let conn = test_conn();
+        let (m, _, _) = matches_for_check(&conn);
+        let mut decisions = BTreeMap::new();
+        decisions.insert(2, Decision::Merge { id: 9999 });
+        assert_eq!(check_decisions(&m, &decisions), Err(STALE.to_string()));
+        // Zeile ohne Treffer in der Vorschau
+        let mut decisions = BTreeMap::new();
+        decisions.insert(77, Decision::Merge { id: 1 });
+        assert_eq!(check_decisions(&m, &decisions), Err(STALE.to_string()));
+    }
+
+    #[test]
+    fn check_decisions_rejects_one_person_for_two_rows() {
+        let conn = test_conn();
+        let a = add(&conn, Some("Anna"), "Muster");
+        let p = plan(&[(Some("Anna"), "Muster"), (Some("Anna"), "Muster")]);
+        let m = match_rows(&conn, &p, today()).unwrap();
+        let mut decisions = BTreeMap::new();
+        decisions.insert(2, Decision::Merge { id: a });
+        decisions.insert(3, Decision::Merge { id: a });
+        assert_eq!(check_decisions(&m, &decisions), Err(TWICE.to_string()));
+    }
+
+    #[test]
+    fn decision_serialises_with_kind_tag() {
+        assert_eq!(
+            serde_json::to_string(&Decision::Merge { id: 5 }).unwrap(),
+            r#"{"kind":"Merge","id":5}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&Decision::New).unwrap(),
+            r#"{"kind":"New"}"#
+        );
     }
 }
