@@ -17,13 +17,14 @@ pub struct Merged {
 pub fn merged_input(existing: &Person, row: &PlannedRow) -> Merged {
     let new = &row.input;
     let mut diffs = Diffs::default();
+    let (street, zip, city) = diffs.address(existing, new);
     let input = PersonInput {
         salutation: diffs.text("Anrede", &existing.salutation, &new.salutation),
         first_name: diffs.text("Vorname", &existing.first_name, &new.first_name),
         last_name: existing.last_name.clone(),
-        street: diffs.text("Adresse", &existing.street, &new.street),
-        zip: diffs.text("PLZ", &existing.zip, &new.zip),
-        city: diffs.text("Ort", &existing.city, &new.city),
+        street,
+        zip,
+        city,
         phone: diffs.text("Telefon", &existing.phone, &new.phone),
         mobile: diffs.text("Mobiltelefon", &existing.mobile, &new.mobile),
         email: diffs.text("Mail", &existing.email, &new.email),
@@ -43,6 +44,7 @@ pub fn merged_input(existing: &Person, row: &PlannedRow) -> Merged {
 /// Hängt jede Zeile der Bemerkungen und der Zusatzspalten an, die nicht schon vorkommt.
 pub fn append_notes(existing: Option<&str>, row: &PlannedRow) -> Option<String> {
     let mut notes = existing.unwrap_or("").to_string();
+    let mut have: Vec<String> = notes.lines().map(line_key).collect();
     let wanted = row
         .input
         .notes
@@ -52,15 +54,22 @@ pub fn append_notes(existing: Option<&str>, row: &PlannedRow) -> Option<String> 
         .map(str::trim)
         .filter(|l| !l.is_empty());
     for line in wanted {
-        if notes.contains(line) {
+        let key = line_key(line);
+        if have.contains(&key) {
             continue;
         }
+        have.push(key);
         if !notes.is_empty() {
             notes.push('\n');
         }
         notes.push_str(line);
     }
     Some(notes).filter(|n| !n.is_empty())
+}
+
+/// Vergleichsform einer Bemerkungszeile: ohne Randleerzeichen, Gross/Klein egal.
+fn line_key(line: &str) -> String {
+    line.trim().to_lowercase()
 }
 
 fn blank(value: &Option<String>) -> Option<String> {
@@ -88,6 +97,31 @@ impl Diffs {
             }
             (old, _) => old,
         }
+    }
+
+    /// Strasse, PLZ und Ort gelten als eine Einheit: nur wenn alle drei leer sind, kommt die
+    /// Adresse aus der Liste; sonst bleibt die bisherige und eine Abweichung gibt einen Hinweis.
+    fn address(
+        &mut self,
+        old: &Person,
+        new: &PersonInput,
+    ) -> (Option<String>, Option<String>, Option<String>) {
+        let old_parts = [blank(&old.street), blank(&old.zip), blank(&old.city)];
+        let new_parts = [blank(&new.street), blank(&new.zip), blank(&new.city)];
+        let [os, oz, oc] = old_parts.clone();
+        if old_parts.iter().all(Option::is_none) {
+            let [ns, nz, nc] = new_parts;
+            return (ns, nz, nc);
+        }
+        let any_new = new_parts.iter().any(Option::is_some);
+        if any_new && lowered(&old_parts) != lowered(&new_parts) {
+            self.0.push(format!(
+                "Adresse: in der Liste {}, behalten {}",
+                address_text(&new_parts),
+                address_text(&old_parts)
+            ));
+        }
+        (os, oz, oc)
     }
 
     fn date(&mut self, old: Option<NaiveDate>, new: Option<NaiveDate>) -> Option<NaiveDate> {
@@ -119,6 +153,28 @@ impl Diffs {
             (old, _) => old,
         }
     }
+}
+
+fn lowered(parts: &[Option<String>; 3]) -> Vec<String> {
+    parts
+        .iter()
+        .map(|p| p.as_deref().unwrap_or("").to_lowercase())
+        .collect()
+}
+
+/// „Strasse, PLZ Ort“; leere Teile fallen sauber weg.
+fn address_text(parts: &[Option<String>; 3]) -> String {
+    let [street, zip, city] = parts;
+    let place = [zip.as_deref(), city.as_deref()]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" ");
+    [street.as_deref().unwrap_or(""), place.as_str()]
+        .into_iter()
+        .filter(|p| !p.is_empty())
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 fn differs(existing: &Person, input: &PersonInput) -> bool {

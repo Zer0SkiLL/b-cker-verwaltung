@@ -247,6 +247,19 @@ mod plan {
     }
 
     #[test]
+    fn a_value_in_one_row_without_label_says_zeile_in_singular() {
+        let p = run(
+            vec![expert_row("A", "a", "Y"), expert_row("B", "b", "")],
+            &LabelMap::new(),
+        );
+        let notes: Vec<String> = messages(&p)
+            .into_iter()
+            .filter(|m| m.starts_with("Wert"))
+            .collect();
+        assert_eq!(notes, vec!["Wert ‚Y‘ in 1 Zeile ohne Label".to_string()]);
+    }
+
+    #[test]
     fn ahv_as_number_cell_is_normalised() {
         let mut row = expert_row("Muster", "Anna", "");
         let col = EXPERT_HEADERS
@@ -345,8 +358,8 @@ mod plan {
         assert_eq!(
             found,
             vec![
-                (4, "Gleicher Name wie Zeile 2; beide werden angelegt."),
-                (5, "Gleicher Name wie Zeile 2; beide werden angelegt."),
+                (4, "Gleicher Name wie Zeile 2."),
+                (5, "Gleicher Name wie Zeile 2."),
             ]
         );
     }

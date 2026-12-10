@@ -173,23 +173,137 @@ fn merge_fills_empty_fields_and_keeps_different_ones() {
     assert_eq!((summary.created, summary.merged), (0, 1));
     let after = persons::get(&conn, existing.id).unwrap();
     assert_eq!(after.salutation.as_deref(), Some("Frau"));
-    assert_eq!(after.zip.as_deref(), Some("3000"));
+    // Strasse, PLZ und Ort sind eine Einheit: die bisherige Adresse bleibt ganz, die PLZ wird nicht ergänzt.
+    assert_eq!(after.zip, None);
     assert_eq!(after.email.as_deref(), Some("anna@example.invalid"));
     assert_eq!(after.street.as_deref(), Some("Altstrasse 1"));
     assert_eq!(after.city.as_deref(), Some("BERN"));
     assert_eq!(after.birth_date, Some(d(1975, 6, 5)));
     assert_eq!(after.ahv_number.as_deref(), Some(AHV_OLD));
     assert_eq!(count(&conn, "persons"), 1);
-    // „bern“ gegen „BERN“ ist gleich und bleibt ohne Hinweis.
     assert_eq!(
         messages(&summary),
         vec![
-            "Adresse: in der Liste Neustrasse 2, behalten Altstrasse 1".to_string(),
+            "Adresse: in der Liste Neustrasse 2, 3000 bern, behalten Altstrasse 1, BERN"
+                .to_string(),
             "Geburtsdatum: in der Liste 01.02.1980, behalten 05.06.1975".to_string(),
             "AHV-Nummer: in der Liste abweichend, bisherige behalten".to_string(),
         ]
     );
     assert!(summary.report.iter().all(|r| r.line == 2));
+}
+
+fn merge_address(existing: PersonInput, from_list: PersonInput) -> (persons::Person, Vec<String>) {
+    let mut conn = test_conn();
+    let person = persons::create(&conn, &existing).unwrap();
+    let summary = run(
+        &mut conn,
+        &plan(vec![row(2, from_list)]),
+        &[(2, Decision::Merge { id: person.id })],
+    );
+    (persons::get(&conn, person.id).unwrap(), messages(&summary))
+}
+
+#[test]
+fn address_is_kept_as_a_unit_and_reported_once() {
+    let (after, notes) = merge_address(
+        PersonInput {
+            zip: Some("3000".into()),
+            city: Some("Bern".into()),
+            ..input("Anna", "Muster")
+        },
+        PersonInput {
+            street: Some("Neustrasse 2".into()),
+            zip: Some("8000".into()),
+            city: Some("Zürich".into()),
+            ..input("Anna", "Muster")
+        },
+    );
+    assert_eq!(after.street, None);
+    assert_eq!(after.zip.as_deref(), Some("3000"));
+    assert_eq!(after.city.as_deref(), Some("Bern"));
+    assert_eq!(
+        notes,
+        vec!["Adresse: in der Liste Neustrasse 2, 8000 Zürich, behalten 3000 Bern".to_string()]
+    );
+}
+
+#[test]
+fn address_is_filled_when_all_three_parts_are_empty() {
+    let (after, notes) = merge_address(
+        input("Anna", "Muster"),
+        PersonInput {
+            street: Some("Neustrasse 2".into()),
+            zip: Some("8000".into()),
+            city: Some("Zürich".into()),
+            ..input("Anna", "Muster")
+        },
+    );
+    assert_eq!(after.street.as_deref(), Some("Neustrasse 2"));
+    assert_eq!(after.zip.as_deref(), Some("8000"));
+    assert_eq!(after.city.as_deref(), Some("Zürich"));
+    assert!(notes.is_empty(), "{notes:?}");
+}
+
+#[test]
+fn same_address_in_another_case_gives_no_note() {
+    let (after, notes) = merge_address(
+        PersonInput {
+            street: Some("Altstrasse 1".into()),
+            zip: Some("3000".into()),
+            city: Some("BERN".into()),
+            ..input("Anna", "Muster")
+        },
+        PersonInput {
+            street: Some(" altstrasse 1 ".into()),
+            zip: Some("3000".into()),
+            city: Some("Bern".into()),
+            ..input("Anna", "Muster")
+        },
+    );
+    assert_eq!(after.city.as_deref(), Some("BERN"));
+    assert!(notes.is_empty(), "{notes:?}");
+}
+
+#[test]
+fn an_empty_address_in_the_list_gives_no_note() {
+    let (after, notes) = merge_address(
+        PersonInput {
+            city: Some("Bern".into()),
+            ..input("Anna", "Muster")
+        },
+        input("Anna", "Muster"),
+    );
+    assert_eq!(after.city.as_deref(), Some("Bern"));
+    assert!(notes.is_empty(), "{notes:?}");
+}
+
+#[test]
+fn a_short_note_is_not_swallowed_by_a_longer_existing_line() {
+    let mut conn = test_conn();
+    let existing = persons::create(
+        &conn,
+        &PersonInput {
+            notes: Some("Bäckerei Muster TG".into()),
+            ..input("Anna", "Muster")
+        },
+    )
+    .unwrap();
+    let mut list_row = row(2, input("Anna", "Muster"));
+    list_row.extra_notes = vec!["TG".into(), "bäckerei muster tg".into()];
+    let list = plan(vec![list_row]);
+    let decisions = [(2, Decision::Merge { id: existing.id })];
+    run(&mut conn, &list, &decisions);
+    let expected = "Bäckerei Muster TG\nTG";
+    assert_eq!(
+        persons::get(&conn, existing.id).unwrap().notes.as_deref(),
+        Some(expected)
+    );
+    run(&mut conn, &list, &decisions);
+    assert_eq!(
+        persons::get(&conn, existing.id).unwrap().notes.as_deref(),
+        Some(expected)
+    );
 }
 
 #[test]

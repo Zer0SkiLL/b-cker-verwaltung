@@ -126,7 +126,7 @@ fn note_same_name(
         Some(first) => report.push(ReportEntry {
             line,
             column: None,
-            message: format!("Gleicher Name wie Zeile {first}; beide werden angelegt."),
+            message: format!("Gleicher Name wie Zeile {first}."),
         }),
         None => {
             first_lines.insert(key, line);
@@ -218,8 +218,20 @@ fn note_values_without_labels(
         report.push(ReportEntry {
             line: tally.first_line,
             column: column.clone(),
-            message: format!("Wert ‚{}‘ in {} Zeilen ohne Label", tally.value, tally.rows),
+            message: format!(
+                "Wert ‚{}‘ in {} ohne Label",
+                tally.value,
+                rows_text(tally.rows)
+            ),
         });
+    }
+}
+
+/// „1 Zeile“, „2 Zeilen“.
+fn rows_text(rows: usize) -> String {
+    match rows {
+        1 => "1 Zeile".into(),
+        n => format!("{n} Zeilen"),
     }
 }
 
