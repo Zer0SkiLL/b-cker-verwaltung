@@ -14,6 +14,7 @@ use crate::repo::persons::PersonInput;
 pub type LabelMap = BTreeMap<String, Vec<i64>>;
 
 pub const SKIP_NO_LAST_NAME: &str = "Kein Nachname, Zeile übersprungen";
+pub const AHV_INVALID: &str = "AHV-Nummer scheint nicht gültig zu sein.";
 const COMPANY_IGNORED: &str = "Spalte „Firma“ wird beim Hinzufügen von Personen nicht übernommen.";
 
 #[derive(Debug, Clone, PartialEq)]
@@ -110,6 +111,7 @@ pub fn plan_persons(sheet: &Sheet, mapping: &Mapping, labels: &LabelMap) -> Pers
 /// Person der Zeile; `None` ohne Nachname.
 fn read_person(ctx: &mut RowCtx) -> Option<PersonInput> {
     let last_name = ctx.text(Field::LastName)?;
+    let ahv_number = read_ahv(ctx);
     Some(PersonInput {
         salutation: ctx.text(Field::Salutation),
         first_name: ctx.text(Field::FirstName),
@@ -122,9 +124,18 @@ fn read_person(ctx: &mut RowCtx) -> Option<PersonInput> {
         email: ctx.text(Field::Email),
         notes: ctx.text(Field::Notes),
         birth_date: ctx.date(Field::BirthDate),
-        ahv_number: ctx.text(Field::AhvNumber).map(|raw| ahv::normalize(&raw)),
+        ahv_number,
         ..Default::default()
     })
+}
+
+/// AHV-Nummer normalisiert übernommen; bei ungültiger Prüfziffer ein Hinweis ohne die Nummer.
+fn read_ahv(ctx: &mut RowCtx) -> Option<String> {
+    let raw = ctx.text(Field::AhvNumber)?;
+    if !ahv::is_valid(&raw) {
+        ctx.note(Some(Field::AhvNumber), AHV_INVALID.into());
+    }
+    Some(ahv::normalize(&raw))
 }
 
 fn extra_notes(row: &SheetRow, columns: &[(usize, String)]) -> Vec<String> {

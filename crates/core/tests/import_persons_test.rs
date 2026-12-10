@@ -265,6 +265,44 @@ mod plan {
     }
 
     #[test]
+    fn invalid_ahv_is_reported_without_the_number_but_still_stored() {
+        // Fiktive Nummer mit falscher Prüfziffer.
+        let col = EXPERT_HEADERS
+            .iter()
+            .position(|h| *h == "AHV Nummer")
+            .unwrap();
+        let mut row = expert_row("Muster", "Anna", "");
+        row[col] = text("756.1234.5678.90");
+        let p = run(vec![row], &LabelMap::new());
+        assert_eq!(p.rows.len(), 1);
+        assert_eq!(
+            p.rows[0].input.ahv_number.as_deref(),
+            Some("756.1234.5678.90")
+        );
+        assert_eq!(p.report.len(), 1);
+        assert_eq!(p.report[0].line, 2);
+        assert_eq!(
+            p.report[0].message,
+            "AHV-Nummer scheint nicht gültig zu sein."
+        );
+        let all = format!("{:?}", p.report);
+        for part in ["756.1234.5678.90", "7561234567890", "1234"] {
+            assert!(!all.contains(part), "{part} im Bericht");
+        }
+    }
+
+    #[test]
+    fn valid_ahv_gives_no_note() {
+        let col = EXPERT_HEADERS
+            .iter()
+            .position(|h| *h == "AHV Nummer")
+            .unwrap();
+        let mut row = expert_row("Muster", "Anna", "");
+        row[col] = text("756.1234.5678.97");
+        assert!(run(vec![row], &LabelMap::new()).report.is_empty());
+    }
+
+    #[test]
     fn birth_date_as_excel_date_serial_and_text_agree() {
         let date = NaiveDate::from_ymd_opt(1975, 3, 12).unwrap();
         let serial = (date - NaiveDate::from_ymd_opt(1899, 12, 30).unwrap()).num_days() as f64;
