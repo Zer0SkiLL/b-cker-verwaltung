@@ -63,3 +63,64 @@ fn empty_last_name_rejected() {
         Err(CoreError::Validation(_))
     ));
 }
+
+#[test]
+fn create_stores_birth_date_and_normalized_ahv() {
+    let conn = test_conn();
+    let p = persons::create(
+        &conn,
+        &PersonInput {
+            birth_date: Some(common::d(1980, 2, 29)),
+            ahv_number: Some(" 7561234567897 ".into()),
+            ..input(Some("Anna"), "Beispiel")
+        },
+    )
+    .unwrap();
+    assert_eq!(p.birth_date, Some(common::d(1980, 2, 29)));
+    assert_eq!(p.ahv_number.as_deref(), Some("756.1234.5678.97"));
+    let raw: String = conn
+        .query_row("SELECT birth_date FROM persons", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(raw, "1980-02-29");
+    let u = persons::update(
+        &conn,
+        p.id,
+        &PersonInput {
+            ahv_number: Some("   ".into()),
+            ..input(Some("Anna"), "Beispiel")
+        },
+    )
+    .unwrap();
+    assert_eq!(u.birth_date, None);
+    assert_eq!(u.ahv_number, None);
+}
+
+#[test]
+fn search_does_not_find_ahv() {
+    use verwaltung_core::query::filter::{search, Filter};
+    let conn = test_conn();
+    persons::create(
+        &conn,
+        &PersonInput {
+            ahv_number: Some("7561234567897".into()),
+            ..input(Some("Anna"), "Beispiel")
+        },
+    )
+    .unwrap();
+    let st: String = conn
+        .query_row("SELECT search_text FROM persons", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(st, "anna beispiel");
+    for q in ["1234", "756.1234", "7561234567897"] {
+        let filter = Filter {
+            text: Some(q.into()),
+            ..Default::default()
+        };
+        assert!(
+            search(&conn, &filter, common::d(2026, 6, 1))
+                .unwrap()
+                .is_empty(),
+            "{q}"
+        );
+    }
+}

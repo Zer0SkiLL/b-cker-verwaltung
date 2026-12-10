@@ -1,12 +1,15 @@
+use chrono::NaiveDate;
 use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 
+use crate::ahv;
 use crate::error::{CoreError, Result};
 use crate::text::{clean, normalize_search};
 
 const ENTITY: &str = "Person";
 const COLUMNS: &str =
-    "id, salutation, first_name, last_name, street, zip, city, phone, mobile, email, compensation, notes";
+    "id, salutation, first_name, last_name, street, zip, city, phone, mobile, email, compensation, notes, \
+     birth_date, ahv_number";
 
 /// Eingabedaten für eine natürliche Person.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -23,6 +26,9 @@ pub struct PersonInput {
     /// Honorar/Lohn als Freitext, z.B. "CHF 300 / Prüfungstag".
     pub compensation: Option<String>,
     pub notes: Option<String>,
+    pub birth_date: Option<NaiveDate>,
+    /// Sensibel: nie in Suche, Logs oder Berichten; nur im Gesamtexport.
+    pub ahv_number: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -39,6 +45,9 @@ pub struct Person {
     pub email: Option<String>,
     pub compensation: Option<String>,
     pub notes: Option<String>,
+    pub birth_date: Option<NaiveDate>,
+    /// Sensibel: nie in Suche, Logs oder Berichten; nur im Gesamtexport.
+    pub ahv_number: Option<String>,
 }
 
 impl Person {
@@ -55,10 +64,11 @@ pub fn create(conn: &Connection, input: &PersonInput) -> Result<Person> {
     let c = cleaned(input)?;
     conn.execute(
         "INSERT INTO persons(salutation, first_name, last_name, street, zip, city, phone, mobile, email, \
-         compensation, notes, search_text) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+         compensation, notes, birth_date, ahv_number, search_text) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
         params![
             c.salutation, c.first_name, c.last_name, c.street, c.zip, c.city, c.phone, c.mobile,
-            c.email, c.compensation, c.notes, search_text(&c)
+            c.email, c.compensation, c.notes, c.birth_date, c.ahv_number, search_text(&c)
         ],
     )?;
     get(conn, conn.last_insert_rowid())
@@ -68,11 +78,11 @@ pub fn update(conn: &Connection, id: i64, input: &PersonInput) -> Result<Person>
     let c = cleaned(input)?;
     let changed = conn.execute(
         "UPDATE persons SET salutation = ?1, first_name = ?2, last_name = ?3, street = ?4, zip = ?5, \
-         city = ?6, phone = ?7, mobile = ?8, email = ?9, compensation = ?10, notes = ?11, search_text = ?12 \
-         WHERE id = ?13",
+         city = ?6, phone = ?7, mobile = ?8, email = ?9, compensation = ?10, notes = ?11, birth_date = ?12, ahv_number = ?13, \
+         search_text = ?14 WHERE id = ?15",
         params![
             c.salutation, c.first_name, c.last_name, c.street, c.zip, c.city, c.phone, c.mobile,
-            c.email, c.compensation, c.notes, search_text(&c), id
+            c.email, c.compensation, c.notes, c.birth_date, c.ahv_number, search_text(&c), id
         ],
     )?;
     if changed == 0 {
@@ -128,6 +138,8 @@ fn cleaned(input: &PersonInput) -> Result<PersonInput> {
         email: clean(&input.email),
         compensation: clean(&input.compensation),
         notes: clean(&input.notes),
+        birth_date: input.birth_date,
+        ahv_number: clean(&input.ahv_number).map(|n| ahv::normalize(&n)),
     })
 }
 
@@ -154,5 +166,7 @@ fn from_row(row: &Row) -> rusqlite::Result<Person> {
         email: row.get(9)?,
         compensation: row.get(10)?,
         notes: row.get(11)?,
+        birth_date: row.get(12)?,
+        ahv_number: row.get(13)?,
     })
 }

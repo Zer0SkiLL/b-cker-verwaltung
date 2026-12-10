@@ -52,10 +52,10 @@ fn definitions() -> [(Vec<&'static str>, String, Vec<usize>); 14] {
         ),
         (
             vec!["ID", "Anrede", "Vorname", "Nachname", "Adresse", "PLZ", "Ort", "Telefon", "Mobiltelefon", "Mail",
-                 "Honorar/Lohn", "Bemerkungen"],
+                 "Honorar/Lohn", "Bemerkungen", "Geburtsdatum", "AHV-Nummer"],
             "SELECT id, salutation, first_name, last_name, street, zip, city, phone, mobile, email, compensation, \
-             notes FROM persons ORDER BY id".into(),
-            vec![],
+             notes, birth_date, ahv_number FROM persons ORDER BY id".into(),
+            vec![12],
         ),
         (
             vec!["ID", "Person-ID", "Person", "Betrieb-ID", "Betrieb", "Funktion", "Von", "Bis"],
