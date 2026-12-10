@@ -8,7 +8,7 @@ use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use verwaltung_core::contact::mailto_bcc;
 use verwaltung_core::error::Result as CoreResult;
-use verwaltung_core::export::write_xlsx;
+use verwaltung_core::export::write_xlsx_with;
 use verwaltung_core::repo::appointments::attendance;
 use verwaltung_core::repo::appointments::checks::{self, Check};
 use verwaltung_core::repo::appointments::fill;
@@ -293,8 +293,9 @@ pub fn appointment_group_names(s: &Session) -> AppResult<Vec<String>> {
 
 /// Teilnahme eines Jahres als Excel-Datei (Blatt „Teilnahme {Jahr}“).
 pub fn export_attendance(s: &Session, year: i32, path: &Path) -> AppResult<()> {
-    let table = s.read(|c| attendance::table(c, year))?;
-    Ok(write_xlsx(&table, path, &format!("Teilnahme {year}"))?)
+    let sheet = s.read(|c| attendance::sheet(c, year))?;
+    let name = format!("Teilnahme {year}");
+    Ok(write_xlsx_with(&sheet.table, &sheet.extras, path, &name)?)
 }
 
 pub fn person_appointment_count(s: &Session, person_id: i64) -> AppResult<i64> {

@@ -75,41 +75,104 @@ pub fn write_csv(table: &Table, path: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Zusätze zu einem Tabellenblatt; `Default` ergibt das übliche Blatt (alles Text, keine Kopfzeile darüber).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SheetExtras {
+    /// Fette Zeile über der Kopfzeile (z.B. Gruppen über den Terminspalten). Sie steht
+    /// ausserhalb des Autofilters, damit Sortieren und Filtern sie nicht verschiebt.
+    pub band: Option<Vec<String>>,
+    /// Spalten (ab 0), deren Werte als Zahl geschrieben werden, soweit sie sich als Zahl lesen lassen.
+    pub numeric_columns: Vec<usize>,
+}
+
 /// XLSX mit einem Tabellenblatt: fette Kopfzeile, Autofilter, alle Zellen als Text.
 pub fn write_xlsx(table: &Table, path: &Path, sheet_name: &str) -> Result<()> {
-    write_xlsx_sheets(&[(sheet_name.to_string(), table.clone())], path)
+    write_xlsx_with(table, &SheetExtras::default(), path, sheet_name)
+}
+
+/// Wie `write_xlsx`, mit Zusätzen (Zeile über der Kopfzeile, Zahlenspalten).
+pub fn write_xlsx_with(
+    table: &Table,
+    extras: &SheetExtras,
+    path: &Path,
+    sheet_name: &str,
+) -> Result<()> {
+    let mut workbook = Workbook::new();
+    fill_sheet(workbook.add_worksheet(), sheet_name, table, extras)?;
+    workbook.save(path).map_err(xlsx_error)
 }
 
 /// XLSX mit mehreren Tabellenblättern, gleiche Formatierung wie `write_xlsx`.
 pub fn write_xlsx_sheets(sheets: &[(String, Table)], path: &Path) -> Result<()> {
     let mut workbook = Workbook::new();
     for (name, table) in sheets {
-        fill_sheet(workbook.add_worksheet(), name, table)?;
+        fill_sheet(
+            workbook.add_worksheet(),
+            name,
+            table,
+            &SheetExtras::default(),
+        )?;
     }
     workbook.save(path).map_err(xlsx_error)
 }
 
-fn fill_sheet(sheet: &mut Worksheet, name: &str, table: &Table) -> Result<()> {
+fn fill_sheet(
+    sheet: &mut Worksheet,
+    name: &str,
+    table: &Table,
+    extras: &SheetExtras,
+) -> Result<()> {
     let bold = Format::new().set_bold();
     sheet.set_name(name).map_err(xlsx_error)?;
+    let header_row = u32::from(extras.band.is_some());
+    if let Some(band) = &extras.band {
+        for (col, text) in band.iter().enumerate() {
+            sheet
+                .write_string_with_format(0, col as u16, text, &bold)
+                .map_err(xlsx_error)?;
+        }
+    }
     for (col, header) in table.headers.iter().enumerate() {
         sheet
-            .write_string_with_format(0, col as u16, header, &bold)
+            .write_string_with_format(header_row, col as u16, header, &bold)
             .map_err(xlsx_error)?;
     }
     for (r, row) in table.rows.iter().enumerate() {
         for (col, value) in row.iter().enumerate() {
-            sheet
-                .write_string(r as u32 + 1, col as u16, value)
-                .map_err(xlsx_error)?;
+            write_cell(sheet, header_row + r as u32 + 1, col, value, extras)?;
         }
     }
     if !table.headers.is_empty() {
         let last_col = table.headers.len() as u16 - 1;
         sheet
-            .autofilter(0, 0, table.rows.len() as u32, last_col)
+            .autofilter(
+                header_row,
+                0,
+                header_row + table.rows.len() as u32,
+                last_col,
+            )
             .map_err(xlsx_error)?;
     }
+    Ok(())
+}
+
+fn write_cell(
+    sheet: &mut Worksheet,
+    row: u32,
+    col: usize,
+    value: &str,
+    extras: &SheetExtras,
+) -> Result<()> {
+    let number = extras
+        .numeric_columns
+        .contains(&col)
+        .then(|| value.parse::<f64>().ok())
+        .flatten();
+    match number {
+        Some(n) => sheet.write_number(row, col as u16, n),
+        None => sheet.write_string(row, col as u16, value),
+    }
+    .map_err(xlsx_error)?;
     Ok(())
 }
 

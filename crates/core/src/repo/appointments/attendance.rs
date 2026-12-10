@@ -7,7 +7,7 @@ use rusqlite::Connection;
 
 use super::{group_sort_key, list_year, Appointment};
 use crate::error::Result;
-use crate::export::Table;
+use crate::export::{SheetExtras, Table};
 
 const PRESENT: &str = "anwesend";
 const INVITED: &str = "eingeladen";
@@ -27,23 +27,36 @@ struct Row {
     cells: HashMap<i64, &'static str>,
 }
 
+/// Teilnahme eines Jahres, bereit zum Schreiben.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Sheet {
+    pub table: Table,
+    /// Gruppenzeile über der Kopfzeile (nur wenn das Jahr Gruppen hat) und die Zahlenspalte.
+    pub extras: SheetExtras,
+}
+
 /// Teilnahme des Jahres. Spalten: Nachname, Vorname, die Termine (Reihenfolge der
 /// Termine-Seite: Gruppen alphabetisch, ohne Gruppe zuletzt, innen wie `list_year`),
-/// „Anwesend total“. Hat das Jahr Gruppen, ist die **erste Datenzeile** die Gruppenzeile
-/// (`Table` kennt nur eine Kopfzeile). Honorar und Protokoll fehlen bewusst.
-pub fn table(conn: &Connection, year: i32) -> Result<Table> {
+/// „Anwesend total“ (als Zahl). Hat das Jahr Gruppen, steht eine Gruppenzeile über der
+/// Kopfzeile (`extras.band`). Honorar und Protokoll fehlen bewusst.
+pub fn sheet(conn: &Connection, year: i32) -> Result<Sheet> {
     let columns = ordered(list_year(conn, year)?);
     let people = load_people(conn, year)?;
     let mut headers = vec!["Nachname".to_string(), "Vorname".to_string()];
     headers.extend(columns.iter().map(header));
     headers.push(TOTAL_HEADER.to_string());
-
-    let mut rows = Vec::new();
-    if columns.iter().any(|a| a.group_name.is_some()) {
-        rows.push(group_row(&columns));
-    }
-    rows.extend(people.iter().map(|p| person_row(p, &columns)));
-    Ok(Table { headers, rows })
+    let band = columns
+        .iter()
+        .any(|a| a.group_name.is_some())
+        .then(|| group_band(&columns));
+    let rows = people.iter().map(|p| person_row(p, &columns)).collect();
+    Ok(Sheet {
+        extras: SheetExtras {
+            band,
+            numeric_columns: vec![headers.len() - 1],
+        },
+        table: Table { headers, rows },
+    })
 }
 
 /// Termine nach Gruppe: Gruppen nach `group_sort_key` (gleiche Regel wie `groupSections`
@@ -58,10 +71,19 @@ fn ordered(appointments: Vec<Appointment>) -> Vec<Appointment> {
     names.sort_by_cached_key(|n| group_sort_key(n));
     let mut sorted: Vec<Appointment> = names
         .iter()
-        .flat_map(|n| appointments.iter().filter(|a| a.group_name.as_ref() == Some(n)))
+        .flat_map(|n| {
+            appointments
+                .iter()
+                .filter(|a| a.group_name.as_ref() == Some(n))
+        })
         .cloned()
         .collect();
-    sorted.extend(appointments.iter().filter(|a| a.group_name.is_none()).cloned());
+    sorted.extend(
+        appointments
+            .iter()
+            .filter(|a| a.group_name.is_none())
+            .cloned(),
+    );
     sorted
 }
 
@@ -72,9 +94,13 @@ fn header(a: &Appointment) -> String {
     }
 }
 
-fn group_row(columns: &[Appointment]) -> Vec<String> {
+fn group_band(columns: &[Appointment]) -> Vec<String> {
     let mut row = vec![String::new(), String::new()];
-    row.extend(columns.iter().map(|a| a.group_name.clone().unwrap_or_default()));
+    row.extend(
+        columns
+            .iter()
+            .map(|a| a.group_name.clone().unwrap_or_default()),
+    );
     row.push(String::new());
     row
 }
@@ -124,17 +150,20 @@ fn load_people(conn: &Connection, year: i32) -> Result<Vec<Row>> {
         };
         let row = by_key.entry(key.clone()).or_insert_with(|| {
             order.push(key.clone());
-            Row { last_name, first_name, cells: HashMap::new() }
+            Row {
+                last_name,
+                first_name,
+                cells: HashMap::new(),
+            }
         });
         if attended {
             row.cells.insert(appointment_id, PRESENT);
         } else if invited {
-            row.cells.insert(appointment_id, INVITED);
+            // Eine schon eingetragene Anwesenheit (gleichnamige gelöschte Person) bleibt.
+            row.cells.entry(appointment_id).or_insert(INVITED);
         }
     }
     let mut rows: Vec<Row> = order.iter().filter_map(|k| by_key.remove(k)).collect();
-    rows.sort_by_cached_key(|r| {
-        (group_sort_key(&r.last_name), group_sort_key(&r.first_name))
-    });
+    rows.sort_by_cached_key(|r| (group_sort_key(&r.last_name), group_sort_key(&r.first_name)));
     Ok(rows)
 }

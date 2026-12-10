@@ -5,9 +5,9 @@ use chrono::{Datelike, NaiveDate};
 use common::{db_path, fresh_session, org_input, who};
 use verwaltung_app::commands::appointments::{
     add_check, add_participants, appointment_detail, appointment_group_names, appointment_mail,
-    appointment_years, create_appointment, export_attendance, list_appointments, person_appointment_count,
-    person_appointments, set_participant_flag, set_participant_flag_all, transfer_year, AddReport,
-    MailAudience, ParticipantSource,
+    appointment_years, create_appointment, export_attendance, list_appointments,
+    person_appointment_count, person_appointments, set_participant_flag, set_participant_flag_all,
+    transfer_year, AddReport, MailAudience, ParticipantSource,
 };
 use verwaltung_app::session::{Session, READ_ONLY};
 use verwaltung_core::query::filter::Filter;
@@ -268,8 +268,34 @@ fn group_names_lists_groups_of_all_years() {
 }
 
 #[test]
-fn export_attendance_writes_sheet_named_after_year() {
-    use calamine::{open_workbook, Reader, Xlsx};
+fn export_attendance_writes_band_header_and_numeric_total() {
+    use calamine::{open_workbook, Data, Reader, Xlsx};
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = fresh_session(dir.path());
+    let grouped = AppointmentInput {
+        group_name: Some("LAP".into()),
+        ..input("Prüfung")
+    };
+    let a = create_appointment(&mut s, 2027, &grouped).unwrap();
+    let p = person(&mut s, "Anna", "Muster", None, None);
+    add_participants(&mut s, a.id, &ParticipantSource::Person { id: p }, today()).unwrap();
+    let target = dir.path().join("teilnahme.xlsx");
+    export_attendance(&s, 2027, &target).unwrap();
+    let mut book: Xlsx<_> = open_workbook(&target).unwrap();
+    assert_eq!(book.sheet_names(), vec!["Teilnahme 2027".to_string()]);
+    let range = book.worksheet_range("Teilnahme 2027").unwrap();
+    let text = |r: u32, c: u32| range.get_value((r, c)).map(|v| v.to_string());
+    // Zeile 0: Gruppenband; Zeile 1: Kopfzeile; Zeile 2: erste Person.
+    assert_eq!(text(0, 2).as_deref(), Some("LAP"));
+    assert_eq!(text(1, 0).as_deref(), Some("Nachname"));
+    assert_eq!(text(1, 2).as_deref(), Some("Prüfung"));
+    assert_eq!(text(2, 0).as_deref(), Some("Muster"));
+    assert_eq!(range.get_value((2, 3)), Some(&Data::Float(0.0)));
+}
+
+#[test]
+fn export_attendance_without_groups_has_no_band() {
+    use calamine::{open_workbook, Data, Reader, Xlsx};
     let dir = tempfile::tempdir().unwrap();
     let mut s = fresh_session(dir.path());
     let a = create_appointment(&mut s, 2027, &input("Sitzung")).unwrap();
@@ -278,8 +304,14 @@ fn export_attendance_writes_sheet_named_after_year() {
     let target = dir.path().join("teilnahme.xlsx");
     export_attendance(&s, 2027, &target).unwrap();
     let mut book: Xlsx<_> = open_workbook(&target).unwrap();
-    assert_eq!(book.sheet_names(), vec!["Teilnahme 2027".to_string()]);
     let range = book.worksheet_range("Teilnahme 2027").unwrap();
+    assert_eq!(
+        range.get_value((0, 0)),
+        Some(&Data::String("Nachname".into()))
+    );
+    assert_eq!(
+        range.get_value((1, 0)),
+        Some(&Data::String("Muster".into()))
+    );
     assert_eq!(range.get_size(), (2, 4));
-    assert_eq!(range.get_value((1, 0)).unwrap().to_string(), "Muster");
 }
