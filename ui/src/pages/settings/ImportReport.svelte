@@ -30,7 +30,7 @@
       <thead><tr><th>Zeile</th><th>Spalte</th><th>Meldung</th></tr></thead>
       <tbody>
         {#each report as r, i (i)}
-          <tr><td>{r.line}</td><td>{r.column ?? ''}</td><td>{r.message}</td></tr>
+          <tr><td>{r.line === 0 ? '' : r.line}</td><td>{r.column ?? ''}</td><td>{r.message}</td></tr>
         {/each}
       </tbody>
     </table>

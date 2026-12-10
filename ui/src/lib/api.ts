@@ -195,6 +195,17 @@ export const importPreview = (path: string, mapping: string[] | null) =>
   call<T.ImportPreview>('import_preview', { path, mapping });
 export const importApply = (path: string, mapping: string[]) =>
   call<T.ImportSummary>('import_apply', { path, mapping });
+export const personsImportPreview = (
+  path: string,
+  mapping: string[] | null,
+  labels: Record<string, number[]>,
+) => call<T.PersonsPreview>('persons_import_preview', { path, mapping, labels });
+export const personsImportApply = (
+  path: string,
+  mapping: string[],
+  labels: Record<string, number[]>,
+  decisions: Record<number, T.Decision>,
+) => call<T.PersonsSummary>('persons_import_apply', { path, mapping, labels, decisions });
 export const backupIfChanged = () => call<T.BackupNowDto | null>('backup_if_changed');
 export const getRetention = () => call<T.RetentionPolicy>('get_retention');
 export const setRetention = (policy: T.RetentionPolicy) => call<void>('set_retention', { policy });

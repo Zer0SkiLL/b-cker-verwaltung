@@ -1,10 +1,12 @@
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import type { ImportPreview } from '../../lib/types';
+import type { ImportPreview, PersonsPreview } from '../../lib/types';
+
+const ALL_FIELDS = ['company', 'last_name', 'first_name', 'city', 'salutation', 'birth_date', 'ahv_number', 'label_values', 'notes_extra', 'ignore'];
 
 const preview: ImportPreview = {
-  headers: ['Firma', 'Name'], mapping: ['company', 'last_name'], fields: ['company', 'last_name', 'ignore'],
+  headers: ['Firma', 'Name'], mapping: ['company', 'last_name'], fields: ALL_FIELDS,
   rows: 4, merged: 1, persons: 2,
   organisations: [
     { lines: [2, 3], name: 'Beck AG', city: 'Bern', category: 'Kein Mitglied', labels: [], notes: [],
@@ -20,12 +22,20 @@ const preview: ImportPreview = {
   reconcileError: null, report: [{ line: 3, column: 'Mail', message: 'Abweichend' }], databaseEmpty: true,
 };
 
+const personsPreview: PersonsPreview = {
+  headers: ['Name'], mapping: ['last_name'], fields: ['last_name', 'ignore'], rows: 1,
+  persons: [{ line: 2, name: 'Anna Keller', city: null, labels: [], hasExtraNotes: false }],
+  values: [], matches: [], skipped: [], report: [], labelOptions: [],
+};
+
 vi.mock('../../lib/api', () => ({
   importPreview: vi.fn(async () => preview),
   importApply: vi.fn(async () => ({ organisations: 2, persons: 2, individuals: 1, report: [], undoBackup: '/d/backups/v.sqlite', sameNamePersons: 0 })),
   importUndo: vi.fn(async () => undefined),
   exportImportPreview: vi.fn(async () => undefined),
   exportReport: vi.fn(async () => undefined),
+  personsImportPreview: vi.fn(async () => personsPreview),
+  loadGroup: vi.fn(async () => ({})),
   sessionInfo: vi.fn(async () => null),
 }));
 vi.mock('../../lib/desktop', () => ({
@@ -127,4 +137,44 @@ test('nach dem Import: Hinweis auf gleichnamige Personen', async () => {
   const user = await open();
   await user.click(screen.getByRole('button', { name: 'Übernehmen' }));
   expect(await screen.findByText('4 gleichnamige Personen gefunden – prüfen unter Einstellungen › Doppelte Personen.')).toBeInTheDocument();
+});
+
+test('„Neue Datei füllen“ ist vorgewählt und bietet die Felder des Personen-Imports nicht an', async () => {
+  await open();
+  expect(screen.getByRole('radio', { name: /Neue Datei füllen/ })).toBeChecked();
+  expect(screen.getByRole('radio', { name: /Neue Datei füllen/ })).toBeEnabled();
+  const select = screen.getByLabelText('Zuordnung für Name');
+  expect(within(select).getByRole('option', { name: 'Nachname' })).toBeInTheDocument();
+  for (const name of ['Anrede', 'Geburtsdatum', 'AHV-Nummer', 'Labels aus Werten', 'In Bemerkungen']) {
+    expect(within(select).queryByRole('option', { name })).not.toBeInTheDocument();
+  }
+});
+
+test('ein Betriebsfeld der Personen-Felder in der Zuordnung wird als „nicht übernehmen“ gezeigt', async () => {
+  vi.mocked(api.importPreview).mockResolvedValueOnce({ ...preview, mapping: ['company', 'salutation'] });
+  await open();
+  expect(screen.getByLabelText('Zuordnung für Name')).toHaveValue('ignore');
+  expect(screen.getByText('2. Spalten zuordnen – 2 Spalten, 1 wird nicht übernommen')).toBeInTheDocument();
+});
+
+test('ist die Datei nicht leer, ist „Personen hinzufügen“ vorgewählt und „Neue Datei füllen“ gesperrt', async () => {
+  vi.mocked(api.importPreview).mockResolvedValueOnce({ ...preview, databaseEmpty: false });
+  sessionInfo.set(writable);
+  const user = userEvent.setup();
+  render(ImportWizard);
+  await user.click(screen.getByRole('button', { name: '1. Excel-Datei wählen…' }));
+  expect(await screen.findByText('Anna Keller')).toBeInTheDocument();
+  expect(screen.getByRole('radio', { name: /Personen hinzufügen/ })).toBeChecked();
+  expect(screen.getByRole('radio', { name: /Neue Datei füllen/ })).toBeDisabled();
+  expect(screen.getByText('Diese Datei enthält schon Adressen. „Neue Datei füllen“ geht nur in eine leere Datei.')).toBeInTheDocument();
+  expect(api.personsImportPreview).toHaveBeenCalledWith('/x/liste.xlsx', null, {});
+});
+
+test('in einer leeren Datei lässt sich die Betriebsart wählen', async () => {
+  const user = await open();
+  await user.click(screen.getByRole('radio', { name: /Personen hinzufügen/ }));
+  expect(await screen.findByText('Anna Keller')).toBeInTheDocument();
+  expect(screen.queryByText('Betrieb / Person')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('radio', { name: /Neue Datei füllen/ }));
+  expect(await screen.findByText('Betrieb / Person')).toBeInTheDocument();
 });

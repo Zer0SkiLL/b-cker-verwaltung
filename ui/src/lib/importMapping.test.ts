@@ -1,4 +1,4 @@
-import { FIELD_LABELS, fieldLabel, setColumn } from './importMapping';
+import { FIELD_LABELS, fieldLabel, newFileFields, setColumn, shownMapping } from './importMapping';
 
 // Gleiche Schlüssel wie ALL_FIELDS in crates/app/src/commands/import.rs.
 const ALL_KEYS = [
@@ -35,4 +35,21 @@ test('setColumn liefert ein neues Array', () => {
   const next = setColumn(original, 1, 'city');
   expect(next).toEqual(['name', 'city']);
   expect(original).toEqual(['name', 'ignore']);
+});
+
+test('„Neue Datei füllen“ bietet die fünf Felder des Personen-Imports nicht an', () => {
+  const offered = newFileFields(ALL_KEYS);
+  for (const key of ['salutation', 'birth_date', 'ahv_number', 'label_values', 'notes_extra']) {
+    expect(offered).not.toContain(key);
+  }
+  expect(offered).toHaveLength(32);
+  expect(offered).toContain('company');
+  expect(offered).toContain('ignore');
+});
+
+test('eine Zuordnung zu einem nicht angebotenen Feld wird als „nicht übernehmen“ gezeigt', () => {
+  const offered = newFileFields(ALL_KEYS);
+  expect(shownMapping(['company', 'salutation', 'birth_date', 'city'], offered)).toEqual([
+    'company', 'ignore', 'ignore', 'city',
+  ]);
 });

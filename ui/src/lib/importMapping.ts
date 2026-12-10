@@ -47,3 +47,15 @@ export function fieldLabel(key: string): string {
 export function setColumn(mapping: string[], index: number, key: string): string[] {
   return mapping.map((current, i) => (i === index ? key : current));
 }
+
+/** Felder, die nur der Personen-Import kennt; „Neue Datei füllen“ bietet sie nicht an. */
+export const PERSONS_ONLY_FIELDS = ['salutation', 'birth_date', 'ahv_number', 'label_values', 'notes_extra'];
+
+export function newFileFields(fields: string[]): string[] {
+  return fields.filter((key) => !PERSONS_ONLY_FIELDS.includes(key));
+}
+
+/** Zuordnung, wie die Auswahl sie zeigt: Ein nicht angebotenes Feld gilt als „nicht übernehmen“. */
+export function shownMapping(mapping: string[], offered: string[]): string[] {
+  return mapping.map((key) => (offered.includes(key) ? key : 'ignore'));
+}

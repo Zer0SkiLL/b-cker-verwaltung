@@ -392,6 +392,71 @@ export interface ImportSummary {
   sameNamePersons: number;
 }
 
+/** Ein Wert der Spalte „Labels aus Werten“ mit der Zahl der Zeilen; `key` ist der Schlüssel der Label-Zuordnung. */
+export interface ValueCount {
+  value: string;
+  key: string;
+  rows: number;
+}
+
+/** Eine bestehende Person, die zu einer Zeile der Liste passen könnte (ohne AHV-Nummer). */
+export interface Candidate {
+  id: number;
+  displayName: string;
+  city: string | null;
+  organisations: string[];
+  birthDate: IsoDate | null;
+}
+
+export type Decision = { kind: 'New' } | { kind: 'Merge'; id: number };
+
+export interface RowMatch {
+  line: number;
+  candidates: Candidate[];
+  default: Decision;
+}
+
+export interface LabelOption {
+  id: number;
+  group: string;
+  name: string;
+  /** „Gruppe: Label“. */
+  display: string;
+}
+
+export interface PreviewPersonRow {
+  line: number;
+  name: string;
+  city: string | null;
+  /** „Gruppe: Label“ der Labels, die die Zeile bekommt. */
+  labels: string[];
+  hasExtraNotes: boolean;
+}
+
+export interface PersonsPreview {
+  headers: string[];
+  mapping: string[];
+  fields: string[];
+  rows: number;
+  persons: PreviewPersonRow[];
+  values: ValueCount[];
+  matches: RowMatch[];
+  skipped: { line: number; reason: string }[];
+  /** Zeilen mit `line === 0` sind Hinweise zur ganzen Liste. */
+  report: ReportEntry[];
+  labelOptions: LabelOption[];
+}
+
+export interface PersonsSummary {
+  created: number;
+  merged: number;
+  labelName: string;
+  groupId: number;
+  groupCreated: boolean;
+  report: ReportEntry[];
+  undoBackup: string;
+}
+
 export type ExportFormat = 'csv' | 'xlsx';
 
 // „Problem melden“: Momentaufnahme aus Rust (Zeiten RFC 3339, Speicher in Bytes, CPU in Prozent).
