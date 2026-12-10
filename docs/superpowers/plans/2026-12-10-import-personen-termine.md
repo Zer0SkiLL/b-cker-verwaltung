@@ -296,7 +296,7 @@
   pub fn persons_import_apply(s: &mut Session, path: &Path, mapping: Vec<String>, labels: LabelMap,
       decisions: BTreeMap<usize, Decision>, now: DateTime<Local>) -> AppResult<PersonsSummaryDto>;
   ```
-  (alle Felder `pub`, `#[serde(rename_all = "camelCase")]`). `label_options`: Labels mit Gruppe für Personen/beide, Anzeige „Gruppe: Label“. Mapping-Keys außerhalb `persons_mode_fields()` → `MAPPING_MISMATCH`. Apply: Sicherung wie `import_apply`, dann `write_mut(apply_persons)`, dann `remember_import_backup`.
+  (alle Felder `pub`, `#[serde(rename_all = "camelCase")]`). `label_options`: Labels mit Gruppe für Personen/beide, Anzeige „Gruppe: Label“. Mapping-Keys ausserhalb `persons_mode_fields()` → `MAPPING_MISMATCH`. Apply: Sicherung wie `import_apply`, dann `write_mut(apply_persons)`, dann `remember_import_backup`.
 
 - [ ] **Step 1: Failing tests:** Vorschau liefert Matches und Werte; Apply in nicht leere Datei klappt; `import_undo` danach stellt Stand vor Import her; **nach einer anderen schreibenden Aktion** (z.B. Person ändern) liefert `import_undo` `UNDO_INVALID`; nur lesende Session → Sperr-Meldung; bestehender Leer-Datei-Import und sein Rückgängig weiter grün.
 - [ ] **Step 2–4:** FAIL → implementieren → PASS.

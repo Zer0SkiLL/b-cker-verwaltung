@@ -27,15 +27,15 @@ Geben Sie links unter der Liste einen Namen in **Neuer Termin** ein und klicken 
 
 ## Gruppen
 
-Mit **Gruppe** bringen Sie Ordnung in ein Jahr mit vielen Terminen: Alle Termine mit derselben Gruppe stehen in der Liste zusammen.
+Mit **Gruppe** bringen Sie Ordnung in ein Jahr mit vielen Terminen: Alle Termine mit derselben Gruppe stehen in der Liste zusammen. Diese Termin-Gruppen haben nichts mit den gespeicherten Gruppen auf der Seite **Adressen** zu tun (siehe [Gruppen](13-gruppen.md)).
 
-- **Gruppe vergeben:** Tippen Sie im Termin bei **Gruppe** einen Namen ein, zum Beispiel „LAP“ oder „Vorstand“. Das Feld schlägt Gruppen vor, die Sie schon verwendet haben. Die Gruppe wird gespeichert, sobald Sie das Feld verlassen. Leer lassen heisst: ohne Gruppe.
-- **Schreibweise:** Gibt es „LAP“ schon, und Sie tippen „lap“, übernimmt das Programm die bestehende Schreibweise „LAP“. So entstehen nie zwei Abschnitte für dieselbe Gruppe.
-- **Liste:** Für jede Gruppe gibt es einen eigenen Abschnitt mit dem Namen und der Anzahl Termine, zum Beispiel „▾ LAP (3)“, dazu „N offen“ oder ein Häkchen. Die Abschnitte sind alphabetisch geordnet, **Ohne Gruppe** steht zuletzt. Ein Klick auf die Kopfzeile klappt den Abschnitt zu oder wieder auf. Beim Start des Programms sind alle Abschnitte offen; was Sie zuklappen, bleibt zugeklappt, bis Sie das Programm schliessen. Hat das Jahr keinen Termin mit Gruppe, gibt es keine Abschnitte.
-- **Filter:** Der Filter über der Liste (siehe „Was noch offen ist“) gilt in allen Abschnitten. Abschnitte ohne passenden Termin verschwinden dann.
-- **Neuer Termin:** Er bekommt keine Gruppe, auch wenn gerade ein Termin einer Gruppe ausgewählt ist.
-- **Umbenennen:** Eine Gruppe benennen Sie um, indem Sie das Feld **Gruppe** in jedem ihrer Termine ändern.
-- **Ins nächste Jahr:** Beim Übertragen kommt die Gruppe mit (siehe unten).
+- Gruppe vergeben: Tippen Sie im Termin bei **Gruppe** einen Namen ein, zum Beispiel „LAP“ oder „Vorstand“. Das Feld schlägt Gruppen vor, die Sie schon verwendet haben. Die Gruppe wird gespeichert, sobald Sie das Feld verlassen. Leer lassen heisst: ohne Gruppe.
+- Schreibweise: Gibt es „LAP“ schon, und Sie tippen „lap“, übernimmt das Programm die bestehende Schreibweise „LAP“. So entstehen nie zwei Abschnitte für dieselbe Gruppe.
+- Liste: Für jede Gruppe gibt es einen eigenen Abschnitt mit dem Namen und der Anzahl Termine, zum Beispiel „▾ LAP (3)“, dazu „N offen“ oder ein Häkchen. Die Abschnitte sind alphabetisch geordnet, **Ohne Gruppe** steht zuletzt. In jedem Abschnitt stehen die Termine ohne Datum zuerst unter **Datum offen**. Ein Klick auf die Kopfzeile klappt den Abschnitt zu oder wieder auf. Beim Start des Programms sind alle Abschnitte offen; was Sie zuklappen, bleibt zugeklappt, bis Sie das Programm schliessen. Hat das Jahr keinen Termin mit Gruppe, gibt es keine Abschnitte.
+- Filter: Der Filter über der Liste (siehe „Was noch offen ist“) gilt in allen Abschnitten. Abschnitte ohne passenden Termin verschwinden dann.
+- **Neuer Termin:** Er bekommt keine Gruppe, auch wenn gerade ein Termin einer Gruppe ausgewählt ist. Er erscheint im Abschnitt **Ohne Gruppe**; war dieser zugeklappt, klappt er von selbst auf.
+- Umbenennen: Eine Gruppe benennen Sie um, indem Sie das Feld **Gruppe** in jedem ihrer Termine ändern.
+- Ins nächste Jahr: Beim Übertragen kommt die Gruppe mit (siehe unten).
 
 ## Teilnehmer hinzufügen
 
@@ -65,8 +65,8 @@ Wurde eine Person später gelöscht, bleibt sie in den alten Terminen mit ihrem 
 Über jeder der vier Spalten steht in der Kopfzeile ein Kästchen. Damit setzen oder entfernen Sie das Häkchen für alle Personen des Termins auf einmal. Das ist praktisch, wenn fast alle dabei waren: Wählen Sie erst alle an und nehmen Sie dann die Fehlenden einzeln weg.
 
 - Das Kästchen ist gesetzt, wenn bei allen Personen, bei denen das Häkchen möglich ist, schon eines steht. Es ist halb gefüllt, wenn es nur bei einigen so ist, sonst leer.
-- **Anwählen** gilt für dieselben Regeln wie einzeln: **Anwesend** setzt das Programm nur bei Eingeladenen, **Honorar überwiesen** nur bei Anwesenden. Alle anderen Personen bleiben unverändert. Gibt es niemanden, bei dem das Häkchen möglich wäre, ist das Kästchen gesperrt.
-- **Abwählen** entfernt auch die davon abhängigen Häkchen. Wenn dabei bei einer oder mehreren Personen das Honorar als überwiesen markiert war, fragt das Programm einmal nach: „Bei 3 Personen ist das Honorar als überwiesen markiert. Trotzdem entfernen?“ Mit **Entfernen** bestätigen Sie, mit **Abbrechen** bleibt alles, wie es war.
+- Anwählen gilt für dieselben Regeln wie einzeln: **Anwesend** setzt das Programm nur bei Eingeladenen, **Honorar überwiesen** nur bei Anwesenden. Alle anderen Personen bleiben unverändert. Gibt es niemanden, bei dem das Häkchen möglich wäre, ist das Kästchen gesperrt.
+- Abwählen entfernt auch die davon abhängigen Häkchen. Wenn dabei bei einer oder mehreren Personen das Honorar als überwiesen markiert war, fragt das Programm einmal nach: „Bei 3 Personen ist das Honorar als überwiesen markiert. Trotzdem entfernen?“ Mit **Entfernen** bestätigen Sie, mit **Abbrechen** bleibt alles, wie es war.
 - Ist die Datei nur lesend geöffnet, sind die Kästchen gesperrt.
 
 ## Eigene Kontrollkästchen

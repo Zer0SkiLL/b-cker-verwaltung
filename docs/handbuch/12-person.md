@@ -33,7 +33,7 @@ Gleich unter dem Namen steht die **Kategorie**, wie beim [Betrieb](11-betrieb.md
 Wenn die Person bei mindestens einem Termin als Teilnehmerin eingetragen ist, zeigt ihre Seite unten den Abschnitt **Termine**. Kommt sie bei keinem Termin vor, fehlt der Abschnitt.
 
 - Die Termine sind nach Jahr geordnet, das neueste Jahr zuerst. Innerhalb eines Jahres gilt die Reihenfolge der Seite [Termine](14b-termine.md), Termine ohne Datum zuerst („Datum offen“).
-- Jede Zeile zeigt das Datum, den Namen des Termins, die Art und die Häkchen der Person: „eingeladen · anwesend · Honorar · Protokoll“, wobei nur die gesetzten erscheinen. Ist gar nichts gesetzt, steht „nicht eingeladen“.
+- Jede Zeile zeigt Datum und Zeit, zum Beispiel „14.03. 18:00–20:00“, „14.03. ganztags“ oder nur „14.03.“ (ohne Datum steht „Datum offen“), den Namen des Termins, die Art und die Häkchen der Person: „eingeladen · anwesend · Honorar · Protokoll“, wobei nur die gesetzten erscheinen. Ist gar nichts gesetzt, steht „nicht eingeladen“.
 - Ein Klick auf den Namen öffnet den Termin auf der Seite **Termine**, im richtigen Jahr.
 - Der Abschnitt ist nur eine Anzeige. Ändern können Sie die Häkchen im Termin selbst.
 
