@@ -150,6 +150,8 @@ export const removeTeamMember = (teamId: number, personId: number) =>
 export const appointmentYears = () => call<number[]>('appointment_years');
 export const listAppointments = (year: number) =>
   call<T.AppointmentListItem[]>('list_appointments', { year });
+export const exportAttendance = (year: number, path: string) =>
+  call<void>('export_attendance', { year, path });
 export const appointmentGroupNames = () => call<string[]>('appointment_group_names');
 export const appointmentDetail = (id: number) =>
   call<T.AppointmentDetail>('appointment_detail', { id });

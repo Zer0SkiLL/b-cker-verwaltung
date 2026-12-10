@@ -159,6 +159,7 @@ fn main() {
             appointments::list_appointments,
             appointments::appointment_detail,
             appointments::appointment_group_names,
+            appointments::export_attendance,
             appointments::create_appointment,
             appointments::update_appointment,
             appointments::delete_appointment,

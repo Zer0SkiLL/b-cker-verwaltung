@@ -10,6 +10,7 @@ use super::require_name;
 use crate::error::{CoreError, Result};
 use crate::text::clean;
 
+pub mod attendance;
 pub mod checks;
 pub mod fill;
 pub mod open;

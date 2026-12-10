@@ -5,7 +5,7 @@
   import EmptyHint from '../components/EmptyHint.svelte';
   import HelpButton from '../components/HelpButton.svelte';
   import * as api from '../lib/api';
-  import { confirmAction } from '../lib/desktop';
+  import { confirmAction, pickSavePath } from '../lib/desktop';
   import {
     NO_GROUP_LABEL,
     collapsedGroups,
@@ -145,6 +145,19 @@
     if (await act(() => api.transferYear(from))) selectYear(to);
   }
 
+  async function exportAttendance() {
+    notice = null;
+    const path = await pickSavePath(`Teilnahme ${year}.xlsx`, 'xlsx');
+    if (!path) return;
+    try {
+      await api.exportAttendance(year, path);
+      notice = `Gespeichert: ${path}`;
+      error = null;
+    } catch (err) {
+      error = (err as Error).message;
+    }
+  }
+
   const sectionOpenLabel = (n: number) => (n > 0 ? `${n} offen` : '✓');
   const toggleFilter = (key: OpenKey) => (filterKey = filterKey === key ? null : key);
   const openLabel = (i: AppointmentListItem) => {
@@ -176,6 +189,7 @@
     <select id="appt-year" value={year} onchange={(e) => selectYear(Number(e.currentTarget.value))}>
       {#each yearOptions as y (y)}<option value={y}>{y}</option>{/each}
     </select>
+    <button onclick={exportAttendance} disabled={items.length === 0}>Teilnahme exportieren…</button>
     {#if !readOnly}<button onclick={transfer}>Ins Jahr {year + 1} übertragen</button>{/if}
   </div>
 </div>

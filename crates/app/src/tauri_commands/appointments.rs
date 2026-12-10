@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use tauri::State;
 use verwaltung_core::repo::appointments::checks::Check;
 use verwaltung_core::repo::appointments::participants::{Flag, Participant, PersonAppointment};
@@ -19,6 +21,11 @@ pub fn list_appointments(
     year: i32,
 ) -> AppResult<Vec<ap::AppointmentListItem>> {
     state.with(|s| ap::list_appointments(s, year))
+}
+
+#[tauri::command(async)]
+pub fn export_attendance(state: State<AppState>, year: i32, path: String) -> AppResult<()> {
+    state.with(|s| ap::export_attendance(s, year, &PathBuf::from(path)))
 }
 
 #[tauri::command(async)]

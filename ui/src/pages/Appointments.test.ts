@@ -6,6 +6,7 @@ vi.mock('../lib/api', () => ({
   appointmentYears: vi.fn(async () => [2026, 2027]),
   appointmentGroupNames: vi.fn(async () => []),
   listAppointments: vi.fn(async () => []),
+  exportAttendance: vi.fn(async () => undefined),
   createAppointment: vi.fn(async () => ({ id: 9 })),
   previewTransfer: vi.fn(async () => ({ to_year: 2028, create: 3, skipped_existing: 1 })),
   transferYear: vi.fn(async () => ({ to_year: 2028, create: 3, skipped_existing: 1 })),
@@ -25,10 +26,11 @@ vi.mock('../lib/desktop', () => ({
   confirmAction: vi.fn(async () => true),
   copyText: vi.fn(),
   openMail: vi.fn(),
+  pickSavePath: vi.fn(async () => '/tmp/Teilnahme 2027.xlsx'),
 }));
 
 import * as api from '../lib/api';
-import { confirmAction } from '../lib/desktop';
+import { confirmAction, pickSavePath } from '../lib/desktop';
 import { get } from 'svelte/store';
 import { replace, route } from '../lib/router';
 import { collapsedGroups } from '../lib/appointmentGroups';
@@ -67,6 +69,10 @@ beforeEach(() => {
   vi.mocked(api.transferYear).mockClear();
   vi.mocked(api.createAppointment).mockClear();
   vi.mocked(confirmAction).mockClear();
+  vi.mocked(api.exportAttendance).mockReset();
+  vi.mocked(api.exportAttendance).mockResolvedValue(undefined);
+  vi.mocked(pickSavePath).mockReset();
+  vi.mocked(pickSavePath).mockResolvedValue('/tmp/Teilnahme 2027.xlsx');
   vi.mocked(api.previewTransfer).mockResolvedValue({ to_year: 2028, create: 3, skipped_existing: 1 });
 });
 
@@ -343,4 +349,49 @@ test('Neuer Termin legt ihn ohne Gruppe an', async () => {
   await vi.waitFor(() =>
     expect(api.createAppointment).toHaveBeenCalledWith(2027, expect.objectContaining({ name: 'Neu', group_name: null })),
   );
+});
+
+test('Teilnahme exportieren: Speichern-Dialog mit Vorschlag, dann Export des Jahres', async () => {
+  vi.mocked(api.listAppointments).mockResolvedValue([item(1, 'Vorstand', '2027-01-10')]);
+  const user = userEvent.setup();
+  render(Appointments, { year: 2027 });
+  await screen.findByRole('button', { name: /Vorstand/ });
+  await user.click(screen.getByRole('button', { name: 'Teilnahme exportieren…' }));
+  expect(pickSavePath).toHaveBeenCalledWith('Teilnahme 2027.xlsx', 'xlsx');
+  await vi.waitFor(() => expect(api.exportAttendance).toHaveBeenCalledWith(2027, '/tmp/Teilnahme 2027.xlsx'));
+  expect(await screen.findByText('Gespeichert: /tmp/Teilnahme 2027.xlsx')).toBeInTheDocument();
+});
+
+test('Teilnahme exportieren ist gesperrt, solange das Jahr keine Termine hat', async () => {
+  render(Appointments, { year: 2027 });
+  await screen.findByText(/Noch keine Termine in 2027/);
+  expect(screen.getByRole('button', { name: 'Teilnahme exportieren…' })).toBeDisabled();
+});
+
+test('Teilnahme exportieren: Abbrechen im Dialog exportiert nichts', async () => {
+  vi.mocked(api.listAppointments).mockResolvedValue([item(1, 'Vorstand', '2027-01-10')]);
+  vi.mocked(pickSavePath).mockResolvedValue(null);
+  const user = userEvent.setup();
+  render(Appointments, { year: 2027 });
+  await screen.findByRole('button', { name: /Vorstand/ });
+  await user.click(screen.getByRole('button', { name: 'Teilnahme exportieren…' }));
+  expect(api.exportAttendance).not.toHaveBeenCalled();
+});
+
+test('Teilnahme exportieren: Fehler wird angezeigt', async () => {
+  vi.mocked(api.listAppointments).mockResolvedValue([item(1, 'Vorstand', '2027-01-10')]);
+  vi.mocked(api.exportAttendance).mockRejectedValue(new Error('Datei ist gesperrt'));
+  const user = userEvent.setup();
+  render(Appointments, { year: 2027 });
+  await screen.findByRole('button', { name: /Vorstand/ });
+  await user.click(screen.getByRole('button', { name: 'Teilnahme exportieren…' }));
+  expect(await screen.findByText('Datei ist gesperrt')).toBeInTheDocument();
+});
+
+test('Teilnahme exportieren geht auch im Lesemodus', async () => {
+  sessionInfo.set(info(true));
+  vi.mocked(api.listAppointments).mockResolvedValue([item(1, 'Vorstand', '2027-01-10')]);
+  render(Appointments, { year: 2027 });
+  await screen.findByRole('button', { name: /Vorstand/ });
+  expect(screen.getByRole('button', { name: 'Teilnahme exportieren…' })).toBeEnabled();
 });

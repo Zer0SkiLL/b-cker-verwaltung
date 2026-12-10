@@ -5,7 +5,7 @@ use chrono::{Datelike, NaiveDate};
 use common::{db_path, fresh_session, org_input, who};
 use verwaltung_app::commands::appointments::{
     add_check, add_participants, appointment_detail, appointment_group_names, appointment_mail,
-    appointment_years, create_appointment, list_appointments, person_appointment_count,
+    appointment_years, create_appointment, export_attendance, list_appointments, person_appointment_count,
     person_appointments, set_participant_flag, set_participant_flag_all, transfer_year, AddReport,
     MailAudience, ParticipantSource,
 };
@@ -265,4 +265,21 @@ fn group_names_lists_groups_of_all_years() {
     create_appointment(&mut s, 2027, &grouped("B", "Ärzte")).unwrap();
     create_appointment(&mut s, 2027, &input("C")).unwrap();
     assert_eq!(appointment_group_names(&s).unwrap(), vec!["Ärzte", "LAP"]);
+}
+
+#[test]
+fn export_attendance_writes_sheet_named_after_year() {
+    use calamine::{open_workbook, Reader, Xlsx};
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = fresh_session(dir.path());
+    let a = create_appointment(&mut s, 2027, &input("Sitzung")).unwrap();
+    let p = person(&mut s, "Anna", "Muster", None, None);
+    add_participants(&mut s, a.id, &ParticipantSource::Person { id: p }, today()).unwrap();
+    let target = dir.path().join("teilnahme.xlsx");
+    export_attendance(&s, 2027, &target).unwrap();
+    let mut book: Xlsx<_> = open_workbook(&target).unwrap();
+    assert_eq!(book.sheet_names(), vec!["Teilnahme 2027".to_string()]);
+    let range = book.worksheet_range("Teilnahme 2027").unwrap();
+    assert_eq!(range.get_size(), (2, 4));
+    assert_eq!(range.get_value((1, 0)).unwrap().to_string(), "Muster");
 }

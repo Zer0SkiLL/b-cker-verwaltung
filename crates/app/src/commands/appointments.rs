@@ -1,12 +1,15 @@
 //! Termine: Liste, Teilnehmer, Kontrollkästchen, Jahreswechsel und Mails.
 
 use std::collections::HashSet;
+use std::path::Path;
 
 use chrono::{Datelike, NaiveDate};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use verwaltung_core::contact::mailto_bcc;
 use verwaltung_core::error::Result as CoreResult;
+use verwaltung_core::export::write_xlsx;
+use verwaltung_core::repo::appointments::attendance;
 use verwaltung_core::repo::appointments::checks::{self, Check};
 use verwaltung_core::repo::appointments::fill;
 use verwaltung_core::repo::appointments::open::{open_counts, OpenCounts};
@@ -286,6 +289,12 @@ pub fn appointment_mail(
 /// Alle bisher verwendeten Gruppen (alle Jahre) als Vorschläge für das Feld „Gruppe“.
 pub fn appointment_group_names(s: &Session) -> AppResult<Vec<String>> {
     s.read(appts::group_names)
+}
+
+/// Teilnahme eines Jahres als Excel-Datei (Blatt „Teilnahme {Jahr}“).
+pub fn export_attendance(s: &Session, year: i32, path: &Path) -> AppResult<()> {
+    let table = s.read(|c| attendance::table(c, year))?;
+    Ok(write_xlsx(&table, path, &format!("Teilnahme {year}"))?)
 }
 
 pub fn person_appointment_count(s: &Session, person_id: i64) -> AppResult<i64> {
