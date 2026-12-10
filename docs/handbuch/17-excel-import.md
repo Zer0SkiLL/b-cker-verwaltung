@@ -100,6 +100,8 @@ Die Labels müssen schon bestehen; neue legen Sie vorher unter **Einstellungen**
 
 ### Abgleich: Neu oder Zusammenführen
 
+![Der Schritt Abgleich mit vier Personen, die schon in der Adresskartei stehen](bilder/import-abgleich.png)
+
 Kommt eine Person der Liste mit gleichem Vornamen und Nachnamen schon in der Adresskartei vor, zeigt der Schritt **3. Abgleich** für diese Zeile, wer in der Liste steht und wer schon bestehend ist (mit Ort, Betrieb und Geburtsdatum). In der Spalte „Aktion“ wählen Sie:
 
 - **Zusammenführen**: Die bestehende Person wird ergänzt. Das ist die Vorgabe, wenn es genau einen Treffer gibt.
