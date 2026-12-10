@@ -239,3 +239,24 @@ fn group_names_lists_each_once() {
         vec!["beta", "LAP", "Vorstand"]
     );
 }
+
+#[test]
+fn group_names_sort_umlauts_with_their_base_letter() {
+    let conn = test_conn();
+    appointments::create(&conn, 2026, &in_group("A", "Beta")).unwrap();
+    appointments::create(&conn, 2026, &in_group("B", "Ärzte")).unwrap();
+    appointments::create(&conn, 2026, &in_group("C", "zeta")).unwrap();
+    appointments::create(&conn, 2026, &in_group("D", "Öffentlichkeit")).unwrap();
+    assert_eq!(
+        appointments::group_names(&conn).unwrap(),
+        vec!["Ärzte", "Beta", "Öffentlichkeit", "zeta"]
+    );
+}
+
+#[test]
+fn group_sort_key_folds_case_and_accents() {
+    assert_eq!(appointments::group_sort_key("Ärzte"), "arzte");
+    assert_eq!(appointments::group_sort_key("Über"), "uber");
+    assert_eq!(appointments::group_sort_key("Café Èté Âge"), "cafe ete age");
+    assert!(appointments::group_sort_key("Ärzte") < appointments::group_sort_key("Beta"));
+}

@@ -29,6 +29,7 @@ function appointment(over: Partial<Appointment> = {}): Appointment {
     reservation_confirmed: false,
     notes: null,
     copied_from_id: null,
+    group_name: null,
     ...over,
   };
 }

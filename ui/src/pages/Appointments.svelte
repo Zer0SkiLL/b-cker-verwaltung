@@ -7,6 +7,14 @@
   import * as api from '../lib/api';
   import { confirmAction } from '../lib/desktop';
   import {
+    NO_GROUP_LABEL,
+    collapsedGroups,
+    groupKey,
+    groupSections,
+    toggleGroup,
+    type GroupSection,
+  } from '../lib/appointmentGroups';
+  import {
     OPEN_LABELS,
     filterOpen,
     transferNotice,
@@ -37,7 +45,9 @@
   const yearOptions = $derived([...new Set([...years, year])].sort((a, b) => b - a));
   const totals = $derived(yearTotals(items));
   const openKeys = $derived(OPEN_KEYS.filter((k) => totals[k] > 0));
-  const groups = $derived(splitUndated(filterOpen(items, filterKey)));
+  const sections = $derived(groupSections(filterOpen(items, filterKey)));
+  // Kopfzeilen gibt es, sobald irgendein Termin des Jahres eine Gruppe hat (auch bei aktivem Filter).
+  const hasGroups = $derived(items.some((i) => i.appointment.group_name !== null));
 
   async function load(y: number) {
     try {
@@ -98,7 +108,7 @@
   function blankInput(name: string): AppointmentInput {
     return {
       name, kind_id: null, date: null, time_from: null, time_to: null, all_day: false,
-      recurring: true, location: null, reservation_confirmed: false, notes: null,
+      recurring: true, location: null, reservation_confirmed: false, notes: null, group_name: null,
     };
   }
 
@@ -135,6 +145,7 @@
     if (await act(() => api.transferYear(from))) selectYear(to);
   }
 
+  const sectionOpenLabel = (n: number) => (n > 0 ? `${n} offen` : '✓');
   const toggleFilter = (key: OpenKey) => (filterKey = filterKey === key ? null : key);
   const openLabel = (i: AppointmentListItem) => {
     const n = OPEN_KEYS.reduce((sum, k) => sum + i.open[k], 0);
@@ -143,10 +154,19 @@
 </script>
 
 {#snippet entry(i: AppointmentListItem)}
-  <button class:active={i.appointment.id === selectedId} onclick={() => (selectedId = i.appointment.id)}>
+  <button class="entry" class:active={i.appointment.id === selectedId} onclick={() => (selectedId = i.appointment.id)}>
     <span>{whenLabel(i.appointment)} · {i.appointment.name}</span>
     <span class="muted">{openLabel(i)}</span>
   </button>
+{/snippet}
+
+{#snippet entries(section: GroupSection)}
+  {@const parts = splitUndated(section.items)}
+  {#if parts.undated.length > 0}
+    <h3>Datum offen</h3>
+    {#each parts.undated as i (i.appointment.id)}{@render entry(i)}{/each}
+  {/if}
+  {#each parts.dated as i (i.appointment.id)}{@render entry(i)}{/each}
 {/snippet}
 
 <div class="title-row">
@@ -174,12 +194,20 @@
   </p>
 {/if}
 <div class="split">
-  <div class="list">
-    {#if groups.undated.length > 0}
-      <h3>Datum offen</h3>
-      {#each groups.undated as i (i.appointment.id)}{@render entry(i)}{/each}
-    {/if}
-    {#each groups.dated as i (i.appointment.id)}{@render entry(i)}{/each}
+  <div class="list" class:grouped={hasGroups}>
+    {#each sections as section (groupKey(section.name))}
+      {#if hasGroups}
+        {@const key = groupKey(section.name)}
+        {@const collapsed = $collapsedGroups.has(key)}
+        <button class="group-head" aria-expanded={!collapsed} onclick={() => toggleGroup(key)}>
+          <span>{collapsed ? '▸' : '▾'} {section.name ?? NO_GROUP_LABEL} ({section.items.length})</span>
+          <span class="muted">{sectionOpenLabel(section.open)}</span>
+        </button>
+        {#if !collapsed}{@render entries(section)}{/if}
+      {:else}
+        {@render entries(section)}
+      {/if}
+    {/each}
     {#if items.length === 0}
       <EmptyHint
         text="Noch keine Termine in {year}. Geben Sie unten einen Namen ein und klicken Sie auf „Anlegen“."
@@ -213,6 +241,8 @@
   .list { display: flex; flex-direction: column; gap: 0.2rem; }
   .list > button { display: flex; justify-content: space-between; gap: 0.5rem; text-align: left; border: none; background: none; padding: 0.4rem 0.6rem; border-radius: 6px; }
   .list > button.active { background: var(--bg-muted); font-weight: 600; }
+  .list > button.group-head { margin-top: 0.5rem; font-weight: 600; font-size: 0.9rem; }
+  .list.grouped > button.entry { padding-left: 1.2rem; }
   .list h3 { margin: 0.75rem 0 0.25rem; font-size: 0.85rem; }
   .new { margin-top: 0.75rem; }
 </style>

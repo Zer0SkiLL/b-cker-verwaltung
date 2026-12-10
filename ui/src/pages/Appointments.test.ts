@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 
 vi.mock('../lib/api', () => ({
   appointmentYears: vi.fn(async () => [2026, 2027]),
+  appointmentGroupNames: vi.fn(async () => []),
   listAppointments: vi.fn(async () => []),
   createAppointment: vi.fn(async () => ({ id: 9 })),
   previewTransfer: vi.fn(async () => ({ to_year: 2028, create: 3, skipped_existing: 1 })),
@@ -30,6 +31,7 @@ import * as api from '../lib/api';
 import { confirmAction } from '../lib/desktop';
 import { get } from 'svelte/store';
 import { replace, route } from '../lib/router';
+import { collapsedGroups } from '../lib/appointmentGroups';
 import { bumpData, sessionInfo } from '../lib/session';
 import type { Appointment, AppointmentListItem, SessionInfo } from '../lib/types';
 import Appointments from './Appointments.svelte';
@@ -41,10 +43,12 @@ const info = (readOnly: boolean) =>
   }) as unknown as SessionInfo;
 
 const none = { reservation: 0, invitation: 0, fee: 0, minutes: 0, checks: 0 };
-function item(id: number, name: string, date: string | null, open = {}): AppointmentListItem {
+function item(
+  id: number, name: string, date: string | null, open = {}, group: string | null = null,
+): AppointmentListItem {
   const appointment = {
     id, year: 2027, name, kind_id: null, date, time_from: null, time_to: null,
-    all_day: false, recurring: true, location: null,
+    all_day: false, recurring: true, location: null, group_name: group,
   } as unknown as Appointment;
   return { appointment, kindName: null, open: { ...none, ...open } };
 }
@@ -54,6 +58,7 @@ function detailOf(i: AppointmentListItem) {
 }
 
 beforeEach(() => {
+  collapsedGroups.set(new Set());
   sessionInfo.set(info(false));
   vi.mocked(api.appointmentDetail).mockReset();
   vi.mocked(api.deleteAppointment).mockClear();
@@ -249,4 +254,93 @@ test('gleiches Jahr ohne Termin in der Adresse leert die Auswahl', async () => {
   expect(await screen.findByLabelText('Name')).toHaveValue('Vorstand');
   await rerender({ year: 2027, id: undefined });
   expect(await screen.findByText('Termin links auswählen.')).toBeInTheDocument();
+});
+
+const grouped = () => [
+  item(1, 'Prüfung A', '2027-05-10', { fee: 1 }, 'LAP'),
+  item(2, 'Prüfung B', '2027-05-11', { reservation: 1 }, 'LAP'),
+  item(3, 'Vorstand', '2027-01-10', {}, 'Beta'),
+  item(4, 'Ausflug', '2027-06-10'),
+];
+
+test('Abschnitte nach Gruppe: alphabetisch, „Ohne Gruppe“ zuletzt, mit Anzahl und offen', async () => {
+  vi.mocked(api.listAppointments).mockResolvedValue(grouped());
+  render(Appointments, { year: 2027 });
+  const heads = await screen.findAllByRole('button', { name: /\(\d+\)/ });
+  expect(heads.map((h) => h.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+    '▾ Beta (1) ✓',
+    '▾ LAP (2) 2 offen',
+    '▾ Ohne Gruppe (1) ✓',
+  ]);
+  const order = screen.getAllByRole('button').map((b) => b.textContent ?? '');
+  expect(order.findIndex((t) => t.includes('Vorstand'))).toBeLessThan(order.findIndex((t) => t.includes('Prüfung A')));
+  expect(order.findIndex((t) => t.includes('Prüfung B'))).toBeLessThan(order.findIndex((t) => t.includes('Ausflug')));
+});
+
+test('Kopfzeile klappt den Abschnitt zu und wieder auf', async () => {
+  vi.mocked(api.listAppointments).mockResolvedValue(grouped());
+  const user = userEvent.setup();
+  render(Appointments, { year: 2027 });
+  const head = await screen.findByRole('button', { name: /LAP \(2\)/ });
+  expect(head).toHaveAttribute('aria-expanded', 'true');
+  await user.click(head);
+  expect(head).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('button', { name: /Prüfung A/ })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Vorstand/ })).toBeInTheDocument();
+  await user.click(head);
+  expect(screen.getByRole('button', { name: /Prüfung A/ })).toBeInTheDocument();
+});
+
+test('Zuklapp-Zustand bleibt beim Jahreswechsel und beim Neuaufbau der Seite', async () => {
+  vi.mocked(api.listAppointments).mockResolvedValue(grouped());
+  const user = userEvent.setup();
+  const first = render(Appointments, { year: 2027 });
+  await user.click(await screen.findByRole('button', { name: /LAP \(2\)/ }));
+  first.unmount();
+  render(Appointments, { year: 2027 });
+  expect(await screen.findByRole('button', { name: /LAP \(2\)/ })).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('button', { name: /Prüfung A/ })).not.toBeInTheDocument();
+});
+
+test('Filter der Jahresübersicht blendet leere Abschnitte aus', async () => {
+  vi.mocked(api.listAppointments).mockResolvedValue(grouped());
+  const user = userEvent.setup();
+  render(Appointments, { year: 2027 });
+  await user.click(await screen.findByRole('button', { name: 'Honorar 1' }));
+  expect(screen.getByRole('button', { name: /LAP \(1\)/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Beta/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Ohne Gruppe/ })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Prüfung A/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Prüfung B/ })).not.toBeInTheDocument();
+});
+
+test('ohne Gruppen sieht die Liste aus wie bisher: keine Kopfzeile', async () => {
+  vi.mocked(api.listAppointments).mockResolvedValue([item(1, 'Vorstand', '2027-01-10'), item(2, 'Ausflug', null)]);
+  render(Appointments, { year: 2027 });
+  await screen.findByRole('button', { name: /Vorstand/ });
+  expect(screen.queryByText(/Ohne Gruppe/)).not.toBeInTheDocument();
+  expect(document.querySelector('[aria-expanded]')).toBeNull();
+});
+
+test('ist ein Filter aktiv und bleiben nur Termine ohne Gruppe, steht „Ohne Gruppe“ weiter da', async () => {
+  vi.mocked(api.listAppointments).mockResolvedValue([
+    item(1, 'Prüfung A', '2027-05-10', {}, 'LAP'),
+    item(2, 'Ausflug', '2027-06-10', { reservation: 1 }),
+  ]);
+  const user = userEvent.setup();
+  render(Appointments, { year: 2027 });
+  await user.click(await screen.findByRole('button', { name: 'Reservation 1' }));
+  expect(screen.getByRole('button', { name: /Ohne Gruppe \(1\)/ })).toBeInTheDocument();
+});
+
+test('Neuer Termin legt ihn ohne Gruppe an', async () => {
+  vi.mocked(api.listAppointments).mockResolvedValue(grouped());
+  const user = userEvent.setup();
+  render(Appointments, { year: 2027 });
+  await user.click(await screen.findByRole('button', { name: /LAP \(2\)/ }));
+  await user.type(screen.getByPlaceholderText('Neuer Termin'), 'Neu');
+  await user.click(screen.getByRole('button', { name: 'Anlegen' }));
+  await vi.waitFor(() =>
+    expect(api.createAppointment).toHaveBeenCalledWith(2027, expect.objectContaining({ name: 'Neu', group_name: null })),
+  );
 });

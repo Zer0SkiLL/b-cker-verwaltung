@@ -272,6 +272,11 @@ pub fn appointment_mail(
     })
 }
 
+/// Alle bisher verwendeten Gruppen (alle Jahre) als Vorschläge für das Feld „Gruppe“.
+pub fn appointment_group_names(s: &Session) -> AppResult<Vec<String>> {
+    s.read(appts::group_names)
+}
+
 pub fn person_appointment_count(s: &Session, person_id: i64) -> AppResult<i64> {
     s.read(|c| participants::count_for_person(c, person_id))
 }

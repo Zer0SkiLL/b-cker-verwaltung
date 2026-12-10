@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 
 vi.mock('../lib/api', () => ({
   appointmentDetail: vi.fn(),
+  appointmentGroupNames: vi.fn(async () => ['LAP', 'Vorstand']),
   listLookups: vi.fn(async () => [{ value: { id: 4, kind: 'AppointmentKind', name: 'Prüfung' }, usage: 0 }]),
   updateAppointment: vi.fn(async () => ({})),
   deleteAppointment: vi.fn(async () => undefined),
@@ -33,7 +34,7 @@ import AppointmentDetail from './AppointmentDetail.svelte';
 const appt: Appointment = {
   id: 1, year: 2027, name: 'Vorstandssitzung', kind_id: null, date: '2027-03-14', time_from: null,
   time_to: null, all_day: false, recurring: true, location: 'Hotel', reservation_confirmed: false,
-  notes: null, copied_from_id: null,
+  notes: null, copied_from_id: null, group_name: null,
 };
 const none = { reservation: 0, invitation: 0, fee: 0, minutes: 0, checks: 0 };
 function detail(over: Partial<Detail> = {}, a: Partial<Appointment> = {}): Detail {
@@ -293,4 +294,48 @@ test('ein Neuladen räumt den Fehler weg, sobald das Feld wieder dem Stand entsp
   await user.type(date, '14.03.2027');
   bumpData();
   await vi.waitFor(() => expect(screen.queryByText('Ungültiges Datum (TT.MM.JJJJ)')).not.toBeInTheDocument());
+});
+
+test('Feld Gruppe schlägt bisherige Gruppen vor', async () => {
+  render(AppointmentDetail, props);
+  const field = await screen.findByLabelText('Gruppe');
+  expect(field).toHaveValue('');
+  const list = document.getElementById(field.getAttribute('list') ?? '');
+  expect(list?.tagName).toBe('DATALIST');
+  expect([...(list?.querySelectorAll('option') ?? [])].map((o) => o.getAttribute('value'))).toEqual(['LAP', 'Vorstand']);
+});
+
+test('Gruppe speichert beim Verlassen des Feldes, Rand-Leerzeichen entfernt', async () => {
+  const user = userEvent.setup();
+  render(AppointmentDetail, props);
+  await user.type(await screen.findByLabelText('Gruppe'), ' LAP ');
+  expect(api.updateAppointment).not.toHaveBeenCalled();
+  await user.tab();
+  expect(api.updateAppointment).toHaveBeenCalledWith(1, expect.objectContaining({ group_name: 'LAP' }));
+});
+
+test('leere Gruppe wird als „ohne Gruppe“ gespeichert', async () => {
+  vi.mocked(api.appointmentDetail).mockResolvedValue(detail({}, { group_name: 'LAP' }));
+  const user = userEvent.setup();
+  render(AppointmentDetail, props);
+  const field = await screen.findByLabelText('Gruppe');
+  expect(field).toHaveValue('LAP');
+  await user.clear(field);
+  await user.tab();
+  expect(api.updateAppointment).toHaveBeenCalledWith(1, expect.objectContaining({ group_name: null }));
+});
+
+test('besteht die Gruppe schon in anderer Schreibweise, zeigt das Feld nach dem Speichern diese', async () => {
+  vi.mocked(api.updateAppointment).mockResolvedValue({ ...appt, group_name: 'LAP' });
+  const user = userEvent.setup();
+  render(AppointmentDetail, props);
+  const field = await screen.findByLabelText('Gruppe');
+  await user.type(field, 'lap');
+  await user.tab();
+  await vi.waitFor(() => expect(field).toHaveValue('LAP'));
+});
+
+test('nur lesend: Gruppe gesperrt', async () => {
+  render(AppointmentDetail, { ...props, readOnly: true });
+  expect(await screen.findByLabelText('Gruppe')).toBeDisabled();
 });

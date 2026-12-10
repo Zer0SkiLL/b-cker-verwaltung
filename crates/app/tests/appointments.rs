@@ -4,9 +4,9 @@ mod common;
 use chrono::{Datelike, NaiveDate};
 use common::{db_path, fresh_session, org_input, who};
 use verwaltung_app::commands::appointments::{
-    add_check, add_participants, appointment_detail, appointment_mail, appointment_years,
-    create_appointment, list_appointments, person_appointment_count, set_participant_flag,
-    transfer_year, AddReport, MailAudience, ParticipantSource,
+    add_check, add_participants, appointment_detail, appointment_group_names, appointment_mail,
+    appointment_years, create_appointment, list_appointments, person_appointment_count,
+    set_participant_flag, transfer_year, AddReport, MailAudience, ParticipantSource,
 };
 use verwaltung_app::session::{Session, READ_ONLY};
 use verwaltung_core::query::filter::Filter;
@@ -222,4 +222,19 @@ fn writes_fail_read_only() {
     ben.open(&db_path(dir.path()), &who("ben")).unwrap();
     let err = create_appointment(&mut ben, 2026, &input("X")).unwrap_err();
     assert_eq!(err.0, READ_ONLY);
+}
+
+#[test]
+fn group_names_lists_groups_of_all_years() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = fresh_session(dir.path());
+    assert!(appointment_group_names(&s).unwrap().is_empty());
+    let grouped = |name: &str, group: &str| AppointmentInput {
+        group_name: Some(group.into()),
+        ..input(name)
+    };
+    create_appointment(&mut s, 2026, &grouped("A", "LAP")).unwrap();
+    create_appointment(&mut s, 2027, &grouped("B", "Ärzte")).unwrap();
+    create_appointment(&mut s, 2027, &input("C")).unwrap();
+    assert_eq!(appointment_group_names(&s).unwrap(), vec!["Ärzte", "LAP"]);
 }

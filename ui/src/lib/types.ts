@@ -470,6 +470,8 @@ export interface Appointment {
   reservation_confirmed: boolean;
   notes: string | null;
   copied_from_id: number | null;
+  /** `null` = ohne Gruppe. */
+  group_name: string | null;
 }
 
 export interface AppointmentInput {
@@ -483,6 +485,7 @@ export interface AppointmentInput {
   location: string | null;
   reservation_confirmed: boolean;
   notes: string | null;
+  group_name: string | null;
 }
 
 export interface Participant {

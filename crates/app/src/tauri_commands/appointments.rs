@@ -22,6 +22,11 @@ pub fn list_appointments(
 }
 
 #[tauri::command(async)]
+pub fn appointment_group_names(state: State<AppState>) -> AppResult<Vec<String>> {
+    state.with(|s| ap::appointment_group_names(s))
+}
+
+#[tauri::command(async)]
 pub fn appointment_detail(state: State<AppState>, id: i64) -> AppResult<ap::AppointmentDetail> {
     state.with(|s| ap::appointment_detail(s, id))
 }

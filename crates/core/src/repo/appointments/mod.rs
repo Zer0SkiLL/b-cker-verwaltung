@@ -150,7 +150,24 @@ pub fn years(conn: &Connection) -> Result<Vec<i32>> {
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
-/// Alle bisher verwendeten Gruppen (alle Jahre), je einmal, alphabetisch ohne Gross/Klein.
+/// Sortierschlüssel für Gruppennamen: klein geschrieben, Umlaute und Akzente wie ihr
+/// Grundbuchstabe („Ärzte“ steht bei A). Die Oberfläche sortiert gleich (`localeCompare`
+/// mit `de-CH`, `sensitivity: 'base'`).
+pub fn group_sort_key(name: &str) -> String {
+    name.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'ä' | 'à' | 'â' => 'a',
+            'ö' => 'o',
+            'ü' => 'u',
+            'é' | 'è' | 'ê' => 'e',
+            other => other,
+        })
+        .collect()
+}
+
+/// Alle bisher verwendeten Gruppen (alle Jahre), je einmal, alphabetisch ohne Gross/Klein
+/// und Umlaute (siehe [`group_sort_key`]).
 pub fn group_names(conn: &Connection) -> Result<Vec<String>> {
     let mut stmt = conn.prepare(
         "SELECT DISTINCT group_name FROM appointments WHERE group_name IS NOT NULL ORDER BY group_name",
@@ -164,7 +181,7 @@ pub fn group_names(conn: &Connection) -> Result<Vec<String>> {
             names.push(name);
         }
     }
-    names.sort_by_cached_key(|n| n.to_lowercase());
+    names.sort_by_cached_key(|n| group_sort_key(n));
     Ok(names)
 }
 

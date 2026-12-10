@@ -158,6 +158,7 @@ fn main() {
             appointments::appointment_years,
             appointments::list_appointments,
             appointments::appointment_detail,
+            appointments::appointment_group_names,
             appointments::create_appointment,
             appointments::update_appointment,
             appointments::delete_appointment,

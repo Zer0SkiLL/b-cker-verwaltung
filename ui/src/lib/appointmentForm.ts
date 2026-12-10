@@ -15,6 +15,7 @@ export interface AppointmentForm {
   location: string;
   reservationConfirmed: boolean;
   notes: string;
+  group: string;
 }
 
 export type FormErrors = Partial<Record<'name' | 'date' | 'time' | 'general', string>>;
@@ -34,12 +35,13 @@ export function formFrom(a: Appointment): AppointmentForm {
     location: a.location ?? '',
     reservationConfirmed: a.reservation_confirmed,
     notes: a.notes ?? '',
+    group: a.group_name ?? '',
   };
 }
 
 export function inputFromAppointment(a: Appointment): AppointmentInput {
-  const { name, kind_id, date, time_from, time_to, all_day, recurring, location, reservation_confirmed, notes } = a;
-  return { name, kind_id, date, time_from, time_to, all_day, recurring, location, reservation_confirmed, notes };
+  const { name, kind_id, date, time_from, time_to, all_day, recurring, location, reservation_confirmed, notes, group_name } = a;
+  return { name, kind_id, date, time_from, time_to, all_day, recurring, location, reservation_confirmed, notes, group_name };
 }
 
 export function inputFromForm(form: AppointmentForm): InputResult {
@@ -60,6 +62,7 @@ export function inputFromForm(form: AppointmentForm): InputResult {
       location: emptyToNull(form.location),
       reservation_confirmed: form.reservationConfirmed,
       notes: emptyToNull(form.notes),
+      group_name: emptyToNull(form.group),
     },
   };
 }
