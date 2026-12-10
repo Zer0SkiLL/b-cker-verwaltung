@@ -4,6 +4,7 @@ pub mod apply;
 mod delimited;
 pub mod lookup;
 pub mod mapping;
+pub mod persons_plan;
 pub mod plan;
 pub mod sheet;
 pub mod values;

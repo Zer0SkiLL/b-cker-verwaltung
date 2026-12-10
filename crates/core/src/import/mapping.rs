@@ -199,13 +199,6 @@ pub(crate) fn column_index(sheet: &Sheet, mapping: &Mapping) -> Index {
 
 /// Alle Spalten mit diesem Feld als (Spaltenindex, Kopfzeile), in Spaltenreihenfolge.
 /// Für Felder, die mehrfach vorkommen dürfen (`NotesExtra`).
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "erster Aufrufer kommt mit dem Personen-Plan; Attribut dann entfernen"
-    )
-)]
 pub(crate) fn columns_of(sheet: &Sheet, mapping: &Mapping, field: Field) -> Vec<(usize, String)> {
     let width = sheet.headers.len();
     mapping
