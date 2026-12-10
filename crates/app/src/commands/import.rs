@@ -279,7 +279,7 @@ pub fn export_report(report: &[ReportEntryDto], path: &Path) -> AppResult<()> {
     Ok(())
 }
 
-fn build_mapping(sheet: &Sheet, keys: &[String]) -> AppResult<Mapping> {
+pub(super) fn build_mapping(sheet: &Sheet, keys: &[String]) -> AppResult<Mapping> {
     if keys.len() != sheet.headers.len() {
         return Err(AppError::new(MAPPING_MISMATCH));
     }

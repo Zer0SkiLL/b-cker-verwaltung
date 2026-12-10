@@ -9,6 +9,7 @@ pub mod diagnostics;
 pub mod duplicates;
 pub mod entities;
 pub mod import;
+pub mod import_persons;
 pub mod import_preview;
 pub mod location;
 pub mod logfile;

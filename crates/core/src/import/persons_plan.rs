@@ -3,6 +3,8 @@
 
 use std::collections::BTreeMap;
 
+use serde::Serialize;
+
 use super::mapping::{column_index, columns_of, Field, Index, Mapping, ReportEntry, RowCtx};
 use super::plan::SkippedRow;
 use super::sheet::{Sheet, SheetRow};
@@ -27,7 +29,7 @@ pub struct PlannedRow {
 }
 
 /// Ein Wert der Label-Spalte (erste Schreibweise) und die Zahl der Zeilen mit diesem Wert.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ValueCount {
     pub value: String,
     pub key: String,

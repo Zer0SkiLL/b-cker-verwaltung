@@ -26,6 +26,7 @@ pub enum Decision {
 
 /// Eine bestehende Person, die zur Zeile passen könnte.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Candidate {
     pub id: i64,
     pub display_name: String,
@@ -36,6 +37,7 @@ pub struct Candidate {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RowMatch {
     pub line: usize,
     pub candidates: Vec<Candidate>,

@@ -98,6 +98,8 @@ fn main() {
             data::export_all,
             data::import_preview,
             data::import_apply,
+            data::persons_import_preview,
+            data::persons_import_apply,
             data::import_undo,
             data::backup_if_changed,
             data::get_retention,
