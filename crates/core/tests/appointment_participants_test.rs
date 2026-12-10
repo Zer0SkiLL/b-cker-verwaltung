@@ -267,6 +267,23 @@ fn unset_all_invited_clears_attended_and_fee() {
 }
 
 #[test]
+fn unset_all_attended_clears_fee_and_keeps_minutes() {
+    let conn = test_conn();
+    let (a, ids) = three_participants(&conn);
+    participants::set_flag_all(&conn, a, Flag::Invited, true).unwrap();
+    participants::set_flag_all(&conn, a, Flag::Attended, true).unwrap();
+    participants::set_flag_all(&conn, a, Flag::FeePaid, true).unwrap();
+    participants::set_flag(&conn, ids[0], Flag::MinutesSent, true).unwrap();
+    let n = participants::set_flag_all(&conn, a, Flag::Attended, false).unwrap();
+    assert_eq!(n, 3);
+    let rows = participants::list(&conn, a).unwrap();
+    for p in &rows {
+        assert!(p.invited && !p.attended && !p.fee_paid);
+    }
+    assert!(rows[0].minutes_sent);
+}
+
+#[test]
 fn set_all_counts_rows_of_deleted_persons() {
     let conn = test_conn();
     let (a, _) = three_participants(&conn);
