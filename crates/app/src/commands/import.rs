@@ -267,7 +267,12 @@ pub fn export_report(report: &[ReportEntryDto], path: &Path) -> AppResult<()> {
             .iter()
             .map(|r| {
                 vec![
-                    r.line.to_string(),
+                    // Zeile 0 = Hinweis zur ganzen Liste: ohne Zeilennummer, wie in der Oberfläche.
+                    if r.line == 0 {
+                        String::new()
+                    } else {
+                        r.line.to_string()
+                    },
                     r.column.clone().unwrap_or_default(),
                     r.message.clone(),
                 ]

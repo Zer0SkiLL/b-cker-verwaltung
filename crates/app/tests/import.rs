@@ -275,6 +275,36 @@ fn report_export_writes_csv() {
     assert!(text.contains("Zeile;Spalte;Meldung"), "{text}");
 }
 
+#[test]
+fn report_export_leaves_the_line_empty_for_list_level_notes() {
+    use verwaltung_app::commands::import_preview::ReportEntryDto;
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("bericht.csv");
+    let report = vec![
+        ReportEntryDto {
+            line: 0,
+            column: Some("Firma".into()),
+            message: "Spalte Firma wird nicht übernommen.".into(),
+        },
+        ReportEntryDto {
+            line: 4,
+            column: None,
+            message: "Ungültige Mail".into(),
+        },
+    ];
+    export_report(&report, &target).unwrap();
+    let text = String::from_utf8_lossy(&std::fs::read(&target).unwrap()).to_string();
+    let rows: Vec<&str> = text
+        .lines()
+        .map(|l| l.trim_start_matches('\u{feff}'))
+        .collect();
+    assert_eq!(
+        rows[1], ";Firma;Spalte Firma wird nicht übernommen.",
+        "{text}"
+    );
+    assert_eq!(rows[2], "4;;Ungültige Mail", "{text}");
+}
+
 /// Prüft eine echte (private) Liste lokal: `MV_MUSTERDATEI=<pfad> cargo test -p verwaltung_app
 /// --test import musterdatei -- --ignored --nocapture`. Gibt nur Zahlen und Arten von Hinweisen aus.
 #[test]
