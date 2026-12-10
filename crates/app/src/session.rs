@@ -80,6 +80,8 @@ impl Session {
             }
         }
         self.who = Some(who.clone());
+        // Zwischenzeitlich kann jemand anderes geschrieben haben: Rückgängig gilt nicht mehr.
+        self.forget_import_backup();
         // Nach einem Absturz fehlt die Sicherung am zweiten Ort vom Schliessen: jetzt nachholen.
         // Lokal wurde schon beim Öffnen gesichert.
         let secondary = self.writable()?.backup_secondary_now(Local::now())?;
@@ -101,7 +103,7 @@ impl Session {
     }
 
     /// Jede schreibende Aktion macht „Import rückgängig“ unmöglich (es ginge mehr verloren als der Import).
-    fn forget_import_backup(&mut self) {
+    pub(crate) fn forget_import_backup(&mut self) {
         self.import_backup = None;
     }
 

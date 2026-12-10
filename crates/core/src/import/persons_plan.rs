@@ -17,7 +17,8 @@ pub type LabelMap = BTreeMap<String, Vec<i64>>;
 
 pub const SKIP_NO_LAST_NAME: &str = "Kein Nachname, Zeile übersprungen";
 pub const AHV_INVALID: &str = "AHV-Nummer scheint nicht gültig zu sein.";
-const COMPANY_IGNORED: &str = "Spalte „Firma“ wird beim Hinzufügen von Personen nicht übernommen.";
+pub const COMPANY_IGNORED: &str =
+    "Spalte „Firma“ wird beim Hinzufügen von Personen nicht übernommen.";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlannedRow {

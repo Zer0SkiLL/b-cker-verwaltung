@@ -7,11 +7,14 @@ use std::path::Path;
 use chrono::{DateTime, Local, NaiveDate};
 use rusqlite::Connection;
 use serde::Serialize;
-use verwaltung_core::import::mapping::{persons_mode_fields, Field, Mapping};
+use verwaltung_core::import::mapping::{persons_mode_fields, Field, Mapping, ReportEntry};
 use verwaltung_core::import::matching::{match_rows, Decision, RowMatch};
 use verwaltung_core::import::persons_apply::apply_persons;
-use verwaltung_core::import::persons_plan::{plan_persons, LabelMap, PersonsPlan, ValueCount};
+use verwaltung_core::import::persons_plan::{
+    plan_persons, LabelMap, PersonsPlan, ValueCount, COMPANY_IGNORED,
+};
 use verwaltung_core::import::sheet::{read_first_sheet, Sheet};
+use verwaltung_core::import::values::as_text;
 use verwaltung_core::model::AppliesTo;
 use verwaltung_core::repo::labels;
 use verwaltung_core::storage::backup::{backup_to_dir, db_stem, local_backup_dir};
@@ -107,6 +110,33 @@ fn persons_mapping(sheet: &Sheet, keys: Option<Vec<String>>) -> AppResult<Mappin
     Ok(mapping)
 }
 
+/// Hinweis (Zeile 0) für eine Firma-Spalte mit Inhalt, die nicht übernommen wird.
+/// Der Kern meldet das nur bei einer Firma-Zuordnung, die der Personen-Modus nie zulässt.
+fn company_notice(sheet: &Sheet, mapping: &Mapping, report: &[ReportEntry]) -> Option<ReportEntry> {
+    if report.iter().any(|r| r.message == COMPANY_IGNORED) {
+        return None;
+    }
+    let defaults = Mapping::default_for(&sheet.headers);
+    let header = defaults
+        .columns
+        .iter()
+        .enumerate()
+        .find_map(|(i, (header, field))| {
+            let dropped = *field == Field::Company
+                && mapping.columns.get(i).map(|c| c.1) == Some(Field::Ignore);
+            let filled = sheet
+                .rows
+                .iter()
+                .any(|row| row.cells.get(i).and_then(as_text).is_some());
+            (dropped && filled).then_some(header)
+        })?;
+    Some(ReportEntry {
+        line: 0,
+        column: Some(header.clone()),
+        message: COMPANY_IGNORED.into(),
+    })
+}
+
 fn planned(
     path: &Path,
     mapping: Option<Vec<String>>,
@@ -114,7 +144,10 @@ fn planned(
 ) -> AppResult<(Sheet, Mapping, PersonsPlan)> {
     let sheet = read_first_sheet(path)?;
     let mapping = persons_mapping(&sheet, mapping)?;
-    let plan = plan_persons(&sheet, &mapping, label_map);
+    let mut plan = plan_persons(&sheet, &mapping, label_map);
+    if let Some(notice) = company_notice(&sheet, &mapping, &plan.report) {
+        plan.report.insert(0, notice);
+    }
     Ok((sheet, mapping, plan))
 }
 
