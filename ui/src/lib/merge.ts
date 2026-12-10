@@ -12,6 +12,8 @@ const FIELDS = [
   ['mobile', 'Mobiltelefon'],
   ['email', 'Mail'],
   ['compensation', 'Honorar / Lohn'],
+  ['birth_date', 'Geburtsdatum'],
+  ['ahv_number', 'AHV-Nummer'],
 ] as const;
 
 export type FieldKey = (typeof FIELDS)[number][0];
@@ -59,6 +61,8 @@ export function mergedInput(a: Person, b: Person, picks: Picks): PersonInput {
     mobile: value('mobile'),
     email: value('email'),
     compensation: value('compensation'),
+    birth_date: value('birth_date'),
+    ahv_number: value('ahv_number'),
     notes: mergedNotes(a.notes, b.notes),
   };
 }

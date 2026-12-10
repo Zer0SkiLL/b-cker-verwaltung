@@ -3,6 +3,7 @@
     label,
     value = $bindable(''),
     error = null,
+    hint = null,
     id,
     multiline = false,
     type = 'text',
@@ -11,6 +12,8 @@
     label: string;
     value?: string;
     error?: string | null;
+    /** Hinweis, der das Speichern nicht verhindert. */
+    hint?: string | null;
     id: string;
     multiline?: boolean;
     type?: string;
@@ -26,5 +29,5 @@
   {:else}
     <input {id} {type} {list} bind:value />
   {/if}
-  {#if error}<span class="error">{error}</span>{/if}
+  {#if error}<span class="error">{error}</span>{:else if hint}<span class="muted hint">{hint}</span>{/if}
 </div>

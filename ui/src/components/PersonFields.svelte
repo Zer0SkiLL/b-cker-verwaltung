@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Errors, PersonForm } from '../lib/forms';
+  import { ahvWarning } from '../lib/ahv';
+  import DateInput from './DateInput.svelte';
   import TextField from './TextField.svelte';
 
   let { form = $bindable(), errors }: { form: PersonForm; errors: Errors } = $props();
@@ -17,6 +19,8 @@
   <TextField id="p-phone" label="Telefon" bind:value={form.phone} />
   <TextField id="p-mobile" label="Mobiltelefon" bind:value={form.mobile} />
   <TextField id="p-email" label="Mail" type="email" bind:value={form.email} />
+  <DateInput id="p-birth" label="Geburtsdatum" bind:value={form.birth_date} error={errors.birth_date} />
+  <TextField id="p-ahv" label="AHV-Nummer" bind:value={form.ahv_number} hint={ahvWarning(form.ahv_number)} />
   <TextField id="p-comp" label="Honorar / Lohn (Info)" bind:value={form.compensation} />
 </div>
 <TextField id="p-notes" label="Bemerkungen" multiline bind:value={form.notes} />

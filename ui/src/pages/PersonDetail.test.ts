@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 const person = {
   id: 7, salutation: null, first_name: 'Petra', last_name: 'Muster', street: null, zip: null, city: null,
   phone: null, mobile: null, email: null, fee_info: null, notes: null, legacy_id: null,
+  compensation: null, birth_date: '1980-03-05', ahv_number: '756.1234.5678.97',
 };
 const team = { id: 2, name: 'GV-Team', description: null };
 const state = vi.hoisted(() => ({ teams: [] as unknown[] }));
@@ -14,6 +15,7 @@ vi.mock('../lib/api', () => ({
   listOrganisations: vi.fn(async () => []),
   personDetail: vi.fn(async () => ({ person: { ...person }, organisations: [], memberships: [], labels: [], teams: state.teams })),
   addTeamMember: vi.fn(async () => { state.teams = [{ team, role: null }]; }),
+  updatePerson: vi.fn(async (_id: number, input: unknown) => ({ id: 7, ...(input as object) })),
   personDuplicates: vi.fn(async () => []),
   personAppointmentCount: vi.fn(async () => 0),
   sessionInfo: vi.fn(async () => null),
@@ -88,4 +90,47 @@ test('„Teams bearbeiten“ nimmt die Person mit', async () => {
   render(PersonDetail, { id: 7 });
   await user.click(await screen.findByRole('button', { name: 'Teams bearbeiten' }));
   expect(get(route)).toEqual({ page: 'teams', personId: 7 });
+});
+
+test('Formular zeigt Geburtsdatum und AHV-Nummer', async () => {
+  render(PersonDetail, { id: 7 });
+  expect(await screen.findByDisplayValue('05.03.1980')).toBe(screen.getByLabelText('Geburtsdatum'));
+  expect(screen.getByLabelText('AHV-Nummer')).toHaveValue('756.1234.5678.97');
+  expect(screen.queryByText('AHV-Nummer scheint nicht gültig zu sein.')).not.toBeInTheDocument();
+});
+
+test('Speichern behält Geburtsdatum und AHV-Nummer', async () => {
+  sessionInfo.set({ readOnly: false } as SessionInfo);
+  const user = userEvent.setup();
+  render(PersonDetail, { id: 7 });
+  await user.type(await screen.findByDisplayValue('Muster'), 'x');
+  await user.click(screen.getByRole('button', { name: 'Speichern' }));
+  expect(api.updatePerson).toHaveBeenLastCalledWith(7, expect.objectContaining({
+    last_name: 'Musterx', birth_date: '1980-03-05', ahv_number: '756.1234.5678.97',
+  }));
+});
+
+test('Ungültige AHV-Nummer zeigt den Hinweis, Speichern bleibt möglich', async () => {
+  sessionInfo.set({ readOnly: false } as SessionInfo);
+  const user = userEvent.setup();
+  render(PersonDetail, { id: 7 });
+  const field = await screen.findByDisplayValue('756.1234.5678.97');
+  await user.clear(field);
+  await user.type(field, '756.1234.5678.98');
+  expect(screen.getByText('AHV-Nummer scheint nicht gültig zu sein.')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Speichern' }));
+  expect(api.updatePerson).toHaveBeenLastCalledWith(7, expect.objectContaining({ ahv_number: '756.1234.5678.98' }));
+});
+
+test('Ungültiges Geburtsdatum verhindert das Speichern mit Fehlertext', async () => {
+  sessionInfo.set({ readOnly: false } as SessionInfo);
+  vi.mocked(api.updatePerson).mockClear();
+  const user = userEvent.setup();
+  render(PersonDetail, { id: 7 });
+  const field = await screen.findByDisplayValue('05.03.1980');
+  await user.clear(field);
+  await user.type(field, '31.02.1980');
+  await user.click(screen.getByRole('button', { name: 'Speichern' }));
+  expect(await screen.findByText('Ungültiges Datum (TT.MM.JJJJ)')).toBeInTheDocument();
+  expect(api.updatePerson).not.toHaveBeenCalled();
 });

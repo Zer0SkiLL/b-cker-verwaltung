@@ -6,7 +6,12 @@ Auf der Seite einer Person pflegen Sie Kontaktdaten, Betriebe, Funktionen, Label
 
 ## Felder
 
-**Nachname** ist Pflicht. Dazu kommen Anrede, Vorname, Adresse, PLZ, Ort, Telefon, Mobiltelefon, Mail, Honorar / Lohn (Info) und Bemerkungen.
+**Nachname** ist Pflicht. Dazu kommen Anrede, Vorname, Adresse, PLZ, Ort, Telefon, Mobiltelefon, Mail, **Geburtsdatum**, **AHV-Nummer**, Honorar / Lohn (Info) und Bemerkungen.
+
+- **Geburtsdatum:** Tragen Sie es als TT.MM.JJJJ ein, zum Beispiel 05.03.1980. Ein ungültiges Datum meldet das Programm beim Speichern.
+- **AHV-Nummer:** Sie dürfen die Nummer mit oder ohne Punkte eingeben, das Programm schreibt sie beim Speichern einheitlich als 756.1234.5678.97. Sieht die Nummer nicht gültig aus, erscheint der Hinweis „AHV-Nummer scheint nicht gültig zu sein.“. Sie können trotzdem speichern.
+
+Die AHV-Nummer ist eine vertrauliche Angabe. Sie steht nur in der Datei selbst und im Gesamtexport, nicht in der Suche, in den Adress- und Termine-Exporten oder im Problembericht.
 
 ## Gleichnamige Personen
 

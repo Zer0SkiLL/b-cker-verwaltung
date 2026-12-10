@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import * as api from '../lib/api';
   import { differingFields, mergedInput, type FieldDiff, type Picks, type Side } from '../lib/merge';
+  import { formatDate } from '../lib/dates';
   import { navigate } from '../lib/router';
   import { runWrite } from '../lib/session';
   import type { PersonDetail } from '../lib/types';
@@ -30,6 +31,9 @@
     const name = [d.person.first_name, d.person.last_name].filter(Boolean).join(' ');
     return names.length > 0 ? `${name} (${names.join(', ')})` : name;
   };
+  // Geburtsdatum liegt als ISO-Text vor und wird als TT.MM.JJJJ gezeigt.
+  const shown = (d: FieldDiff, value: string | null) =>
+    d.key === 'birth_date' ? formatDate(value) || null : value;
   const chosen = (d: FieldDiff): Side => picks[d.key] ?? d.preferred;
 
   async function merge() {
@@ -68,7 +72,7 @@
             <tr>
               <td>{d.label}</td>
               {#each ['a', 'b'] as const as side (side)}
-                {@const value = d[side]}
+                {@const value = shown(d, d[side])}
                 <td>
                   <label>
                     <input

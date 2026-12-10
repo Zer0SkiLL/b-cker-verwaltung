@@ -1,5 +1,5 @@
 // Umwandlung Formular (Texte) → Eingabe für Rust. Keine Fachregeln, nur Form und Format.
-import { parseDate } from './dates';
+import { formatDate, parseDate } from './dates';
 import type {
   AffiliationInput,
   MemberRef,
@@ -117,26 +117,29 @@ export function organisationInputFromForm(form: OrganisationForm): FormResult<Or
 
 const PERSON_TEXT = [
   'salutation', 'first_name', 'street', 'zip', 'city', 'phone', 'mobile', 'email', 'compensation', 'notes',
+  'ahv_number',
 ] as const;
 
-export type PersonForm = Record<(typeof PERSON_TEXT)[number] | 'last_name', string>;
+/** Alle Felder als Text; `birth_date` steht als TT.MM.JJJJ im Formular. */
+export type PersonForm = Record<(typeof PERSON_TEXT)[number] | 'last_name' | 'birth_date', string>;
 
 export function emptyPersonForm(): PersonForm {
   const texts = Object.fromEntries(PERSON_TEXT.map((k) => [k, '']));
-  return { ...texts, last_name: '' } as PersonForm;
+  return { ...texts, last_name: '', birth_date: '' } as PersonForm;
 }
 
 export function personFormFrom(person: Person): PersonForm {
   const texts = Object.fromEntries(PERSON_TEXT.map((k) => [k, textOf(person[k])]));
-  return { ...texts, last_name: person.last_name } as PersonForm;
+  return { ...texts, last_name: person.last_name, birth_date: formatDate(person.birth_date ?? null) } as PersonForm;
 }
 
 export function personInputFromForm(form: PersonForm): FormResult<PersonInput> {
   const errors: Errors = {};
   const last_name = form.last_name.trim();
   if (last_name === '') errors.last_name = 'Nachname ist erforderlich';
+  const birth_date = dateField(errors, 'birth_date', form.birth_date);
   const texts = Object.fromEntries(PERSON_TEXT.map((k) => [k, emptyToNull(form[k])]));
-  return result({ ...texts, last_name } as PersonInput, errors);
+  return result({ ...texts, last_name, birth_date } as PersonInput, errors);
 }
 
 // ---------- Zugehörigkeit und Mitgliedschaft ----------

@@ -61,7 +61,7 @@ tr.clickable:hover td { background: var(--bg-muted); }
 .toolbar { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
 .field { display: flex; flex-direction: column; gap: 0.2rem; margin-bottom: 0.6rem; }
 .field label { font-size: 0.85rem; color: var(--text-muted); }
-.field .error { font-size: 0.85rem; }
+.field .error, .field .hint { font-size: 0.85rem; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
 .card { border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
 .chip { display: inline-flex; gap: 0.3rem; align-items: center; background: var(--bg-muted); border-radius: 999px; padding: 0.1rem 0.6rem; margin: 0 0.3rem 0.3rem 0; font-size: 0.9rem; }

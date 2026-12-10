@@ -212,6 +212,8 @@ export interface PersonInput {
   email: string | null;
   compensation: string | null;
   notes: string | null;
+  birth_date: IsoDate | null;
+  ahv_number: string | null;
 }
 
 export interface Person extends PersonInput {
