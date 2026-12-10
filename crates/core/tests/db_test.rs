@@ -231,3 +231,63 @@ fn read_only_v4_file_opens_with_termine_tables() {
     let file = verwaltung_core::db::open_unmigrated(&path, true).unwrap();
     assert_eq!(schema_version(&file).unwrap(), 4);
 }
+
+#[test]
+fn schema_version_is_6() {
+    assert_eq!(SCHEMA_VERSION, 6);
+}
+
+#[test]
+fn migration_6_keeps_existing_rows_and_adds_empty_columns() {
+    let (_d, path) = tmp_db();
+    let conn = verwaltung_core::db::open_unmigrated(&path, false).unwrap();
+    verwaltung_core::db::migrate_up_to(&conn, 5).unwrap();
+    conn.execute_batch(
+        "INSERT INTO persons(id, last_name, first_name, search_text) VALUES (1, 'Muster', 'Anna', 'muster anna');
+         INSERT INTO appointments(id, year, name, date) VALUES (1, 2026, 'Sitzung Frühling', '2026-03-12');",
+    )
+    .unwrap();
+    let person_before: (i64, String, Option<String>, String) = conn
+        .query_row(
+            "SELECT id, last_name, first_name, search_text FROM persons WHERE id = 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .unwrap();
+    let appointment_before: (i64, String, Option<String>) = conn
+        .query_row(
+            "SELECT id, name, date FROM appointments WHERE id = 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+
+    verwaltung_core::db::migrate(&conn).unwrap();
+
+    assert_eq!(schema_version(&conn).unwrap(), SCHEMA_VERSION);
+    let person_after: (i64, String, Option<String>, String) = conn
+        .query_row(
+            "SELECT id, last_name, first_name, search_text FROM persons WHERE id = 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(person_after, person_before);
+    let appointment_after: (i64, String, Option<String>) = conn
+        .query_row(
+            "SELECT id, name, date FROM appointments WHERE id = 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(appointment_after, appointment_before);
+    let new_columns: (Option<String>, Option<String>, Option<String>) = conn
+        .query_row(
+            "SELECT p.birth_date, p.ahv_number, a.group_name
+               FROM persons p, appointments a WHERE p.id = 1 AND a.id = 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(new_columns, (None, None, None));
+}
