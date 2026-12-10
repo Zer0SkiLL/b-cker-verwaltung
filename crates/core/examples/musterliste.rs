@@ -844,7 +844,7 @@ fn experten() -> Vec<Line> {
         .map(
             |(i, (bc, anrede, name, vorname, bem, strasse, plz, ort, verband, (y, m, d)))| {
                 let (natel, telefon, mail) = experten_kontakt(i, vorname, name);
-                // Eine Zeile mit Datum als Text („18.09.1987“), die übrigen als Excel-Datum.
+                // Zeile 7 (Nadine Fiktiv) hat das Datum als Text („24.12.1978“), die übrigen als Excel-Datum.
                 let geburt = if i == 6 {
                     Cell::T(format!("{d:02}.{m:02}.{y}"))
                 } else {

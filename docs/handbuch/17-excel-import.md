@@ -69,16 +69,16 @@ Frühere Versionen schrieben weitere Mails beim Import in die Bemerkungen („We
 
 ## Personen hinzufügen
 
-Mit **Personen hinzufügen** übernehmen Sie eine Liste von Personen, zum Beispiel die Prüfungsexperten, in eine Datei, in der schon Adressen stehen. Es entstehen nur Personen, keine Betriebe und keine Mitgliedschaften. Personen, die schon in der Adresskartei sind, werden nicht doppelt angelegt, sondern ergänzt.
+Mit **Personen hinzufügen** übernehmen Sie eine Liste von Personen, zum Beispiel die Prüfungsexperten, in eine Datei, in der schon Adressen stehen. Es entstehen nur Personen, keine Betriebe und keine Mitgliedschaften. Personen, die schon in der Adresskartei sind, werden als Vorgabe nicht doppelt angelegt, sondern ergänzt; Sie können aber auch **Neu anlegen** wählen.
 
-Oben auf der Seite **Einstellungen** › **Excel-Import** wählen Sie unter „Was möchten Sie importieren?“ den Eintrag **Personen hinzufügen**. Wenn die Datei nicht leer ist, ist er schon gewählt, und **Neue Datei füllen** ist gesperrt. Die Liste muss wie bei der Mitgliederliste Spaltennamen in der ersten Zeile haben. Eine Spalte „Firma“ wird nicht übernommen; der Import-Bericht weist darauf hin. Zeilen ohne Nachname werden übersprungen und im Bericht genannt.
+Oben auf der Seite **Einstellungen** › **Excel-Import** wählen Sie unter „Was möchten Sie importieren?“ den Eintrag **Personen hinzufügen**. Ist die Datei nicht leer, ist **Personen hinzufügen** nach dem Wählen der Liste schon gewählt, und **Neue Datei füllen** ist gesperrt. Die Liste muss wie bei der Mitgliederliste Spaltennamen in der ersten Zeile haben. Eine Spalte „Firma“ wird nicht übernommen; der Import-Bericht weist darauf hin. Zeilen ohne Nachname werden übersprungen und im Bericht genannt.
 
 ### Schritt für Schritt
 
 1. **1. Excel-Datei wählen…**: Wählen Sie die Excel- oder CSV-Datei.
 2. **2. Spalten zuordnen**: Bekannte Spalten wie Anrede, Name, Vorname, Strasse, PLZ, Ort, Natel, Telefon, Mail, Geburtsdatum und AHV Nummer werden automatisch erkannt. Klappen Sie den Bereich auf und ordnen Sie die übrigen Spalten zu, zum Beispiel die Spalte „B/C“ (siehe unten).
-3. **3. Abgleich**: Das Programm sucht die Personen der Liste in der Adresskartei (siehe unten) und fragt, was mit ihnen geschehen soll.
-4. Die **Zusammenfassung** nennt, wie viele Personen die Liste ergibt und wie viele Zeilen übersprungen werden. Die **Vorschau** darunter zeigt jede Person mit Ort und Labels; „Mit Angaben in den Bemerkungen“ steht bei Personen, die zusätzliche Angaben erhalten.
+3. **3. Abgleich**: Dieser Schritt erscheint nur, wenn Personen der Liste schon in der Adresskartei stehen. Das Programm fragt dann, was mit ihnen geschehen soll (siehe unten).
+4. Die Zusammenfassung nennt, wie viele Personen die Liste ergibt und wie viele Zeilen übersprungen werden. Die **Vorschau** darunter zeigt jede Person mit Ort und Labels; „Mit Angaben in den Bemerkungen“ steht bei Personen, die zusätzliche Angaben erhalten.
 5. **Übernehmen**: Das Programm fragt mit den Zahlen nach („… neu anlegen und … bestehende Personen ergänzen?“). Erst jetzt wird gespeichert, und zwar alles oder nichts.
 
 ### Zwei besondere Zuordnungen
@@ -105,7 +105,7 @@ Kommt eine Person der Liste mit gleichem Vornamen und Nachnamen schon in der Adr
 - **Zusammenführen**: Die bestehende Person wird ergänzt. Das ist die Vorgabe, wenn es genau einen Treffer gibt.
 - **Neu anlegen**: Die Person wird zusätzlich angelegt. Das ist vorgewählt, wenn es mehrere gleichnamige Personen gibt oder dieselbe bestehende Person schon von einer anderen Zeile ergänzt wird. Bei mehreren Treffern nennt die Auswahl jeden mit Ort und Betrieb. Ob eine Person doppelt ist, klären Sie bei Bedarf später unter **Einstellungen** › **Doppelte Personen** (siehe [Doppelte Personen](12b-doppelte-personen.md)).
 
-Mit **Alle zusammenführen** und **Alle neu anlegen** über der Liste setzen Sie alle Zeilen auf einmal.
+Mit **Alle zusammenführen** und **Alle neu anlegen** über der Liste setzen Sie alle Zeilen auf einmal. Zeilen mit mehreren Treffern und Zeilen, deren bestehende Person schon von einer anderen Zeile ergänzt wird, bleiben bei **Alle zusammenführen** auf **Neu anlegen**.
 
 **Zusammenführen** heisst: Nichts wird gelöscht oder ersetzt.
 
@@ -114,11 +114,11 @@ Mit **Alle zusammenführen** und **Alle neu anlegen** über der Liste setzen Sie
 - **Bemerkungen** werden nicht ersetzt, sondern ergänzt: Jede Zeile aus der Liste wird angehängt, ausser sie steht schon in den Bemerkungen. Ein zweiter Import mit derselben Liste ergibt darum keine doppelten Zeilen.
 - Die Labels aus der Spalte „Labels aus Werten“ kommen dazu; bestehende Labels bleiben.
 
-Gleichnamige Personen innerhalb der Liste werden beide angelegt; der Bericht nennt sie.
+Gleichnamige Personen innerhalb der Liste werden beide angelegt; der Bericht nennt die spätere Zeile („Gleicher Name wie Zeile 2; beide werden angelegt.“).
 
 ### Import-Label und Gruppe
 
-Jede neu angelegte und jede zusammengeführte Person erhält das Label **Import vom TT.MM.JJJJ** (mit dem Datum des Imports) in der Label-Gruppe **Importe**. Gibt es das Label am selben Tag schon, wird es wiederverwendet. Dazu legt das Programm eine **gespeicherte Gruppe** mit demselben Namen an (Filter: Label = „Import vom TT.MM.JJJJ“), siehe [Gruppen](13-gruppen.md). So finden Sie alle Betroffenen später wieder. Eine schon bestehende Gruppe gleichen Namens bleibt unverändert; der Bericht nennt es.
+Jede neu angelegte und jede zusammengeführte Person erhält das Label **Import vom TT.MM.JJJJ** (mit dem Datum des Imports) in der Label-Gruppe **Importe**. Gibt es das Label am selben Tag schon, wird es wiederverwendet. Dazu legt das Programm eine **gespeicherte Gruppe** mit demselben Namen an (Filter: Label = „Import vom TT.MM.JJJJ“), siehe [Gruppen](13-gruppen.md). So finden Sie alle Betroffenen später wieder. Gibt es schon eine gespeicherte Gruppe gleichen Namens, bleibt sie bestehen und die Zusammenfassung nennt sie „ergänzt“. Hat sie einen anderen Filter als das Import-Label, bleibt dieser unverändert, und der Bericht weist darauf hin.
 
 Nach dem Übernehmen steht in der Zusammenfassung, wie viele Personen neu angelegt und wie viele zusammengeführt wurden. **Gruppe öffnen** zeigt die Personen des Imports in den Adressen.
 
@@ -126,4 +126,4 @@ Nach dem Übernehmen steht in der Zusammenfassung, wie viele Personen neu angele
 
 Unmittelbar vor dem Übernehmen legt das Programm eine Sicherung an. Nach dem Import steht neben **Gruppe öffnen** der Knopf **Rückgängig**: Nach einer Rückfrage ist die Adresskartei wieder auf dem Stand vor dem Import.
 
-**Rückgängig** gibt es nur bis zur nächsten Änderung in der Datei. Sobald Sie etwas speichern, ändern oder löschen, verschwindet das Angebot, damit nicht spätere Arbeit verloren geht. Prüfen Sie den Import deshalb gleich danach. Wollen Sie später doch zurück, hilft die Sicherung unter **Einstellungen** › **Datensicherung** (siehe [Datensicherung](16-datensicherung.md)); alles, was Sie seither geändert haben, geht dabei verloren.
+**Rückgängig** gibt es nur bis zur nächsten Änderung in der Datei. Sobald Sie etwas speichern, ändern oder löschen, verschwindet das Angebot, damit nicht spätere Arbeit verloren geht. Prüfen Sie den Import deshalb gleich danach. Wollen Sie später doch zurück, hilft die Sicherung unter **Einstellungen** › **Datensicherung** (siehe [Datensicherung](16-datensicherung.md)); alles, was Sie seither geändert haben, geht dabei verloren. Wegen der Aufbewahrung bleibt die Sicherung dort aber nur etwa bis zum übernächsten Arbeitstag einzeln erhalten.
