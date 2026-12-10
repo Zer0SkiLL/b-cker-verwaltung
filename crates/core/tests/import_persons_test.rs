@@ -313,8 +313,9 @@ mod plan {
             .unwrap();
         let rows: Vec<Vec<Cell>> = [Cell::Date(date), Cell::Number(serial), text("12.03.1975")]
             .into_iter()
-            .map(|cell| {
-                let mut row = expert_row("Muster", "Anna", "");
+            .enumerate()
+            .map(|(i, cell)| {
+                let mut row = expert_row("Muster", &format!("Anna{i}"), "");
                 row[col] = cell;
                 row
             })
@@ -324,6 +325,40 @@ mod plan {
             assert_eq!(row.input.birth_date, Some(date));
         }
         assert!(p.report.is_empty(), "{:?}", p.report);
+    }
+
+    #[test]
+    fn same_name_rows_in_the_list_are_reported() {
+        let rows = vec![
+            expert_row("Müller", "Anna", ""),
+            expert_row("Beispiel", "Beat", ""),
+            expert_row("Mueller", "anna", ""),
+            expert_row("Müller", "Anna", ""),
+        ];
+        let p = run(rows, &LabelMap::new());
+        assert_eq!(p.rows.len(), 4, "alle werden angelegt");
+        let found: Vec<(usize, &str)> = p
+            .report
+            .iter()
+            .map(|r| (r.line, r.message.as_str()))
+            .collect();
+        assert_eq!(
+            found,
+            vec![
+                (4, "Gleicher Name wie Zeile 2; beide werden angelegt."),
+                (5, "Gleicher Name wie Zeile 2; beide werden angelegt."),
+            ]
+        );
+    }
+
+    #[test]
+    fn different_names_give_no_same_name_report() {
+        let rows = vec![
+            expert_row("Muster", "Anna", ""),
+            expert_row("Muster", "Beat", ""),
+            expert_row("Beispiel", "Anna", ""),
+        ];
+        assert!(run(rows, &LabelMap::new()).report.is_empty());
     }
 
     #[test]

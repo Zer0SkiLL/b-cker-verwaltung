@@ -10,6 +10,7 @@ use super::plan::SkippedRow;
 use super::sheet::{Sheet, SheetRow};
 use super::values::as_text;
 use crate::ahv;
+use crate::repo::duplicates::name_key;
 use crate::repo::persons::PersonInput;
 
 /// Schlüssel = `value_key(Wert)`, Inhalt = die Labels (IDs), die dieser Wert bekommt.
@@ -73,6 +74,7 @@ pub fn plan_persons(sheet: &Sheet, mapping: &Mapping, labels: &LabelMap) -> Pers
     };
     let mut tallies: Vec<Tally> = Vec::new();
     let mut company_noted = false;
+    let mut first_lines: BTreeMap<String, usize> = BTreeMap::new();
     for row in &sheet.rows {
         let mut ctx = RowCtx {
             row,
@@ -91,6 +93,7 @@ pub fn plan_persons(sheet: &Sheet, mapping: &Mapping, labels: &LabelMap) -> Pers
             });
             continue;
         };
+        note_same_name(&mut first_lines, &input, row.line, ctx.report);
         let value = ctx.text(Field::LabelValues);
         let label_ids = value
             .as_deref()
@@ -109,6 +112,26 @@ pub fn plan_persons(sheet: &Sheet, mapping: &Mapping, labels: &LabelMap) -> Pers
     plan.values = value_counts(tallies);
     plan.report.sort_by_key(|r| r.line);
     plan
+}
+
+/// Gleichnamige Zeilen der Liste werden beide angelegt; die spätere nennt die erste im Bericht.
+fn note_same_name(
+    first_lines: &mut BTreeMap<String, usize>,
+    input: &PersonInput,
+    line: usize,
+    report: &mut Vec<ReportEntry>,
+) {
+    let key = name_key(input.first_name.as_deref(), &input.last_name);
+    match first_lines.get(&key) {
+        Some(first) => report.push(ReportEntry {
+            line,
+            column: None,
+            message: format!("Gleicher Name wie Zeile {first}; beide werden angelegt."),
+        }),
+        None => {
+            first_lines.insert(key, line);
+        }
+    }
 }
 
 /// Person der Zeile; `None` ohne Nachname.
