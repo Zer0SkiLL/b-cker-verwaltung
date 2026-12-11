@@ -153,6 +153,12 @@ fn planned(path: &Path, mapping: Option<Vec<String>>) -> AppResult<(Sheet, Mappi
     Ok((sheet, mapping, planned))
 }
 
+/// Ob die offene Datei noch keine Adressen hat: nur dann geht „Neue Datei füllen“.
+/// Die Oberfläche fragt es schon vor der Wahl einer Liste ab.
+pub fn database_empty(s: &mut Session) -> AppResult<bool> {
+    s.read(is_empty)
+}
+
 /// Probelauf: liest die Datei, plant mit Standard- oder eigener Zuordnung, ändert nichts.
 pub fn import_preview(
     s: &mut Session,

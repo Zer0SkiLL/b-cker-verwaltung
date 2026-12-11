@@ -71,7 +71,7 @@ Frühere Versionen schrieben weitere Mails beim Import in die Bemerkungen („We
 
 Mit **Personen hinzufügen** übernehmen Sie eine Liste von Personen, zum Beispiel die Prüfungsexperten, in eine Datei, in der schon Adressen stehen. Es entstehen nur Personen, keine Betriebe und keine Mitgliedschaften. Personen, die schon in der Adresskartei sind, werden als Vorgabe nicht doppelt angelegt, sondern ergänzt; Sie können aber auch **Neu anlegen** wählen.
 
-Oben auf der Seite **Einstellungen** › **Excel-Import** wählen Sie unter „Was möchten Sie importieren?“ den Eintrag **Personen hinzufügen**. Ist die Datei nicht leer, ist **Personen hinzufügen** nach dem Wählen der Liste schon gewählt, und **Neue Datei füllen** ist gesperrt. Die Liste muss wie bei der Mitgliederliste Spaltennamen in der ersten Zeile haben. Eine Spalte „Firma“ wird nicht übernommen; der Import-Bericht weist darauf hin. Zeilen ohne Nachname werden übersprungen und im Bericht genannt.
+Oben auf der Seite **Einstellungen** › **Excel-Import** wählen Sie unter „Was möchten Sie importieren?“ den Eintrag **Personen hinzufügen**. Enthält die Datei schon Adressen, ist **Personen hinzufügen** beim Öffnen der Seite schon gewählt, und **Neue Datei füllen** ist gesperrt. Die Liste muss wie bei der Mitgliederliste Spaltennamen in der ersten Zeile haben. Eine Spalte „Firma“ wird nicht übernommen; der Import-Bericht weist darauf hin. Zeilen ohne Nachname werden übersprungen und im Bericht genannt.
 
 ### Schritt für Schritt
 

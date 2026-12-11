@@ -109,6 +109,11 @@ pub fn export_all(state: State<AppState>, path: String) -> AppResult<()> {
 }
 
 #[tauri::command(async)]
+pub fn import_database_empty(state: State<AppState>) -> AppResult<bool> {
+    state.with(imp::database_empty)
+}
+
+#[tauri::command(async)]
 pub fn import_preview(
     state: State<AppState>,
     path: String,

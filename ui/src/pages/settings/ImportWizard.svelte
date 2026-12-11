@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { readOnly as readOnlyStore } from '../../lib/session';
   import * as api from '../../lib/api';
   import { confirmAction, pickFile, pickSavePath, todayStamp } from '../../lib/desktop';
@@ -22,8 +23,10 @@
   let pickId = $state(0);
 
   const readOnly = $derived($readOnlyStore);
-  /** „Neue Datei füllen“ geht nur in eine leere Datei; ob sie leer ist, zeigt die Vorschau der gewählten Liste. */
-  const newLocked = $derived(preview !== null && !preview.databaseEmpty);
+  /** Ob die offene Datei leer ist: beim Öffnen der Seite abgefragt, nach jeder Vorschau aufgefrischt. */
+  let databaseEmpty = $state<boolean | null>(null);
+  /** „Neue Datei füllen“ geht nur in eine leere Datei. */
+  const newLocked = $derived(databaseEmpty === false);
   const offeredFields = $derived(preview ? newFileFields(preview.fields) : []);
   const newLines = $derived(preview ? newEntriesText(preview.newEntries) : []);
 
@@ -48,8 +51,23 @@
       pickId += 1;
       summary = null;
       preview = await api.importPreview(picked, null);
+      databaseEmpty = preview.databaseEmpty;
       if (!preview.databaseEmpty) mode = 'persons';
     });
+
+  /** Fragt nach, ob die Datei leer ist. Die Art bleibt, damit Zusammenfassung und Rückgängig sichtbar bleiben. */
+  const refreshEmpty = async () => {
+    databaseEmpty = await api.importDatabaseEmpty();
+  };
+
+  /** Beim Öffnen: Enthält die Datei schon Adressen, ist nur „Personen hinzufügen“ möglich. */
+  onMount(() => {
+    refreshEmpty()
+      .then(() => {
+        if (databaseEmpty === false) mode = 'persons';
+      })
+      .catch((err: Error) => (error = err.message));
+  });
 
   const remap = (index: number, key: string) =>
     run(async () => {
@@ -77,6 +95,7 @@
       const mapping = preview.mapping;
       summary = await runWrite(() => api.importApply(file, mapping));
       preview = null;
+      await refreshEmpty();
     });
 
   const undo = () =>
@@ -96,6 +115,7 @@
         info = UNDO_GONE;
       }
       summary = null;
+      await refreshEmpty();
     });
 </script>
 

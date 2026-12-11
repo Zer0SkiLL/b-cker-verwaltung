@@ -96,6 +96,7 @@ fn main() {
             data::backup_now,
             data::restore_backup,
             data::export_all,
+            data::import_database_empty,
             data::import_preview,
             data::import_apply,
             data::persons_import_preview,

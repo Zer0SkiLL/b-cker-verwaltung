@@ -191,6 +191,7 @@ export const setSecondaryDir = (dir: string | null) => call<void>('set_secondary
 export const backupNow = () => call<T.BackupNowDto>('backup_now');
 export const restoreBackup = (path: string) => call<void>('restore_backup', { path });
 export const exportAll = (path: string) => call<void>('export_all', { path });
+export const importDatabaseEmpty = () => call<boolean>('import_database_empty');
 export const importPreview = (path: string, mapping: string[] | null) =>
   call<T.ImportPreview>('import_preview', { path, mapping });
 export const importApply = (path: string, mapping: string[]) =>

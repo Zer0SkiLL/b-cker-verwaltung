@@ -3,8 +3,8 @@ mod common;
 use chrono::Local;
 use common::{fresh_session, org_input, write_xlsx, LIST_HEADERS};
 use verwaltung_app::commands::import::{
-    export_preview, export_report, field_key, import_apply, import_preview, import_undo,
-    parse_field, ALL_FIELDS,
+    database_empty, export_preview, export_report, field_key, import_apply, import_preview,
+    import_undo, parse_field, ALL_FIELDS,
 };
 use verwaltung_core::model::LookupKind;
 use verwaltung_core::repo::{labels, lookups, organisations};
@@ -85,6 +85,16 @@ fn preview_lists_new_entries_case_insensitively() {
     assert_eq!(p.new_entries.categories, vec!["Ehrenmitglied"]);
     assert_eq!(p.new_entries.functions, vec!["Kontaktperson"]);
     assert_eq!(p.new_entries.labels, vec!["Mandat: Präsident"]);
+}
+
+#[test]
+fn database_empty_is_known_before_a_list_is_chosen() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = fresh_session(dir.path());
+    assert!(database_empty(&mut s).unwrap());
+    s.write(|c| organisations::create(c, &org_input("Schon da")))
+        .unwrap();
+    assert!(!database_empty(&mut s).unwrap());
 }
 
 #[test]

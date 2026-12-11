@@ -29,6 +29,7 @@ const personsPreview: PersonsPreview = {
 };
 
 vi.mock('../../lib/api', () => ({
+  importDatabaseEmpty: vi.fn(async () => true),
   importPreview: vi.fn(async () => preview),
   importApply: vi.fn(async () => ({ organisations: 2, persons: 2, individuals: 1, report: [], undoBackup: '/d/backups/v.sqlite', sameNamePersons: 0 })),
   importUndo: vi.fn(async () => undefined),
@@ -169,6 +170,26 @@ test('ist die Datei nicht leer, ist „Personen hinzufügen“ vorgewählt und �
   expect(screen.getByRole('radio', { name: /Neue Datei füllen/ })).toBeDisabled();
   expect(screen.getByText('Diese Datei enthält schon Adressen. „Neue Datei füllen“ geht nur in eine leere Datei.')).toBeInTheDocument();
   expect(api.personsImportPreview).toHaveBeenCalledWith('/x/liste.xlsx', null, {});
+});
+
+test('enthält die Datei schon Adressen, ist „Neue Datei füllen“ schon vor der Dateiwahl gesperrt', async () => {
+  vi.mocked(api.importDatabaseEmpty).mockResolvedValueOnce(false);
+  sessionInfo.set(writable);
+  render(ImportWizard);
+  await vi.waitFor(() => expect(screen.getByRole('radio', { name: /Neue Datei füllen/ })).toBeDisabled());
+  expect(screen.getByRole('radio', { name: /Personen hinzufügen/ })).toBeChecked();
+  expect(screen.getByText('Diese Datei enthält schon Adressen. „Neue Datei füllen“ geht nur in eine leere Datei.')).toBeInTheDocument();
+});
+
+test('nach dem Import bleibt die Zusammenfassung, „Neue Datei füllen“ ist gesperrt, nach Rückgängig wieder frei', async () => {
+  const user = await open();
+  vi.mocked(api.importDatabaseEmpty).mockResolvedValueOnce(false);
+  await user.click(screen.getByRole('button', { name: 'Übernehmen' }));
+  expect(await screen.findByText('Import abgeschlossen:')).toBeInTheDocument();
+  await vi.waitFor(() => expect(screen.getByRole('radio', { name: /Neue Datei füllen/ })).toBeDisabled());
+  vi.mocked(api.importDatabaseEmpty).mockResolvedValueOnce(true);
+  await user.click(screen.getByRole('button', { name: 'Import rückgängig machen' }));
+  await vi.waitFor(() => expect(screen.getByRole('radio', { name: /Neue Datei füllen/ })).toBeEnabled());
 });
 
 test('in einer leeren Datei lässt sich die Betriebsart wählen', async () => {
