@@ -111,6 +111,24 @@ test('Letzter Tag wird gespeichert, eine Meldung dazu steht beim Feld', async ()
   vi.mocked(api.updateAppointment).mockImplementation(async () => ({}) as Appointment);
 });
 
+test('wird ein abgelehntes Feld auf den gespeicherten Stand zurückgesetzt, verschwindet die Meldung', async () => {
+  vi.mocked(api.appointmentDetail).mockResolvedValue(detail({}, { end_date: '2027-03-15' }));
+  vi.mocked(api.updateAppointment).mockImplementation(async (_id, input) => {
+    if (input.date === null && input.end_date !== null) throw new Error('Der letzte Tag braucht ein Datum.');
+    return { ...appt, ...input };
+  });
+  const user = userEvent.setup();
+  render(AppointmentDetail, props);
+  const date = await screen.findByLabelText('Datum');
+  await user.clear(date);
+  await user.tab();
+  expect(await screen.findByText('Der letzte Tag braucht ein Datum.')).toBeInTheDocument();
+  await user.type(date, '14.03.2027');
+  await user.tab();
+  await vi.waitFor(() => expect(screen.queryByText('Der letzte Tag braucht ein Datum.')).not.toBeInTheDocument());
+  vi.mocked(api.updateAppointment).mockImplementation(async () => ({}) as Appointment);
+});
+
 test('ungültiges Datum wird ohne Speichern gemeldet', async () => {
   const user = userEvent.setup();
   render(AppointmentDetail, props);

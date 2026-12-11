@@ -100,7 +100,11 @@
       return;
     }
     const sent = JSON.stringify(result.input);
-    if (sent === lastSent) return;
+    // Entspricht das Formular wieder dem gespeicherten Stand, gilt keine Meldung mehr.
+    if (sent === lastSent) {
+      errors = {};
+      return;
+    }
     const previous = lastSent;
     lastSent = sent;
     try {
