@@ -1,16 +1,20 @@
 import {
+  feeLossCount,
   feeNeedsConfirm,
   filterOpen,
+  headerState,
   kindLabel,
   OPEN_LABELS,
   splitUndated,
+  tickSummary,
+  yearGroups,
   transferNotice,
   transferQuestion,
   STANDARD_KIND,
   whenLabel,
   yearTotals,
 } from './appointments';
-import type { Appointment, AppointmentListItem, OpenCounts, Participant } from './types';
+import type { Appointment, AppointmentListItem, OpenCounts, Participant, PersonAppointment } from './types';
 
 const NONE: OpenCounts = { reservation: 0, invitation: 0, fee: 0, minutes: 0, checks: 0 };
 
@@ -29,6 +33,7 @@ function appointment(over: Partial<Appointment> = {}): Appointment {
     reservation_confirmed: false,
     notes: null,
     copied_from_id: null,
+    group_name: null, end_date: null,
     ...over,
   };
 }
@@ -74,6 +79,12 @@ describe('whenLabel', () => {
   test('mit Zeit', () =>
     expect(whenLabel(appointment({ time_from: '10:00', time_to: '12:00' }))).toBe('14.03. 10:00–12:00'));
   test('nur Startzeit', () => expect(whenLabel(appointment({ time_from: '10:00' }))).toBe('14.03. 10:00'));
+  test('mehrtägig im selben Monat', () =>
+    expect(whenLabel(appointment({ end_date: '2027-03-15', time_from: '08:00', time_to: '17:00' }))).toBe('14.–15.03. 08:00–17:00'));
+  test('mehrtägig über das Monatsende', () =>
+    expect(whenLabel(appointment({ date: '2027-03-30', end_date: '2027-04-02', all_day: true }))).toBe('30.03.–02.04. ganztags'));
+  test('mehrtägig über Silvester', () =>
+    expect(whenLabel(appointment({ date: '2027-12-30', end_date: '2028-01-02' }))).toBe('30.12.–02.01.'));
 });
 
 test('splitUndated behält die Reihenfolge', () => {
@@ -103,6 +114,55 @@ test('feeNeedsConfirm nur beim Entfernen mit bezahltem Honorar', () => {
   expect(feeNeedsConfirm(participant(), 'Attended', false)).toBe(false);
 });
 
+describe('headerState', () => {
+  const rows = (...over: Partial<Participant>[]) => over.map((o, i) => participant({ id: i + 1, ...o }));
+
+  test('Eingeladen und Protokoll zählen alle Zeilen', () => {
+    expect(headerState(rows({ invited: false }, { invited: false }), 'Invited')).toBe('none');
+    expect(headerState(rows({ invited: true }, { invited: false }), 'Invited')).toBe('some');
+    expect(headerState(rows({ invited: true }, { invited: true }), 'Invited')).toBe('all');
+    expect(headerState(rows({ minutes_sent: true }, { minutes_sent: false }), 'MinutesSent')).toBe('some');
+  });
+
+  test('Anwesend zählt nur Eingeladene', () => {
+    const r = rows({ invited: true, attended: true }, { invited: true, attended: false }, { invited: false, attended: false });
+    expect(headerState(r, 'Attended')).toBe('some');
+    expect(headerState(rows({ invited: true, attended: true }, { invited: false, attended: false }), 'Attended')).toBe('all');
+  });
+
+  test('Honorar zählt nur Anwesende', () => {
+    const r = rows({ attended: true, fee_paid: true }, { attended: false, fee_paid: false });
+    expect(headerState(r, 'FeePaid')).toBe('all');
+    expect(headerState(rows({ attended: true, fee_paid: false }), 'FeePaid')).toBe('none');
+  });
+
+  test('ohne erlaubte Zeile gesperrt, auch ohne Teilnehmer', () => {
+    expect(headerState(rows({ invited: false }), 'Attended')).toBe('disabled');
+    expect(headerState(rows({ attended: false }), 'FeePaid')).toBe('disabled');
+    expect(headerState([], 'Invited')).toBe('disabled');
+  });
+});
+
+describe('feeLossCount', () => {
+  const rows = [
+    participant({ id: 1, fee_paid: true }),
+    participant({ id: 2, fee_paid: true }),
+    participant({ id: 3, fee_paid: false }),
+  ];
+
+  test('zählt bezahlte Honorare, die das Entfernen träfe', () => {
+    expect(feeLossCount(rows, 'Invited', false)).toBe(2);
+    expect(feeLossCount(rows, 'Attended', false)).toBe(2);
+    expect(feeLossCount(rows, 'FeePaid', false)).toBe(2);
+  });
+
+  test('Setzen und Protokoll verlieren kein Honorar', () => {
+    expect(feeLossCount(rows, 'Invited', true)).toBe(0);
+    expect(feeLossCount(rows, 'FeePaid', true)).toBe(0);
+    expect(feeLossCount(rows, 'MinutesSent', false)).toBe(0);
+  });
+});
+
 describe('Jahreswechsel-Texte', () => {
   test('Frage in Mehrzahl und Einzahl', () => {
     expect(transferQuestion({ to_year: 2028, create: 3, skipped_existing: 1 })).toBe(
@@ -123,5 +183,45 @@ describe('Jahreswechsel-Texte', () => {
     expect(transferNotice(2027, { to_year: 2028, create: 0, skipped_existing: 2 })).toBe(
       'Alle wiederkehrenden Termine sind schon im Jahr 2028.',
     );
+  });
+});
+
+describe('tickSummary', () => {
+  const none = { invited: false, attended: false, fee_paid: false, minutes_sent: false };
+
+  test('nennt die gesetzten Häkchen in fester Reihenfolge', () => {
+    expect(tickSummary(participant({ invited: true, attended: true, fee_paid: true, minutes_sent: true }))).toBe(
+      'eingeladen · anwesend · Honorar · Protokoll',
+    );
+    expect(tickSummary(participant({ ...none, invited: true, attended: true }))).toBe('eingeladen · anwesend');
+    expect(tickSummary(participant({ ...none, invited: true, minutes_sent: true }))).toBe('eingeladen · Protokoll');
+  });
+
+  test('nur Protokoll gesetzt', () => {
+    expect(tickSummary(participant({ ...none, minutes_sent: true }))).toBe('Protokoll');
+  });
+
+  test('nichts gesetzt heisst nicht eingeladen', () => {
+    expect(tickSummary(participant(none))).toBe('nicht eingeladen');
+  });
+});
+
+describe('yearGroups', () => {
+  const row = (id: number, year: number): PersonAppointment => ({
+    appointment: appointment({ id, year }),
+    kindName: null,
+    participant: participant({ appointment_id: id }),
+  });
+
+  test('gruppiert aufeinanderfolgende Jahre und behält die Reihenfolge', () => {
+    const groups = yearGroups([row(1, 2027), row(2, 2027), row(3, 2026)]);
+    expect(groups.map((g) => [g.year, g.items.map((i) => i.appointment.id)])).toEqual([
+      [2027, [1, 2]],
+      [2026, [3]],
+    ]);
+  });
+
+  test('leer bleibt leer', () => {
+    expect(yearGroups([])).toEqual([]);
   });
 });

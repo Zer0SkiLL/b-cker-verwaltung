@@ -1,9 +1,12 @@
 mod common;
+use chrono::NaiveDate;
 use common::{count, raw_person, test_conn};
 use rusqlite::Connection;
 use verwaltung_core::error::CoreError;
+use verwaltung_core::model::LookupKind;
 use verwaltung_core::repo::appointments::participants::{self, AddResult, Flag};
 use verwaltung_core::repo::appointments::{self, checks, AppointmentInput};
+use verwaltung_core::repo::lookups;
 
 fn appointment(conn: &Connection, name: &str) -> i64 {
     let input = AppointmentInput {
@@ -17,6 +20,8 @@ fn appointment(conn: &Connection, name: &str) -> i64 {
         location: None,
         reservation_confirmed: false,
         notes: None,
+        group_name: None,
+        end_date: None,
     };
     appointments::create(conn, 2026, &input).unwrap().id
 }
@@ -194,4 +199,222 @@ fn deleting_appointment_removes_participants_and_checks() {
     assert_eq!(count(&conn, "appointment_participants"), 0);
     assert_eq!(count(&conn, "appointment_checks"), 0);
     assert_eq!(count(&conn, "persons"), 1);
+}
+
+fn three_participants(conn: &Connection) -> (i64, Vec<i64>) {
+    let a = appointment(conn, "Vorstand");
+    let people: Vec<i64> = ["Bäcker", "Müller", "Zeller"]
+        .iter()
+        .map(|n| raw_person(conn, n))
+        .collect();
+    participants::add_people(conn, a, &people).unwrap();
+    let ids = participants::list(conn, a)
+        .unwrap()
+        .into_iter()
+        .map(|p| p.id)
+        .collect();
+    (a, ids)
+}
+
+#[test]
+fn set_all_attended_only_on_invited() {
+    let conn = test_conn();
+    let (a, ids) = three_participants(&conn);
+    participants::set_flag(&conn, ids[0], Flag::Invited, true).unwrap();
+    participants::set_flag(&conn, ids[1], Flag::Invited, true).unwrap();
+    let n = participants::set_flag_all(&conn, a, Flag::Attended, true).unwrap();
+    assert_eq!(n, 2);
+    let rows = participants::list(&conn, a).unwrap();
+    assert_eq!(
+        rows.iter().map(|p| p.attended).collect::<Vec<_>>(),
+        [true, true, false]
+    );
+    // zweiter Lauf ändert nichts mehr
+    assert_eq!(
+        participants::set_flag_all(&conn, a, Flag::Attended, true).unwrap(),
+        0
+    );
+}
+
+#[test]
+fn set_all_fee_only_on_attended() {
+    let conn = test_conn();
+    let (a, ids) = three_participants(&conn);
+    participants::set_flag_all(&conn, a, Flag::Invited, true).unwrap();
+    participants::set_flag(&conn, ids[2], Flag::Attended, true).unwrap();
+    let n = participants::set_flag_all(&conn, a, Flag::FeePaid, true).unwrap();
+    assert_eq!(n, 1);
+    let rows = participants::list(&conn, a).unwrap();
+    assert_eq!(
+        rows.iter().map(|p| p.fee_paid).collect::<Vec<_>>(),
+        [false, false, true]
+    );
+}
+
+#[test]
+fn unset_all_invited_clears_attended_and_fee() {
+    let conn = test_conn();
+    let (a, ids) = three_participants(&conn);
+    participants::set_flag_all(&conn, a, Flag::Invited, true).unwrap();
+    participants::set_flag_all(&conn, a, Flag::Attended, true).unwrap();
+    participants::set_flag_all(&conn, a, Flag::FeePaid, true).unwrap();
+    participants::set_flag(&conn, ids[0], Flag::MinutesSent, true).unwrap();
+    let n = participants::set_flag_all(&conn, a, Flag::Invited, false).unwrap();
+    assert_eq!(n, 3);
+    for p in participants::list(&conn, a).unwrap() {
+        assert!(!p.invited && !p.attended && !p.fee_paid);
+    }
+    assert!(participants::list(&conn, a).unwrap()[0].minutes_sent);
+}
+
+#[test]
+fn unset_all_attended_clears_fee_and_keeps_minutes() {
+    let conn = test_conn();
+    let (a, ids) = three_participants(&conn);
+    participants::set_flag_all(&conn, a, Flag::Invited, true).unwrap();
+    participants::set_flag_all(&conn, a, Flag::Attended, true).unwrap();
+    participants::set_flag_all(&conn, a, Flag::FeePaid, true).unwrap();
+    participants::set_flag(&conn, ids[0], Flag::MinutesSent, true).unwrap();
+    let n = participants::set_flag_all(&conn, a, Flag::Attended, false).unwrap();
+    assert_eq!(n, 3);
+    let rows = participants::list(&conn, a).unwrap();
+    for p in &rows {
+        assert!(p.invited && !p.attended && !p.fee_paid);
+    }
+    assert!(rows[0].minutes_sent);
+}
+
+#[test]
+fn set_all_counts_rows_of_deleted_persons() {
+    let conn = test_conn();
+    let (a, _) = three_participants(&conn);
+    conn.execute(
+        "DELETE FROM persons WHERE id = (SELECT person_id FROM appointment_participants \
+         WHERE appointment_id = ?1 AND person_name = 'Müller')",
+        [a],
+    )
+    .unwrap();
+    let n = participants::set_flag_all(&conn, a, Flag::MinutesSent, true).unwrap();
+    assert_eq!(n, 3);
+    let rows = participants::list(&conn, a).unwrap();
+    assert!(rows.iter().any(|p| p.person_id.is_none()));
+    assert!(rows.iter().all(|p| p.minutes_sent));
+}
+
+#[test]
+fn set_all_only_touches_the_given_appointment() {
+    let conn = test_conn();
+    let (a, _) = three_participants(&conn);
+    let (b, _) = three_participants(&conn);
+    participants::set_flag_all(&conn, a, Flag::Invited, true).unwrap();
+    assert!(participants::list(&conn, b)
+        .unwrap()
+        .iter()
+        .all(|p| !p.invited));
+}
+
+#[test]
+fn set_all_unknown_appointment_is_not_found() {
+    let conn = test_conn();
+    let err = participants::set_flag_all(&conn, 9999, Flag::Invited, true).unwrap_err();
+    assert!(matches!(err, CoreError::NotFound { .. }));
+}
+
+fn placed(
+    conn: &Connection,
+    year: i32,
+    name: &str,
+    date: Option<&str>,
+    all_day: bool,
+    time_from: Option<&str>,
+    kind_id: Option<i64>,
+) -> i64 {
+    let input = AppointmentInput {
+        name: name.into(),
+        kind_id,
+        date: date.map(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").unwrap()),
+        time_from: time_from.map(Into::into),
+        time_to: None,
+        all_day,
+        recurring: false,
+        location: None,
+        reservation_confirmed: false,
+        notes: None,
+        group_name: None,
+        end_date: None,
+    };
+    appointments::create(conn, year, &input).unwrap().id
+}
+
+#[test]
+fn for_person_sorted_newest_year_first() {
+    let conn = test_conn();
+    let person = raw_person(&conn, "Muster");
+    let other = raw_person(&conn, "Anders");
+    let kind = lookups::find_or_create(&conn, LookupKind::AppointmentKind, "Anlass")
+        .unwrap()
+        .id;
+    let a2025 = placed(&conn, 2025, "Alt", Some("2025-05-01"), false, None, None);
+    let open_b = placed(&conn, 2026, "Zweiter ohne Datum", None, false, None, None);
+    let open_a = placed(&conn, 2026, "Erster ohne Datum", None, false, None, None);
+    let late = placed(
+        &conn,
+        2026,
+        "Spät",
+        Some("2026-03-01"),
+        false,
+        Some("18:00"),
+        Some(kind),
+    );
+    let early = placed(
+        &conn,
+        2026,
+        "Früh",
+        Some("2026-03-01"),
+        false,
+        Some("08:00"),
+        None,
+    );
+    let all_day = placed(
+        &conn,
+        2026,
+        "Ganztags",
+        Some("2026-03-01"),
+        true,
+        None,
+        None,
+    );
+    let earlier = placed(
+        &conn,
+        2026,
+        "Früher Tag",
+        Some("2026-02-01"),
+        false,
+        None,
+        None,
+    );
+    let not_member = placed(&conn, 2026, "Ohne sie", None, false, None, None);
+    for id in [a2025, open_b, open_a, late, early, all_day, earlier] {
+        participants::add_people(&conn, id, &[person]).unwrap();
+    }
+    participants::add_people(&conn, not_member, &[other]).unwrap();
+    let flags = participants::list(&conn, late).unwrap()[0].id;
+    participants::set_flag(&conn, flags, Flag::Invited, true).unwrap();
+
+    let rows = participants::for_person(&conn, person).unwrap();
+
+    let ids: Vec<i64> = rows.iter().map(|r| r.appointment.id).collect();
+    assert_eq!(ids, [open_a, open_b, earlier, all_day, early, late, a2025]);
+    let late_row = rows.iter().find(|r| r.appointment.id == late).unwrap();
+    assert_eq!(late_row.kind_name.as_deref(), Some("Anlass"));
+    assert!(late_row.participant.invited);
+    assert_eq!(late_row.participant.person_id, Some(person));
+    assert_eq!(rows[0].kind_name, None);
+}
+
+#[test]
+fn for_person_without_appointments_is_empty() {
+    let conn = test_conn();
+    let person = raw_person(&conn, "Muster");
+    assert!(participants::for_person(&conn, person).unwrap().is_empty());
 }

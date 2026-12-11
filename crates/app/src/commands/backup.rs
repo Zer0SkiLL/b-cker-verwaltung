@@ -101,7 +101,10 @@ pub fn set_retention(s: &mut Session, policy: &RetentionPolicy) -> AppResult<()>
 
 /// Stellt eine Sicherung wieder her; der aktuelle Stand wird vorher gesichert (Core).
 pub fn restore_backup(s: &mut Session, backup: &Path, now: DateTime<Local>) -> AppResult<()> {
-    Ok(s.writable()?.restore(backup, now)?)
+    s.writable()?.restore(backup, now)?;
+    // Der wiederhergestellte Stand darf nicht durch „Import rückgängig“ überschrieben werden.
+    s.forget_import_backup();
+    Ok(())
 }
 
 /// Alle Daten als Excel-Datei (Exit-Strategie, auch ohne Programm lesbar).

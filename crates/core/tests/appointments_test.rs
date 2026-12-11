@@ -15,6 +15,8 @@ fn input(name: &str) -> AppointmentInput {
         location: None,
         reservation_confirmed: false,
         notes: None,
+        group_name: None,
+        end_date: None,
     }
 }
 
@@ -45,6 +47,64 @@ fn date_must_match_year() {
     let err = appointments::create(&conn, 2027, &i).unwrap_err();
     assert_eq!(validation(err), "Das Datum liegt nicht im Jahr 2027.");
     assert!(appointments::create(&conn, 2026, &i).is_ok());
+}
+
+#[test]
+fn end_date_makes_a_multi_day_appointment_filed_under_its_first_day() {
+    let conn = test_conn();
+    let mut i = input("LAP");
+    i.date = Some(d(2026, 6, 15));
+    i.end_date = Some(d(2026, 6, 16));
+    let a = appointments::create(&conn, 2026, &i).unwrap();
+    assert_eq!(a.date, Some(d(2026, 6, 15)));
+    assert_eq!(a.end_date, Some(d(2026, 6, 16)));
+    assert_eq!(
+        appointments::get(&conn, a.id).unwrap().end_date,
+        Some(d(2026, 6, 16))
+    );
+}
+
+#[test]
+fn end_date_rules() {
+    let conn = test_conn();
+    let mut i = input("LAP");
+    i.end_date = Some(d(2026, 6, 16));
+    let err = appointments::create(&conn, 2026, &i).unwrap_err();
+    assert_eq!(validation(err), "Der letzte Tag braucht ein Datum.");
+
+    i.date = Some(d(2026, 6, 15));
+    i.end_date = Some(d(2026, 6, 14));
+    let err = appointments::create(&conn, 2026, &i).unwrap_err();
+    assert_eq!(validation(err), "Der letzte Tag liegt vor dem Datum.");
+
+    i.end_date = Some(d(2026, 6, 15));
+    let same = appointments::create(&conn, 2026, &i).unwrap();
+    assert_eq!(same.end_date, None, "gleich wie das Datum heisst eintägig");
+}
+
+#[test]
+fn end_date_may_reach_into_next_year_and_year_stays() {
+    let conn = test_conn();
+    let mut i = input("Silvesterkurs");
+    i.date = Some(d(2026, 12, 30));
+    i.end_date = Some(d(2027, 1, 2));
+    let a = appointments::create(&conn, 2026, &i).unwrap();
+    assert_eq!(a.year, 2026);
+    assert_eq!(a.end_date, Some(d(2027, 1, 2)));
+}
+
+#[test]
+fn update_can_clear_end_date() {
+    let conn = test_conn();
+    let mut i = input("LAP");
+    i.date = Some(d(2026, 6, 15));
+    i.end_date = Some(d(2026, 6, 17));
+    let a = appointments::create(&conn, 2026, &i).unwrap();
+    i.end_date = None;
+    assert_eq!(
+        appointments::update(&conn, a.id, &i).unwrap().end_date,
+        None
+    );
 }
 
 #[test]
@@ -174,4 +234,89 @@ fn undated_are_ordered_purely_by_name() {
         .map(|a| a.name)
         .collect();
     assert_eq!(names, ["alpha", "Mitte", "Zeta"]);
+}
+
+fn in_group(name: &str, group: &str) -> AppointmentInput {
+    AppointmentInput {
+        group_name: Some(group.into()),
+        end_date: None,
+        ..input(name)
+    }
+}
+
+#[test]
+fn group_name_is_trimmed_and_empty_is_none() {
+    let conn = test_conn();
+    let a = appointments::create(&conn, 2026, &in_group("LAP 1", "  LAP  ")).unwrap();
+    assert_eq!(a.group_name.as_deref(), Some("LAP"));
+    let b = appointments::create(&conn, 2026, &in_group("Ohne", "   ")).unwrap();
+    assert_eq!(b.group_name, None);
+    let c = appointments::update(&conn, a.id, &in_group("LAP 1", "")).unwrap();
+    assert_eq!(c.group_name, None);
+}
+
+#[test]
+fn existing_spelling_wins() {
+    let conn = test_conn();
+    appointments::create(&conn, 2026, &in_group("A", "LAP")).unwrap();
+    let b = appointments::create(&conn, 2026, &in_group("B", "lap")).unwrap();
+    assert_eq!(b.group_name.as_deref(), Some("LAP"));
+    let c = appointments::create(&conn, 2027, &in_group("C", " Lap ")).unwrap();
+    assert_eq!(c.group_name.as_deref(), Some("LAP"));
+    // Beim Ändern gewinnt ebenfalls die Schreibweise der übrigen Termine.
+    let d = appointments::create(&conn, 2026, &in_group("D", "Vorstand")).unwrap();
+    let d = appointments::update(&conn, d.id, &in_group("D", "lAp")).unwrap();
+    assert_eq!(d.group_name.as_deref(), Some("LAP"));
+}
+
+#[test]
+fn existing_spelling_wins_with_umlauts() {
+    let conn = test_conn();
+    appointments::create(&conn, 2026, &in_group("A", "Ärzte")).unwrap();
+    let b = appointments::create(&conn, 2026, &in_group("B", "ärzte")).unwrap();
+    assert_eq!(b.group_name.as_deref(), Some("Ärzte"));
+}
+
+#[test]
+fn own_spelling_can_be_changed_when_alone() {
+    let conn = test_conn();
+    let a = appointments::create(&conn, 2026, &in_group("A", "LAP")).unwrap();
+    let a = appointments::update(&conn, a.id, &in_group("A", "lap")).unwrap();
+    assert_eq!(a.group_name.as_deref(), Some("lap"));
+}
+
+#[test]
+fn group_names_lists_each_once() {
+    let conn = test_conn();
+    assert!(appointments::group_names(&conn).unwrap().is_empty());
+    appointments::create(&conn, 2026, &in_group("A", "Vorstand")).unwrap();
+    appointments::create(&conn, 2026, &in_group("B", "LAP")).unwrap();
+    appointments::create(&conn, 2027, &in_group("C", "LAP")).unwrap();
+    appointments::create(&conn, 2027, &in_group("D", "beta")).unwrap();
+    appointments::create(&conn, 2027, &input("Ohne Gruppe")).unwrap();
+    assert_eq!(
+        appointments::group_names(&conn).unwrap(),
+        vec!["beta", "LAP", "Vorstand"]
+    );
+}
+
+#[test]
+fn group_names_sort_umlauts_with_their_base_letter() {
+    let conn = test_conn();
+    appointments::create(&conn, 2026, &in_group("A", "Beta")).unwrap();
+    appointments::create(&conn, 2026, &in_group("B", "Ärzte")).unwrap();
+    appointments::create(&conn, 2026, &in_group("C", "zeta")).unwrap();
+    appointments::create(&conn, 2026, &in_group("D", "Öffentlichkeit")).unwrap();
+    assert_eq!(
+        appointments::group_names(&conn).unwrap(),
+        vec!["Ärzte", "Beta", "Öffentlichkeit", "zeta"]
+    );
+}
+
+#[test]
+fn group_sort_key_folds_case_and_accents() {
+    assert_eq!(appointments::group_sort_key("Ärzte"), "arzte");
+    assert_eq!(appointments::group_sort_key("Über"), "uber");
+    assert_eq!(appointments::group_sort_key("Café Èté Âge"), "cafe ete age");
+    assert!(appointments::group_sort_key("Ärzte") < appointments::group_sort_key("Beta"));
 }

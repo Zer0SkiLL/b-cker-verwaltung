@@ -15,13 +15,14 @@
   import { STANDARD_KIND } from '../lib/appointments';
   import { confirmAction } from '../lib/desktop';
   import { dataVersion, runWrite } from '../lib/session';
-  import type { AppointmentDetail, LookupUsage } from '../lib/types';
+  import type { Appointment, AppointmentDetail, LookupUsage } from '../lib/types';
 
   let { id, readOnly, ondeleted }: { id: number; readOnly: boolean; ondeleted: () => void } = $props();
 
   let detail = $state<AppointmentDetail | null>(null);
   let form = $state<AppointmentForm | null>(null);
   let kinds = $state<LookupUsage[]>([]);
+  let groupNames = $state<string[]>([]);
   let errors = $state<FormErrors>({});
   let loadError = $state<string | null>(null);
   let seq = 0;
@@ -46,6 +47,7 @@
     const out: FormErrors = {};
     if (old.name && differs('name')) out.name = old.name;
     if (old.date && differs('date')) out.date = old.date;
+    if (old.endDate && differs('date', 'endDate')) out.endDate = old.endDate;
     if (old.time && differs('timeFrom', 'timeTo', 'allDay')) out.time = old.time;
     return out;
   }
@@ -54,10 +56,15 @@
     const mine = ++seq;
     const gen = errorGen;
     try {
-      const [d, k] = await Promise.all([api.appointmentDetail(appointmentId), api.listLookups('AppointmentKind')]);
+      const [d, k, g] = await Promise.all([
+        api.appointmentDetail(appointmentId),
+        api.listLookups('AppointmentKind'),
+        api.appointmentGroupNames(),
+      ]);
       if (mine !== seq) return;
       detail = d;
       kinds = k;
+      groupNames = g;
       const fresh = formFrom(d.appointment);
       const merged = merge(form, loaded, fresh);
       form = merged;
@@ -93,18 +100,33 @@
       return;
     }
     const sent = JSON.stringify(result.input);
-    if (sent === lastSent) return;
+    // Entspricht das Formular wieder dem gespeicherten Stand, gilt keine Meldung mehr.
+    if (sent === lastSent) {
+      errors = {};
+      return;
+    }
     const previous = lastSent;
     lastSent = sent;
     try {
-      await runWrite(() => api.updateAppointment(id, result.input));
+      const saved = await runWrite(() => api.updateAppointment(id, result.input));
       errors = {};
+      adoptSpelling(saved);
     } catch (err) {
       lastSent = previous;
       const message = (err as Error).message;
       errorGen++;
       errors = { [errorField(message)]: message };
       revert(revertKeys);
+    }
+  }
+
+  /** Gibt es die Gruppe schon in anderer Schreibweise, gilt die bestehende; das Feld zeigt sie. */
+  function adoptSpelling(saved: Appointment) {
+    if (!form) return;
+    const canonical = saved.group_name ?? '';
+    const typed = form.group.trim();
+    if (typed !== canonical && typed.toLowerCase() === canonical.toLowerCase()) {
+      form = { ...form, group: canonical };
     }
   }
 
@@ -145,6 +167,13 @@
       </select>
     </div>
     <div class="field">
+      <label for="appt-group">Gruppe</label>
+      <input id="appt-group" list="appt-group-names" bind:value={form.group} disabled={readOnly} autocomplete="off" />
+      <datalist id="appt-group-names">
+        {#each groupNames as g (g)}<option value={g}></option>{/each}
+      </datalist>
+    </div>
+    <div class="field">
       <label for="appt-recurring" title="Wiederkehrende Termine kommen beim Übertragen ins nächste Jahr mit.">Repetitiv</label>
       <input id="appt-recurring" type="checkbox" bind:checked={form.recurring} disabled={readOnly} onchange={() => save(['recurring'])} />
     </div>
@@ -152,6 +181,11 @@
       <label for="appt-date">Datum</label>
       <input id="appt-date" bind:value={form.date} placeholder="TT.MM.JJJJ" inputmode="numeric" autocomplete="off" size="12" disabled={readOnly} />
       {#if errors.date}<span class="error">{errors.date}</span>{/if}
+    </div>
+    <div class="field">
+      <label for="appt-end" title="Nur bei Terminen über mehrere Tage. Eingeordnet wird der Termin beim ersten Tag.">Letzter Tag</label>
+      <input id="appt-end" bind:value={form.endDate} placeholder="TT.MM.JJJJ" inputmode="numeric" autocomplete="off" size="12" disabled={readOnly} />
+      {#if errors.endDate}<span class="error">{errors.endDate}</span>{/if}
     </div>
     <div class="field">
       <label for="appt-from">Von</label>

@@ -81,7 +81,7 @@ fn notes_for(report: &[ReportEntry], lines: &[usize]) -> Vec<String> {
         .collect()
 }
 
-fn person_name(p: &PersonInput) -> String {
+pub(super) fn person_name(p: &PersonInput) -> String {
     [p.first_name.clone(), Some(p.last_name.clone())]
         .into_iter()
         .flatten()

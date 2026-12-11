@@ -4,8 +4,9 @@ mod common;
 use chrono::{Datelike, NaiveDate};
 use common::{db_path, fresh_session, org_input, who};
 use verwaltung_app::commands::appointments::{
-    add_check, add_participants, appointment_detail, appointment_mail, appointment_years,
-    create_appointment, list_appointments, person_appointment_count, set_participant_flag,
+    add_check, add_participants, appointment_detail, appointment_group_names, appointment_mail,
+    appointment_years, create_appointment, export_attendance, list_appointments,
+    person_appointment_count, person_appointments, set_participant_flag, set_participant_flag_all,
     transfer_year, AddReport, MailAudience, ParticipantSource,
 };
 use verwaltung_app::session::{Session, READ_ONLY};
@@ -32,6 +33,8 @@ fn input(name: &str) -> AppointmentInput {
         location: None,
         reservation_confirmed: false,
         notes: None,
+        group_name: None,
+        end_date: None,
     }
 }
 
@@ -109,6 +112,10 @@ fn detail_shows_names_mail_and_compensation() {
     assert_eq!(d.checks.len(), 1);
     assert_eq!(d.open.checks, 1);
     assert_eq!(person_appointment_count(&s, anna).unwrap(), 1);
+    let own = person_appointments(&s, anna).unwrap();
+    assert_eq!(own.len(), 1);
+    assert_eq!(own[0].appointment.id, a.id);
+    assert_eq!(own[0].participant.person_id, Some(anna));
 }
 
 #[test]
@@ -221,4 +228,93 @@ fn writes_fail_read_only() {
     ben.open(&db_path(dir.path()), &who("ben")).unwrap();
     let err = create_appointment(&mut ben, 2026, &input("X")).unwrap_err();
     assert_eq!(err.0, READ_ONLY);
+}
+
+#[test]
+fn set_flag_all_writes_and_fails_read_only() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = fresh_session(dir.path());
+    let a = create_appointment(&mut s, 2026, &input("Vorstand")).unwrap();
+    let p1 = person(&mut s, "Anna", "Eins", None, None);
+    let p2 = person(&mut s, "Beat", "Zwei", None, None);
+    for id in [p1, p2] {
+        add_participants(&mut s, a.id, &ParticipantSource::Person { id }, today()).unwrap();
+    }
+    assert_eq!(
+        set_participant_flag_all(&mut s, a.id, Flag::Invited, true).unwrap(),
+        2
+    );
+    let detail = verwaltung_app::commands::appointments::appointment_detail(&s, a.id).unwrap();
+    assert!(detail.participants.iter().all(|v| v.participant.invited));
+
+    let mut ben = Session::default();
+    ben.open(&db_path(dir.path()), &who("ben")).unwrap();
+    let err = set_participant_flag_all(&mut ben, a.id, Flag::Invited, false).unwrap_err();
+    assert_eq!(err.0, READ_ONLY);
+}
+
+#[test]
+fn group_names_lists_groups_of_all_years() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = fresh_session(dir.path());
+    assert!(appointment_group_names(&s).unwrap().is_empty());
+    let grouped = |name: &str, group: &str| AppointmentInput {
+        group_name: Some(group.into()),
+        end_date: None,
+        ..input(name)
+    };
+    create_appointment(&mut s, 2026, &grouped("A", "LAP")).unwrap();
+    create_appointment(&mut s, 2027, &grouped("B", "Ärzte")).unwrap();
+    create_appointment(&mut s, 2027, &input("C")).unwrap();
+    assert_eq!(appointment_group_names(&s).unwrap(), vec!["Ärzte", "LAP"]);
+}
+
+#[test]
+fn export_attendance_writes_band_header_and_numeric_total() {
+    use calamine::{open_workbook, Data, Reader, Xlsx};
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = fresh_session(dir.path());
+    let grouped = AppointmentInput {
+        group_name: Some("LAP".into()),
+        end_date: None,
+        ..input("Prüfung")
+    };
+    let a = create_appointment(&mut s, 2027, &grouped).unwrap();
+    let p = person(&mut s, "Anna", "Muster", None, None);
+    add_participants(&mut s, a.id, &ParticipantSource::Person { id: p }, today()).unwrap();
+    let target = dir.path().join("teilnahme.xlsx");
+    export_attendance(&s, 2027, &target).unwrap();
+    let mut book: Xlsx<_> = open_workbook(&target).unwrap();
+    assert_eq!(book.sheet_names(), vec!["Teilnahme 2027".to_string()]);
+    let range = book.worksheet_range("Teilnahme 2027").unwrap();
+    let text = |r: u32, c: u32| range.get_value((r, c)).map(|v| v.to_string());
+    // Zeile 0: Gruppenband; Zeile 1: Kopfzeile; Zeile 2: erste Person.
+    assert_eq!(text(0, 2).as_deref(), Some("LAP"));
+    assert_eq!(text(1, 0).as_deref(), Some("Nachname"));
+    assert_eq!(text(1, 2).as_deref(), Some("Prüfung"));
+    assert_eq!(text(2, 0).as_deref(), Some("Muster"));
+    assert_eq!(range.get_value((2, 3)), Some(&Data::Float(0.0)));
+}
+
+#[test]
+fn export_attendance_without_groups_has_no_band() {
+    use calamine::{open_workbook, Data, Reader, Xlsx};
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = fresh_session(dir.path());
+    let a = create_appointment(&mut s, 2027, &input("Sitzung")).unwrap();
+    let p = person(&mut s, "Anna", "Muster", None, None);
+    add_participants(&mut s, a.id, &ParticipantSource::Person { id: p }, today()).unwrap();
+    let target = dir.path().join("teilnahme.xlsx");
+    export_attendance(&s, 2027, &target).unwrap();
+    let mut book: Xlsx<_> = open_workbook(&target).unwrap();
+    let range = book.worksheet_range("Teilnahme 2027").unwrap();
+    assert_eq!(
+        range.get_value((0, 0)),
+        Some(&Data::String("Nachname".into()))
+    );
+    assert_eq!(
+        range.get_value((1, 0)),
+        Some(&Data::String("Muster".into()))
+    );
+    assert_eq!(range.get_size(), (2, 4));
 }

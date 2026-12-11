@@ -4,7 +4,8 @@
 // einstellungen-doppelte, personen-zusammenfuehren, einstellungen-labels,
 // einstellungen-kategorien, einstellungen-sicherung, einstellungen-import, einstellungen-export,
 // einstellungen-ueber, einstellungen-aufbewahrung, problem-melden, hilfe, hilfe-suche,
-// import-vorschau, import-hinweise (zuletzt: wechselt auf eine neue, leere Datei).
+// import-abgleich (nur mit EXPERTENLISTE, siehe unten), import-vorschau, import-hinweise
+// (zuletzt: wechselt auf eine neue, leere Datei).
 // Blaue Markierungen: Nummern entsprechen den Schritten im Handbuchtext, Rahmen heben hervor.
 // Die Seiten werden nur angesehen, nicht gespeichert: die Beispieldaten bleiben unverändert.
 import { join, resolve } from 'node:path';
@@ -118,6 +119,8 @@ describe('Bildschirmfotos', () => {
     const year = await $('#appt-year');
     await year.waitForDisplayed();
     await year.selectByAttribute('value', '2027');
+    // Die Liste ist nach Gruppen gegliedert (Vorstand, LAP; die Gruppe wird beim Übertragen mitgenommen).
+    await (await $('//button[contains(@class, "group-head")][contains(normalize-space(), "Vorstand")]')).waitForDisplayed();
     // Der Eintrag zeigt „Datum · Name“; die Vorstandssitzung März 2027 ist aus 2026 übertragen und hat Teilnehmer mit ersten Einladungen.
     const entry = await $('//button[contains(normalize-space(), "Vorstandssitzung März")]');
     await entry.waitForClickable();
@@ -184,6 +187,22 @@ describe('Bildschirmfotos', () => {
     await browser.keys('Escape');
     await browser.keys('Escape');
     await (await $('section[aria-label="Hilfe"]')).waitForDisplayed({ reverse: true });
+  });
+
+  it('Excel-Import: Personen hinzufügen, Abgleich', async function () {
+    // Pfad der fiktiven Expertenliste (musterliste.rs erzeugt expertenliste.xlsx); ohne ihn wird das Motiv ausgelassen.
+    const liste = process.env.EXPERTENLISTE;
+    if (!liste) return this.skip();
+    await dateiVorbereiten(liste);
+    await settingsTab('Excel-Import');
+    await clickButton('1. Excel-Datei wählen…');
+    // Die Beispieldaten sind nicht leer: „Personen hinzufügen“ ist vorgewählt, der Abgleich erscheint von selbst.
+    const abgleich = await $('h3*=3. Abgleich');
+    await abgleich.waitForDisplayed({ timeout: 15000, timeoutMsg: 'Der Abgleich erschien nicht' });
+    await browser.execute((el) => el.scrollIntoView({ block: 'start' }), abgleich);
+    await markieren('h3*=3. Abgleich', { nummer: 3 });
+    await markieren('button=Alle zusammenführen', { nummer: 4 });
+    await shot('import-abgleich');
   });
 
   it('Excel-Import mit der Musterliste', async () => {

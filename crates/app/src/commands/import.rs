@@ -23,7 +23,7 @@ use crate::session::Session;
 pub const MAPPING_MISMATCH: &str = "Die Zuordnung passt nicht zur Datei.";
 pub const UNDO_INVALID: &str = "Ungültige Sicherung für das Rückgängigmachen.";
 
-pub const ALL_FIELDS: [Field; 32] = [
+pub const ALL_FIELDS: [Field; 37] = [
     Field::Company,
     Field::LastName,
     Field::FirstName,
@@ -55,6 +55,11 @@ pub const ALL_FIELDS: [Field; 32] = [
     Field::CatWithoutSbc,
     Field::CatRealEstate,
     Field::CatNone,
+    Field::Salutation,
+    Field::BirthDate,
+    Field::AhvNumber,
+    Field::LabelValues,
+    Field::NotesExtra,
     Field::Ignore,
 ];
 
@@ -125,6 +130,11 @@ pub fn field_key(field: Field) -> &'static str {
         Field::CatWithoutSbc => "cat_without_sbc",
         Field::CatRealEstate => "cat_real_estate",
         Field::CatNone => "cat_none",
+        Field::Salutation => "salutation",
+        Field::BirthDate => "birth_date",
+        Field::AhvNumber => "ahv_number",
+        Field::LabelValues => "label_values",
+        Field::NotesExtra => "notes_extra",
         Field::Ignore => "ignore",
     }
 }
@@ -141,6 +151,12 @@ fn planned(path: &Path, mapping: Option<Vec<String>>) -> AppResult<(Sheet, Mappi
     };
     let planned = plan(&sheet, &mapping);
     Ok((sheet, mapping, planned))
+}
+
+/// Ob die offene Datei noch keine Adressen hat: nur dann geht „Neue Datei füllen“.
+/// Die Oberfläche fragt es schon vor der Wahl einer Liste ab.
+pub fn database_empty(s: &mut Session) -> AppResult<bool> {
+    s.read(is_empty)
 }
 
 /// Probelauf: liest die Datei, plant mit Standard- oder eigener Zuordnung, ändert nichts.
@@ -257,7 +273,12 @@ pub fn export_report(report: &[ReportEntryDto], path: &Path) -> AppResult<()> {
             .iter()
             .map(|r| {
                 vec![
-                    r.line.to_string(),
+                    // Zeile 0 = Hinweis zur ganzen Liste: ohne Zeilennummer, wie in der Oberfläche.
+                    if r.line == 0 {
+                        String::new()
+                    } else {
+                        r.line.to_string()
+                    },
                     r.column.clone().unwrap_or_default(),
                     r.message.clone(),
                 ]
@@ -269,7 +290,7 @@ pub fn export_report(report: &[ReportEntryDto], path: &Path) -> AppResult<()> {
     Ok(())
 }
 
-fn build_mapping(sheet: &Sheet, keys: &[String]) -> AppResult<Mapping> {
+pub(super) fn build_mapping(sheet: &Sheet, keys: &[String]) -> AppResult<Mapping> {
     if keys.len() != sheet.headers.len() {
         return Err(AppError::new(MAPPING_MISMATCH));
     }

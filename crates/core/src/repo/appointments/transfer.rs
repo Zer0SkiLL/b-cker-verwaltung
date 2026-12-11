@@ -63,14 +63,15 @@ fn key(name: &str) -> String {
 
 fn copy_one(conn: &Connection, source: &Appointment, to_year: i32) -> Result<()> {
     conn.execute(
-        "INSERT INTO appointments(year, name, kind_id, recurring, location, copied_from_id) \
-         VALUES (?1, ?2, ?3, 1, ?4, ?5)",
+        "INSERT INTO appointments(year, name, kind_id, recurring, location, copied_from_id, group_name) \
+         VALUES (?1, ?2, ?3, 1, ?4, ?5, ?6)",
         params![
             to_year,
             source.name,
             source.kind_id,
             source.location,
-            source.id
+            source.id,
+            source.group_name
         ],
     )?;
     let new_id = conn.last_insert_rowid();

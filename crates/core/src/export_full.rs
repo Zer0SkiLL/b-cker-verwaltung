@@ -52,10 +52,10 @@ fn definitions() -> [(Vec<&'static str>, String, Vec<usize>); 14] {
         ),
         (
             vec!["ID", "Anrede", "Vorname", "Nachname", "Adresse", "PLZ", "Ort", "Telefon", "Mobiltelefon", "Mail",
-                 "Honorar/Lohn", "Bemerkungen"],
+                 "Honorar/Lohn", "Bemerkungen", "Geburtsdatum", "AHV-Nummer"],
             "SELECT id, salutation, first_name, last_name, street, zip, city, phone, mobile, email, compensation, \
-             notes FROM persons ORDER BY id".into(),
-            vec![],
+             notes, birth_date, ahv_number FROM persons ORDER BY id".into(),
+            vec![12],
         ),
         (
             vec!["ID", "Person-ID", "Person", "Betrieb-ID", "Betrieb", "Funktion", "Von", "Bis"],
@@ -109,15 +109,15 @@ fn definitions() -> [(Vec<&'static str>, String, Vec<usize>); 14] {
             vec![],
         ),
         (
-            vec!["ID", "Jahr", "Name", "Art", "Datum", "Von", "Bis", "Ganztags", "Repetitiv", "Ort",
+            vec!["ID", "Jahr", "Name", "Art", "Gruppe", "Datum", "Letzter Tag", "Von", "Bis", "Ganztags", "Repetitiv", "Ort",
                  "Reservation bestätigt", "Bemerkungen", "Kopiert von ID"],
             format!(
-                "SELECT a.id, a.year, a.name, coalesce(k.name, 'Sitzung'), a.date, a.time_from, a.time_to, \
+                "SELECT a.id, a.year, a.name, coalesce(k.name, 'Sitzung'), a.group_name, a.date, a.end_date, a.time_from, a.time_to, \
                  {}, {}, a.location, {}, a.notes, a.copied_from_id FROM appointments a \
                  LEFT JOIN lookup_values k ON k.id = a.kind_id ORDER BY a.id",
                 yes_no("a.all_day"), yes_no("a.recurring"), yes_no("a.reservation_confirmed")
             ),
-            vec![4],
+            vec![5, 6],
         ),
         (
             vec!["ID", "Termin-ID", "Termin", "Person-ID", "Person", "Eingeladen", "Anwesend",

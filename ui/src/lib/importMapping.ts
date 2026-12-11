@@ -32,6 +32,11 @@ export const FIELD_LABELS: Record<string, string> = {
   cat_without_sbc: 'Kategorie: Ohne SBC (Ja/Nein)',
   cat_real_estate: 'Kategorie: Immog (Ja/Nein)',
   cat_none: 'Kategorie: Kein Mitglied (Ja/Nein)',
+  salutation: 'Anrede',
+  birth_date: 'Geburtsdatum',
+  ahv_number: 'AHV-Nummer',
+  label_values: 'Labels aus Werten',
+  notes_extra: 'In Bemerkungen',
   ignore: '– nicht übernehmen –',
 };
 
@@ -41,4 +46,16 @@ export function fieldLabel(key: string): string {
 
 export function setColumn(mapping: string[], index: number, key: string): string[] {
   return mapping.map((current, i) => (i === index ? key : current));
+}
+
+/** Felder, die nur der Personen-Import kennt; „Neue Datei füllen“ bietet sie nicht an. */
+export const PERSONS_ONLY_FIELDS = ['salutation', 'birth_date', 'ahv_number', 'label_values', 'notes_extra'];
+
+export function newFileFields(fields: string[]): string[] {
+  return fields.filter((key) => !PERSONS_ONLY_FIELDS.includes(key));
+}
+
+/** Zuordnung, wie die Auswahl sie zeigt: Ein nicht angebotenes Feld gilt als „nicht übernehmen“. */
+export function shownMapping(mapping: string[], offered: string[]): string[] {
+  return mapping.map((key) => (offered.includes(key) ? key : 'ignore'));
 }

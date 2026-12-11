@@ -18,6 +18,8 @@ fn input(name: &str, recurring: bool) -> AppointmentInput {
         location: None,
         reservation_confirmed: false,
         notes: None,
+        group_name: None,
+        end_date: None,
     }
 }
 
@@ -35,6 +37,7 @@ fn seed(conn: &Connection) -> i64 {
     let vorstand = AppointmentInput {
         kind_id: Some(kind_id(conn, "Prüfung")),
         date: Some(d(2027, 3, 4)),
+        end_date: Some(d(2027, 3, 5)),
         time_from: Some("18:00".into()),
         time_to: Some("20:00".into()),
         location: Some("Wil".into()),
@@ -76,8 +79,8 @@ fn transfer_copies_recurring_only() {
     assert!(n.recurring);
     assert_eq!(n.location.as_deref(), Some("Wil"));
     assert_eq!(
-        (n.date, &n.time_from, &n.time_to, n.all_day),
-        (None, &None, &None, false)
+        (n.date, n.end_date, &n.time_from, &n.time_to, n.all_day),
+        (None, None, &None, &None, false)
     );
     assert!(!n.reservation_confirmed);
     assert_eq!(n.notes, None);
@@ -229,4 +232,27 @@ fn open_counts_without_participants() {
         }
     );
     assert_eq!(c.total(), 2);
+}
+
+#[test]
+fn transfer_copies_group() {
+    let conn = test_conn();
+    let source = AppointmentInput {
+        group_name: Some("LAP".into()),
+        end_date: None,
+        ..input("LAP Praxis", true)
+    };
+    appointments::create(&conn, 2027, &source).unwrap();
+    appointments::create(&conn, 2027, &input("Vorstand", true)).unwrap();
+    transfer_year(&conn, 2027).unwrap();
+    let next = appointments::list_year(&conn, 2028).unwrap();
+    let group = |name: &str| {
+        next.iter()
+            .find(|a| a.name == name)
+            .unwrap()
+            .group_name
+            .clone()
+    };
+    assert_eq!(group("LAP Praxis").as_deref(), Some("LAP"));
+    assert_eq!(group("Vorstand"), None);
 }

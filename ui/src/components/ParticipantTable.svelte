@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { feeNeedsConfirm } from '../lib/appointments';
+  import { feeLossCount, feeNeedsConfirm, headerState, type HeaderState } from '../lib/appointments';
+  import { plural } from '../lib/importSummary';
   import * as api from '../lib/api';
   import { confirmAction } from '../lib/desktop';
   import { navigate } from '../lib/router';
@@ -10,6 +11,24 @@
 
   const FEE_QUESTION = 'Honorar ist als überwiesen markiert. Trotzdem entfernen?';
   let error = $state<string | null>(null);
+
+  const COLUMNS: { label: string; flag: ParticipantFlag }[] = [
+    { label: 'Eingeladen', flag: 'Invited' },
+    { label: 'Anwesend', flag: 'Attended' },
+    { label: 'Honorar überwiesen', flag: 'FeePaid' },
+    { label: 'Protokoll versendet', flag: 'MinutesSent' },
+  ];
+  const rows = $derived(participants.map((v) => v.participant));
+
+  /** Setzt „gesetzt“ und „halb“ eines Kopf-Kästchens (indeterminate gibt es nur als Eigenschaft). */
+  function showState(box: HTMLInputElement, state: HeaderState) {
+    box.checked = state === 'all';
+    box.indeterminate = state === 'some';
+  }
+  function headerBox(box: HTMLInputElement, state: HeaderState) {
+    showState(box, state);
+    return { update: (next: HeaderState) => showState(box, next) };
+  }
 
   async function act(task: () => Promise<unknown>): Promise<boolean> {
     try {
@@ -33,6 +52,25 @@
     }
     if (!(await act(() => api.setParticipantFlag(v.participant.id, flag, value)))) {
       box.checked = v.participant[field];
+    }
+  }
+
+  async function toggleAll(event: Event, flag: ParticipantFlag) {
+    const box = event.currentTarget as HTMLInputElement;
+    const first = rows[0];
+    if (!first) return;
+    const before = headerState(rows, flag);
+    const value = box.checked;
+    const lost = feeLossCount(rows, flag, value);
+    if (lost > 0) {
+      const question = `Bei ${plural(lost, 'Person', 'Personen')} ist das Honorar als überwiesen markiert. Trotzdem entfernen?`;
+      if (!(await confirmAction(question, 'Entfernen'))) {
+        showState(box, before);
+        return;
+      }
+    }
+    if (!(await act(() => api.setParticipantFlagAll(first.appointment_id, flag, value)))) {
+      showState(box, before);
     }
   }
 
@@ -61,7 +99,21 @@
 <table>
   <thead>
     <tr>
-      <th>Person</th><th>Eingeladen</th><th>Anwesend</th><th>Honorar überwiesen</th><th>Protokoll versendet</th><th></th>
+      <th>Person</th>
+      {#each COLUMNS as col (col.flag)}
+        {@const state = headerState(rows, col.flag)}
+        <th>
+          {col.label}
+          <input
+            type="checkbox"
+            aria-label="{col.label}: alle"
+            use:headerBox={state}
+            disabled={readOnly || state === 'disabled'}
+            onchange={(e) => toggleAll(e, col.flag)}
+          />
+        </th>
+      {/each}
+      <th></th>
     </tr>
   </thead>
   <tbody>

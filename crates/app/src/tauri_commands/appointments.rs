@@ -1,6 +1,8 @@
+use std::path::PathBuf;
+
 use tauri::State;
 use verwaltung_core::repo::appointments::checks::Check;
-use verwaltung_core::repo::appointments::participants::{Flag, Participant};
+use verwaltung_core::repo::appointments::participants::{Flag, Participant, PersonAppointment};
 use verwaltung_core::repo::appointments::transfer::TransferPreview;
 use verwaltung_core::repo::appointments::{Appointment, AppointmentInput};
 
@@ -19,6 +21,16 @@ pub fn list_appointments(
     year: i32,
 ) -> AppResult<Vec<ap::AppointmentListItem>> {
     state.with(|s| ap::list_appointments(s, year))
+}
+
+#[tauri::command(async)]
+pub fn export_attendance(state: State<AppState>, year: i32, path: String) -> AppResult<()> {
+    state.with(|s| ap::export_attendance(s, year, &PathBuf::from(path)))
+}
+
+#[tauri::command(async)]
+pub fn appointment_group_names(state: State<AppState>) -> AppResult<Vec<String>> {
+    state.with(|s| ap::appointment_group_names(s))
 }
 
 #[tauri::command(async)]
@@ -74,6 +86,16 @@ pub fn set_participant_flag(
 }
 
 #[tauri::command(async)]
+pub fn set_participant_flag_all(
+    state: State<AppState>,
+    appointment_id: i64,
+    flag: Flag,
+    value: bool,
+) -> AppResult<usize> {
+    state.with(|s| ap::set_participant_flag_all(s, appointment_id, flag, value))
+}
+
+#[tauri::command(async)]
 pub fn add_check(state: State<AppState>, appointment_id: i64, name: String) -> AppResult<Check> {
     state.with(|s| ap::add_check(s, appointment_id, &name))
 }
@@ -115,4 +137,12 @@ pub fn appointment_mail(
 #[tauri::command(async)]
 pub fn person_appointment_count(state: State<AppState>, person_id: i64) -> AppResult<i64> {
     state.with(|s| ap::person_appointment_count(s, person_id))
+}
+
+#[tauri::command(async)]
+pub fn person_appointments(
+    state: State<AppState>,
+    person_id: i64,
+) -> AppResult<Vec<PersonAppointment>> {
+    state.with(|s| ap::person_appointments(s, person_id))
 }

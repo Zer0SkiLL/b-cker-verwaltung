@@ -1,6 +1,11 @@
 // Texte der Import-Vorschau: Zusammenfassung, „neu angelegt“, Filter „nur mit Hinweisen“.
 import type { ImportPreview, NewEntries, PreviewOrganisation } from './types';
 
+/** Fehlertext des Programms, wenn die Sicherung zum Rückgängigmachen nicht mehr passt. */
+export const UNDO_INVALID = 'Ungültige Sicherung für das Rückgängigmachen.';
+/** Text für den Benutzer, wenn Rückgängig nicht mehr möglich ist. */
+export const UNDO_GONE = 'Rückgängig ist nicht mehr möglich, die Datei wurde seither geändert.';
+
 export function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }

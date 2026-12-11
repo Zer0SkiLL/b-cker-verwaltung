@@ -1,16 +1,21 @@
 //! Termine: Liste, Teilnehmer, Kontrollkästchen, Jahreswechsel und Mails.
 
 use std::collections::HashSet;
+use std::path::Path;
 
 use chrono::{Datelike, NaiveDate};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use verwaltung_core::contact::mailto_bcc;
 use verwaltung_core::error::Result as CoreResult;
+use verwaltung_core::export::write_xlsx_with;
+use verwaltung_core::repo::appointments::attendance;
 use verwaltung_core::repo::appointments::checks::{self, Check};
 use verwaltung_core::repo::appointments::fill;
 use verwaltung_core::repo::appointments::open::{open_counts, OpenCounts};
-use verwaltung_core::repo::appointments::participants::{self, Flag, Participant};
+use verwaltung_core::repo::appointments::participants::{
+    self, Flag, Participant, PersonAppointment,
+};
 use verwaltung_core::repo::appointments::transfer::{self, TransferPreview};
 use verwaltung_core::repo::appointments::{self as appts, Appointment, AppointmentInput};
 use verwaltung_core::repo::{lookups, persons};
@@ -201,6 +206,15 @@ pub fn set_participant_flag(
     s.write(|c| participants::set_flag(c, participant_id, flag, value))
 }
 
+pub fn set_participant_flag_all(
+    s: &mut Session,
+    appointment_id: i64,
+    flag: Flag,
+    value: bool,
+) -> AppResult<usize> {
+    s.write(|c| participants::set_flag_all(c, appointment_id, flag, value))
+}
+
 pub fn add_check(s: &mut Session, appointment_id: i64, name: &str) -> AppResult<Check> {
     s.write(|c| checks::add(c, appointment_id, name))
 }
@@ -272,6 +286,23 @@ pub fn appointment_mail(
     })
 }
 
+/// Alle bisher verwendeten Gruppen (alle Jahre) als Vorschläge für das Feld „Gruppe“.
+pub fn appointment_group_names(s: &Session) -> AppResult<Vec<String>> {
+    s.read(appts::group_names)
+}
+
+/// Teilnahme eines Jahres als Excel-Datei (Blatt „Teilnahme {Jahr}“).
+pub fn export_attendance(s: &Session, year: i32, path: &Path) -> AppResult<()> {
+    let sheet = s.read(|c| attendance::sheet(c, year))?;
+    let name = format!("Teilnahme {year}");
+    Ok(write_xlsx_with(&sheet.table, &sheet.extras, path, &name)?)
+}
+
 pub fn person_appointment_count(s: &Session, person_id: i64) -> AppResult<i64> {
     s.read(|c| participants::count_for_person(c, person_id))
+}
+
+/// Die Termine einer Person mit ihren Häkchen, neuestes Jahr zuerst.
+pub fn person_appointments(s: &Session, person_id: i64) -> AppResult<Vec<PersonAppointment>> {
+    s.read(|c| participants::for_person(c, person_id))
 }

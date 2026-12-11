@@ -3,8 +3,8 @@ mod common;
 use chrono::Local;
 use common::{fresh_session, org_input, write_xlsx, LIST_HEADERS};
 use verwaltung_app::commands::import::{
-    export_preview, export_report, field_key, import_apply, import_preview, import_undo,
-    parse_field, ALL_FIELDS,
+    database_empty, export_preview, export_report, field_key, import_apply, import_preview,
+    import_undo, parse_field, ALL_FIELDS,
 };
 use verwaltung_core::model::LookupKind;
 use verwaltung_core::repo::{labels, lookups, organisations};
@@ -85,6 +85,16 @@ fn preview_lists_new_entries_case_insensitively() {
     assert_eq!(p.new_entries.categories, vec!["Ehrenmitglied"]);
     assert_eq!(p.new_entries.functions, vec!["Kontaktperson"]);
     assert_eq!(p.new_entries.labels, vec!["Mandat: Präsident"]);
+}
+
+#[test]
+fn database_empty_is_known_before_a_list_is_chosen() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = fresh_session(dir.path());
+    assert!(database_empty(&mut s).unwrap());
+    s.write(|c| organisations::create(c, &org_input("Schon da")))
+        .unwrap();
+    assert!(!database_empty(&mut s).unwrap());
 }
 
 #[test]
@@ -250,6 +260,21 @@ fn field_keys_roundtrip() {
 }
 
 #[test]
+fn new_person_fields_have_stable_keys() {
+    use verwaltung_core::import::mapping::Field;
+    for (field, key) in [
+        (Field::Salutation, "salutation"),
+        (Field::BirthDate, "birth_date"),
+        (Field::AhvNumber, "ahv_number"),
+        (Field::LabelValues, "label_values"),
+        (Field::NotesExtra, "notes_extra"),
+    ] {
+        assert_eq!(field_key(field), key);
+        assert_eq!(parse_field(key), Some(field));
+    }
+}
+
+#[test]
 fn report_export_writes_csv() {
     let dir = tempfile::tempdir().unwrap();
     let mut s = fresh_session(dir.path());
@@ -258,6 +283,36 @@ fn report_export_writes_csv() {
     export_report(&preview.report, &target).unwrap();
     let text = String::from_utf8_lossy(&std::fs::read(&target).unwrap()).to_string();
     assert!(text.contains("Zeile;Spalte;Meldung"), "{text}");
+}
+
+#[test]
+fn report_export_leaves_the_line_empty_for_list_level_notes() {
+    use verwaltung_app::commands::import_preview::ReportEntryDto;
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("bericht.csv");
+    let report = vec![
+        ReportEntryDto {
+            line: 0,
+            column: Some("Firma".into()),
+            message: "Spalte Firma wird nicht übernommen.".into(),
+        },
+        ReportEntryDto {
+            line: 4,
+            column: None,
+            message: "Ungültige Mail".into(),
+        },
+    ];
+    export_report(&report, &target).unwrap();
+    let text = String::from_utf8_lossy(&std::fs::read(&target).unwrap()).to_string();
+    let rows: Vec<&str> = text
+        .lines()
+        .map(|l| l.trim_start_matches('\u{feff}'))
+        .collect();
+    assert_eq!(
+        rows[1], ";Firma;Spalte Firma wird nicht übernommen.",
+        "{text}"
+    );
+    assert_eq!(rows[2], "4;;Ungültige Mail", "{text}");
 }
 
 /// Prüft eine echte (private) Liste lokal: `MV_MUSTERDATEI=<pfad> cargo test -p verwaltung_app

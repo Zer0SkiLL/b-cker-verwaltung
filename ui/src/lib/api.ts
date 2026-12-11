@@ -150,6 +150,9 @@ export const removeTeamMember = (teamId: number, personId: number) =>
 export const appointmentYears = () => call<number[]>('appointment_years');
 export const listAppointments = (year: number) =>
   call<T.AppointmentListItem[]>('list_appointments', { year });
+export const exportAttendance = (year: number, path: string) =>
+  call<void>('export_attendance', { year, path });
+export const appointmentGroupNames = () => call<string[]>('appointment_group_names');
 export const appointmentDetail = (id: number) =>
   call<T.AppointmentDetail>('appointment_detail', { id });
 export const createAppointment = (year: number, input: T.AppointmentInput) =>
@@ -163,6 +166,8 @@ export const removeParticipant = (participantId: number) =>
   call<void>('remove_participant', { participantId });
 export const setParticipantFlag = (participantId: number, flag: T.ParticipantFlag, value: boolean) =>
   call<T.Participant>('set_participant_flag', { participantId, flag, value });
+export const setParticipantFlagAll = (appointmentId: number, flag: T.ParticipantFlag, value: boolean) =>
+  call<number>('set_participant_flag_all', { appointmentId, flag, value });
 export const addCheck = (appointmentId: number, name: string) =>
   call<T.Check>('add_check', { appointmentId, name });
 export const renameCheck = (id: number, name: string) => call<T.Check>('rename_check', { id, name });
@@ -177,6 +182,8 @@ export const appointmentMail = (id: number, audience: T.MailAudience) =>
   call<T.AppointmentMail>('appointment_mail', { id, audience });
 export const personAppointmentCount = (personId: number) =>
   call<number>('person_appointment_count', { personId });
+export const personAppointments = (personId: number) =>
+  call<T.PersonAppointment[]>('person_appointments', { personId });
 
 // Sicherung, Export, Import
 export const backupOverview = () => call<T.BackupOverview>('backup_overview');
@@ -184,10 +191,22 @@ export const setSecondaryDir = (dir: string | null) => call<void>('set_secondary
 export const backupNow = () => call<T.BackupNowDto>('backup_now');
 export const restoreBackup = (path: string) => call<void>('restore_backup', { path });
 export const exportAll = (path: string) => call<void>('export_all', { path });
+export const importDatabaseEmpty = () => call<boolean>('import_database_empty');
 export const importPreview = (path: string, mapping: string[] | null) =>
   call<T.ImportPreview>('import_preview', { path, mapping });
 export const importApply = (path: string, mapping: string[]) =>
   call<T.ImportSummary>('import_apply', { path, mapping });
+export const personsImportPreview = (
+  path: string,
+  mapping: string[] | null,
+  labels: Record<string, number[]>,
+) => call<T.PersonsPreview>('persons_import_preview', { path, mapping, labels });
+export const personsImportApply = (
+  path: string,
+  mapping: string[],
+  labels: Record<string, number[]>,
+  decisions: Record<number, T.Decision>,
+) => call<T.PersonsSummary>('persons_import_apply', { path, mapping, labels, decisions });
 export const backupIfChanged = () => call<T.BackupNowDto | null>('backup_if_changed');
 export const getRetention = () => call<T.RetentionPolicy>('get_retention');
 export const setRetention = (policy: T.RetentionPolicy) => call<void>('set_retention', { policy });

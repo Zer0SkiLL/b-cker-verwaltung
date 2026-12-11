@@ -80,6 +80,8 @@ impl Session {
             }
         }
         self.who = Some(who.clone());
+        // Zwischenzeitlich kann jemand anderes geschrieben haben: Rückgängig gilt nicht mehr.
+        self.forget_import_backup();
         // Nach einem Absturz fehlt die Sicherung am zweiten Ort vom Schliessen: jetzt nachholen.
         // Lokal wurde schon beim Öffnen gesichert.
         let secondary = self.writable()?.backup_secondary_now(Local::now())?;
@@ -98,6 +100,11 @@ impl Session {
 
     pub fn remember_import_backup(&mut self, backup: PathBuf) {
         self.import_backup = Some(backup);
+    }
+
+    /// Jede schreibende Aktion macht „Import rückgängig“ unmöglich (es ginge mehr verloren als der Import).
+    pub(crate) fn forget_import_backup(&mut self) {
+        self.import_backup = None;
     }
 
     /// Gibt die gemerkte Import-Sicherung heraus, wenn `backup` genau sie ist (nur einmal).
@@ -150,7 +157,9 @@ impl Session {
     /// Schreibt nur, wenn die eigene Sperre noch besteht.
     pub fn write<T>(&mut self, f: impl FnOnce(&Connection) -> CoreResult<T>) -> AppResult<T> {
         let ws = self.writable()?;
-        Ok(f(&ws.conn)?)
+        let result = f(&ws.conn);
+        self.forget_import_backup();
+        Ok(result?)
     }
 
     pub fn write_mut<T>(
@@ -158,7 +167,9 @@ impl Session {
         f: impl FnOnce(&mut Connection) -> CoreResult<T>,
     ) -> AppResult<T> {
         let ws = self.writable()?;
-        Ok(f(&mut ws.conn)?)
+        let result = f(&mut ws.conn);
+        self.forget_import_backup();
+        Ok(result?)
     }
 
     pub fn workspace_mut(&mut self) -> AppResult<&mut Workspace> {

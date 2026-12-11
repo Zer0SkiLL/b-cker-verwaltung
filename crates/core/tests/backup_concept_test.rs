@@ -40,8 +40,8 @@ fn team_names(ws: &Workspace) -> Vec<String> {
 #[test]
 fn schema_version_is_current_and_settings_roundtrip() {
     let (_d, _db, ws) = setup();
-    assert_eq!(SCHEMA_VERSION, 5);
-    assert_eq!(schema_version(&ws.conn).unwrap(), 5);
+    assert_eq!(SCHEMA_VERSION, 7);
+    assert_eq!(schema_version(&ws.conn).unwrap(), 7);
     assert_eq!(settings::get(&ws.conn, "x").unwrap(), None);
     settings::set(&ws.conn, "x", "1").unwrap();
     settings::set(&ws.conn, "x", "2").unwrap();

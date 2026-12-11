@@ -26,6 +26,8 @@ fn filled() -> Connection {
         &PersonInput {
             first_name: Some("Hans".into()),
             last_name: "Müller".into(),
+            birth_date: Some(d(1975, 3, 7)),
+            ahv_number: Some("7561234567897".into()),
             ..Default::default()
         },
     )
@@ -261,8 +263,18 @@ fn appointment_sheets_export_rows() {
         location: Some("Zürich".into()),
         reservation_confirmed: true,
         notes: None,
+        group_name: Some("Vorstand".into()),
+        end_date: None,
     };
-    let a = appointments::create(&conn, 2026, &input("Vorstand", Some(d(2026, 3, 5)))).unwrap();
+    let a = appointments::create(
+        &conn,
+        2026,
+        &AppointmentInput {
+            end_date: Some(d(2026, 3, 6)),
+            ..input("Vorstand", Some(d(2026, 3, 5)))
+        },
+    )
+    .unwrap();
     participants::add_people(&conn, a.id, &[1]).unwrap();
     checks::add(&conn, a.id, "Saal reservieren").unwrap();
     let (_d, mut wb) = export(&conn);
@@ -275,7 +287,9 @@ fn appointment_sheets_export_rows() {
             "Jahr",
             "Name",
             "Art",
+            "Gruppe",
             "Datum",
+            "Letzter Tag",
             "Von",
             "Bis",
             "Ganztags",
@@ -293,7 +307,9 @@ fn appointment_sheets_export_rows() {
             "2026",
             "Vorstand",
             "Sitzung",
+            "Vorstand",
             "05.03.2026",
+            "06.03.2026",
             "",
             "",
             "Ja",
@@ -336,4 +352,13 @@ fn appointment_sheets_export_rows() {
     let c = sheet(&mut wb, "Termin-Kontrollkästchen");
     assert_eq!(c[0], vec!["ID", "Termin-ID", "Termin", "Name", "Erledigt"]);
     assert_eq!(c[1], vec!["1", "1", "Vorstand", "Saal reservieren", "Nein"]);
+}
+
+#[test]
+fn persons_sheet_has_birth_date_and_ahv() {
+    let (_d, mut wb) = export(&filled());
+    let rows = sheet(&mut wb, "Personen");
+    let col = |name: &str| rows[0].iter().position(|h| h == name).unwrap();
+    assert_eq!(rows[1][col("Geburtsdatum")], "07.03.1975");
+    assert_eq!(rows[1][col("AHV-Nummer")], "756.1234.5678.97");
 }

@@ -1,5 +1,7 @@
 use calamine::{open_workbook, Data, Reader, Xlsx};
-use verwaltung_core::export::{contact_table, write_csv, write_xlsx, Table};
+use verwaltung_core::export::{
+    contact_table, write_csv, write_xlsx, write_xlsx_with, SheetExtras, Table,
+};
 use verwaltung_core::query::filter::{ContactRow, EntryKind};
 
 fn rows() -> Vec<ContactRow> {
@@ -82,4 +84,60 @@ fn xlsx_roundtrip_with_calamine() {
     assert_eq!(cells[0][0], Data::String("Typ".into()));
     assert_eq!(cells[1][1], Data::String("Bäckerei Müller".into()));
     assert_eq!(cells[1][5], Data::String("0800".into()));
+}
+
+fn sample() -> Table {
+    Table {
+        headers: vec!["Name".into(), "Total".into()],
+        rows: vec![
+            vec!["Anna".into(), "10".into()],
+            vec!["Beat".into(), "2".into()],
+        ],
+    }
+}
+
+#[test]
+fn xlsx_with_band_puts_header_below_band() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("band.xlsx");
+    let extras = SheetExtras {
+        band: Some(vec!["".into(), "Gruppe".into()]),
+        numeric_columns: vec![],
+    };
+    write_xlsx_with(&sample(), &extras, &path, "Blatt").unwrap();
+    let mut wb: Xlsx<_> = open_workbook(&path).unwrap();
+    let range = wb.worksheet_range("Blatt").unwrap();
+    assert_eq!(
+        range.get_value((0, 1)),
+        Some(&Data::String("Gruppe".into()))
+    );
+    assert_eq!(range.get_value((1, 0)), Some(&Data::String("Name".into())));
+    assert_eq!(range.get_value((2, 0)), Some(&Data::String("Anna".into())));
+}
+
+#[test]
+fn xlsx_numeric_columns_are_numbers_and_others_stay_text() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("zahl.xlsx");
+    let extras = SheetExtras {
+        band: None,
+        numeric_columns: vec![1],
+    };
+    write_xlsx_with(&sample(), &extras, &path, "Blatt").unwrap();
+    let mut wb: Xlsx<_> = open_workbook(&path).unwrap();
+    let range = wb.worksheet_range("Blatt").unwrap();
+    assert_eq!(range.get_value((1, 1)), Some(&Data::Float(10.0)));
+    assert_eq!(range.get_value((2, 1)), Some(&Data::Float(2.0)));
+    assert_eq!(range.get_value((1, 0)), Some(&Data::String("Anna".into())));
+    assert_eq!(range.get_value((0, 1)), Some(&Data::String("Total".into())));
+}
+
+#[test]
+fn plain_write_xlsx_keeps_all_cells_as_text() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("text.xlsx");
+    write_xlsx(&sample(), &path, "Blatt").unwrap();
+    let mut wb: Xlsx<_> = open_workbook(&path).unwrap();
+    let range = wb.worksheet_range("Blatt").unwrap();
+    assert_eq!(range.get_value((1, 1)), Some(&Data::String("10".into())));
 }

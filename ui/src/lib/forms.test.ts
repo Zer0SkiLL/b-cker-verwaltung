@@ -6,9 +6,11 @@ import {
   membershipInputFromForm,
   organisationFormFrom,
   organisationInputFromForm,
+  personFormFrom,
   personInputFromForm,
   toIntOrNull,
 } from './forms';
+import type { Person } from './types';
 
 test('emptyToNull trimmt und macht Leeres zu null', () => {
   expect(emptyToNull('  ')).toBeNull();
@@ -74,6 +76,35 @@ test('Person: Nachname erforderlich, Rest bereinigt', () => {
   if (!('input' in ok)) throw new Error('erwartet input');
   expect(ok.input.compensation).toBe('CHF 300');
   expect(ok.input.first_name).toBeNull();
+});
+
+test('Person: Geburtsdatum und AHV-Nummer gehen beim Speichern nicht verloren', () => {
+  const person: Person = {
+    id: 5, salutation: null, first_name: 'Anna', last_name: 'Muster', street: null, zip: null, city: null,
+    phone: null, mobile: null, email: null, compensation: null, notes: null,
+    birth_date: '1980-03-05', ahv_number: '756.1234.5678.97',
+  };
+  const form = personFormFrom(person);
+  expect(form.birth_date).toBe('05.03.1980');
+  expect(form.ahv_number).toBe('756.1234.5678.97');
+  const result = personInputFromForm(form);
+  if (!('input' in result)) throw new Error('erwartet input');
+  const { id: _id, ...input } = person;
+  expect(result.input).toEqual(input);
+});
+
+test('Person: leere Felder werden null, ungültiges Geburtsdatum ist ein Fehler', () => {
+  const empty = personInputFromForm({ ...emptyPersonForm(), last_name: 'Keller', birth_date: ' ', ahv_number: ' ' });
+  if (!('input' in empty)) throw new Error('erwartet input');
+  expect(empty.input.birth_date).toBeNull();
+  expect(empty.input.ahv_number).toBeNull();
+  const bad = personInputFromForm({ ...emptyPersonForm(), last_name: 'Keller', birth_date: '31.02.1980' });
+  expect('errors' in bad && bad.errors.birth_date).toBe('Ungültiges Datum (TT.MM.JJJJ)');
+});
+
+test('Person: ungültige AHV-Nummer blockiert das Speichern nicht', () => {
+  const result = personInputFromForm({ ...emptyPersonForm(), last_name: 'Keller', ahv_number: '123' });
+  expect('input' in result && result.input.ahv_number).toBe('123');
 });
 
 test('Zugehörigkeit: ungültiges Datum und fehlende Funktion', () => {

@@ -41,6 +41,14 @@ pub enum Field {
     CatWithoutSbc,
     CatRealEstate,
     CatNone,
+    /// Nur im Modus „Personen hinzufügen“: Anrede der Person.
+    Salutation,
+    BirthDate,
+    AhvNumber,
+    /// Werte der Spalte werden über eine Wert→Label-Tabelle zu Labels.
+    LabelValues,
+    /// Inhalt kommt als Zeile „{Kopfzeile}: {Wert}“ in die Bemerkungen; darf mehrfach vorkommen.
+    NotesExtra,
     Ignore,
 }
 
@@ -87,7 +95,36 @@ const DEFAULTS: &[(&str, Field)] = &[
     ("ohne sbc", Field::CatWithoutSbc),
     ("immog", Field::CatRealEstate),
     ("kein mitglied", Field::CatNone),
+    // Überschriften der Expertenliste (Modus „Personen hinzufügen“)
+    ("anrede", Field::Salutation),
+    ("natel", Field::Mobile),
+    ("geburtsdatum", Field::BirthDate),
+    ("ahv nummer", Field::AhvNumber),
+    ("ahv-nummer", Field::AhvNumber),
+    ("ahv-nr.", Field::AhvNumber),
+    ("mitglied verband", Field::NotesExtra),
 ];
+
+/// Felder, die im Modus „Personen hinzufügen“ zur Wahl stehen (keine Betriebsfelder).
+pub fn persons_mode_fields() -> &'static [Field] {
+    &[
+        Field::Salutation,
+        Field::FirstName,
+        Field::LastName,
+        Field::Street,
+        Field::Zip,
+        Field::City,
+        Field::Phone,
+        Field::Mobile,
+        Field::Email,
+        Field::Notes,
+        Field::BirthDate,
+        Field::AhvNumber,
+        Field::LabelValues,
+        Field::NotesExtra,
+        Field::Ignore,
+    ]
+}
 
 /// Ja/Nein-Spalten, aus denen die Mitgliederkategorie entsteht: (Feld, Spaltenname, Kategorie).
 /// Bei mehreren Kreuzen gilt die erste in dieser Reihenfolge (Immog geht vor).
@@ -143,7 +180,8 @@ pub struct ReportEntry {
 
 /// Feld → (Spaltenindex, Kopfzeile). `mapping.columns[i]` gehört zur Spalte `i` des Blatts,
 /// damit auch doppelte oder leere Kopfzeilen eindeutig zugeordnet werden können.
-/// Wird ein Feld mehrfach zugeordnet, gilt die erste Spalte.
+/// Wird ein Feld mehrfach zugeordnet, gilt die erste Spalte; nur `NotesExtra` darf mehrfach
+/// vorkommen (alle Spalten über `columns_of`).
 pub(crate) type Index = HashMap<Field, (usize, String)>;
 
 pub(crate) fn column_index(sheet: &Sheet, mapping: &Mapping) -> Index {
@@ -157,6 +195,20 @@ pub(crate) fn column_index(sheet: &Sheet, mapping: &Mapping) -> Index {
         }
     }
     index
+}
+
+/// Alle Spalten mit diesem Feld als (Spaltenindex, Kopfzeile), in Spaltenreihenfolge.
+/// Für Felder, die mehrfach vorkommen dürfen (`NotesExtra`).
+pub(crate) fn columns_of(sheet: &Sheet, mapping: &Mapping, field: Field) -> Vec<(usize, String)> {
+    let width = sheet.headers.len();
+    mapping
+        .columns
+        .iter()
+        .enumerate()
+        .take(width)
+        .filter(|(_, (_, f))| *f == field)
+        .map(|(pos, (header, _))| (pos, header.trim().to_string()))
+        .collect()
 }
 
 /// Liest Zellen einer Zeile und sammelt Hinweise für den Bericht.
@@ -220,5 +272,63 @@ impl RowCtx<'_> {
                 false
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sheet(headers: &[&str], cells: &[&str]) -> Sheet {
+        Sheet {
+            headers: headers.iter().map(|h| (*h).to_string()).collect(),
+            rows: vec![SheetRow {
+                line: 2,
+                cells: cells.iter().map(|c| Cell::Text((*c).to_string())).collect(),
+            }],
+        }
+    }
+
+    fn mapping(columns: &[(&str, Field)]) -> Mapping {
+        Mapping {
+            columns: columns
+                .iter()
+                .map(|(h, f)| ((*h).to_string(), *f))
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn notes_extra_may_repeat_and_keeps_column_order() {
+        let sheet = sheet(&["A", "B", "C"], &["x", "y", "z"]);
+        let m = mapping(&[
+            ("Mitglied Verband", Field::NotesExtra),
+            ("Name", Field::LastName),
+            (" Region ", Field::NotesExtra),
+        ]);
+        assert_eq!(
+            columns_of(&sheet, &m, Field::NotesExtra),
+            vec![
+                (0, "Mitglied Verband".to_string()),
+                (2, "Region".to_string())
+            ]
+        );
+        // Der Einzelindex kennt nur die erste Spalte; „erste Spalte gilt“ bleibt für alle anderen Felder.
+        assert_eq!(column_index(&sheet, &m)[&Field::NotesExtra].0, 0);
+    }
+
+    #[test]
+    fn columns_of_other_fields_and_missing() {
+        let sheet = sheet(&["A", "B"], &["x", "y"]);
+        let m = mapping(&[("Name", Field::LastName), ("Name", Field::LastName)]);
+        assert_eq!(columns_of(&sheet, &m, Field::LastName).len(), 2);
+        assert!(columns_of(&sheet, &m, Field::NotesExtra).is_empty());
+    }
+
+    #[test]
+    fn columns_of_is_limited_to_the_sheet_width() {
+        let sheet = sheet(&["A"], &["x"]);
+        let m = mapping(&[("A", Field::NotesExtra), ("B", Field::NotesExtra)]);
+        assert_eq!(columns_of(&sheet, &m, Field::NotesExtra).len(), 1);
     }
 }

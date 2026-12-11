@@ -1,4 +1,7 @@
+use std::collections::BTreeMap;
 use std::path::PathBuf;
+use verwaltung_core::import::matching::Decision;
+use verwaltung_core::import::persons_plan::LabelMap;
 use verwaltung_core::storage::retention::RetentionPolicy;
 
 use chrono::{Local, Utc};
@@ -7,7 +10,7 @@ use verwaltung_core::query::filter::Filter;
 
 use super::{today, AppState};
 use crate::commands::addresses::{self as adr, ExportFormat};
-use crate::commands::{backup as bk, import as imp};
+use crate::commands::{backup as bk, import as imp, import_persons as imp_persons};
 use crate::error::AppResult;
 
 #[tauri::command(async)]
@@ -106,6 +109,11 @@ pub fn export_all(state: State<AppState>, path: String) -> AppResult<()> {
 }
 
 #[tauri::command(async)]
+pub fn import_database_empty(state: State<AppState>) -> AppResult<bool> {
+    state.with(imp::database_empty)
+}
+
+#[tauri::command(async)]
 pub fn import_preview(
     state: State<AppState>,
     path: String,
@@ -121,6 +129,38 @@ pub fn import_apply(
     mapping: Vec<String>,
 ) -> AppResult<imp::ImportSummaryDto> {
     state.with(|s| imp::import_apply(s, &PathBuf::from(path), mapping, Local::now()))
+}
+
+#[tauri::command(async)]
+pub fn persons_import_preview(
+    state: State<AppState>,
+    path: String,
+    mapping: Option<Vec<String>>,
+    labels: LabelMap,
+) -> AppResult<imp_persons::PersonsPreviewDto> {
+    state.with(|s| {
+        imp_persons::persons_import_preview(s, &PathBuf::from(path), mapping, labels, today())
+    })
+}
+
+#[tauri::command(async)]
+pub fn persons_import_apply(
+    state: State<AppState>,
+    path: String,
+    mapping: Vec<String>,
+    labels: LabelMap,
+    decisions: BTreeMap<usize, Decision>,
+) -> AppResult<imp_persons::PersonsSummaryDto> {
+    state.with(|s| {
+        imp_persons::persons_import_apply(
+            s,
+            &PathBuf::from(path),
+            mapping,
+            labels,
+            decisions,
+            Local::now(),
+        )
+    })
 }
 
 #[tauri::command(async)]

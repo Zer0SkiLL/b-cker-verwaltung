@@ -3,7 +3,7 @@ import type { Person } from './types';
 
 const base: Person = {
   id: 1, salutation: null, first_name: 'Hans', last_name: 'Müller', street: null, zip: null, city: null,
-  phone: null, mobile: null, email: null, compensation: null, notes: null,
+  phone: null, mobile: null, email: null, compensation: null, notes: null, birth_date: null, ahv_number: null,
 };
 
 const a: Person = { ...base, id: 1, salutation: 'Herr', email: 'hans@beck.test', notes: 'Lehrlingsexperte' };
@@ -27,7 +27,7 @@ test('zusammengeführte Daten nach Wahl, Bemerkungen beide', () => {
   expect(mergedInput(a, b, picks)).toEqual({
     salutation: 'Herr', first_name: 'Hans', last_name: 'Müller', street: null, zip: null, city: null,
     phone: null, mobile: '079 000 00 00', email: 'hmueller@brot.test', compensation: null,
-    notes: 'Lehrlingsexperte\n\nPrüfungen',
+    notes: 'Lehrlingsexperte\n\nPrüfungen', birth_date: null, ahv_number: null,
   });
 });
 
@@ -40,4 +40,24 @@ test('gleiche Bemerkung nur einmal, leere weggelassen', () => {
 test('ohne Wahl gilt die Vorauswahl', () => {
   expect(mergedInput(a, b, {}).mobile).toBe('079 000 00 00');
   expect(mergedInput(a, b, {}).email).toBe('hans@beck.test');
+});
+
+test('Geburtsdatum und AHV-Nummer: ausgefüllter Wert gewinnt, Wahl wird übernommen', () => {
+  const withA: Person = { ...a, birth_date: '1980-03-05', ahv_number: null };
+  const withB: Person = { ...b, birth_date: null, ahv_number: '756.1234.5678.97' };
+  expect(differingFields(withA, withB).filter((d) => ['birth_date', 'ahv_number'].includes(d.key))).toEqual([
+    { key: 'birth_date', label: 'Geburtsdatum', a: '1980-03-05', b: null, preferred: 'a' },
+    { key: 'ahv_number', label: 'AHV-Nummer', a: null, b: '756.1234.5678.97', preferred: 'b' },
+  ]);
+  const input = mergedInput(withA, withB, {});
+  expect(input.birth_date).toBe('1980-03-05');
+  expect(input.ahv_number).toBe('756.1234.5678.97');
+  const other = mergedInput(withA, { ...withB, birth_date: '1981-01-01' }, { birth_date: 'b' });
+  expect(other.birth_date).toBe('1981-01-01');
+});
+
+test('gleiche AHV-Nummer in verschiedener Schreibweise ist kein Unterschied', () => {
+  const x = { ...base, ahv_number: '756.1234.5678.97' };
+  const y = { ...base, ahv_number: '756.1234.5678.97 ' };
+  expect(differingFields(x, y)).toEqual([]);
 });

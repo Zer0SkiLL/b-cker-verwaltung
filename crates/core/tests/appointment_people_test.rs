@@ -18,6 +18,8 @@ fn appointment(conn: &Connection, name: &str) -> i64 {
         location: None,
         reservation_confirmed: false,
         notes: None,
+        group_name: None,
+        end_date: None,
     };
     appointments::create(conn, 2026, &input).unwrap().id
 }
