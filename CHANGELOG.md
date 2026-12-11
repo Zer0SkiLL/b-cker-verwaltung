@@ -2,6 +2,38 @@
 
 Hier steht, was in jeder Version neu ist. Die neueste Version steht oben.
 
+## [0.11.0] – 11.12.2026
+
+### Neu
+
+- Personen haben Geburtsdatum und AHV-Nummer
+- Geburtsdatum und AHV-Nummer im Personenformular
+- Termine lassen sich in Gruppen einteilen
+- Termine-Liste nach Gruppen, auf- und zuklappbar
+- Teilnehmer: alle auf einmal anwählen oder abwählen
+- Auf der Personenseite stehen ihre Termine
+- Teilnahme eines Jahres als Excel-Tabelle exportieren
+- Excel-Import kennt Anrede, Natel, Geburtsdatum und AHV-Nummer
+- Personenliste für den Import vorbereiten (Labels aus Werten)
+- Import meldet ungültige AHV-Nummern
+- Import erkennt Personen, die schon in der Adresskartei sind
+- Personen-Import ergänzt bestehende Personen und legt eine Import-Gruppe an
+- Personen zu einer bestehenden Datei importieren, mit Rückgängig
+- Import-Seite: Personen hinzufügen mit Abgleich und Labels aus Werten
+- Import nennt gleichnamige Zeilen der Liste
+- Termine können über mehrere Tage gehen (Feld „Letzter Tag“) und bleiben beim ersten Tag eingeordnet
+
+### Behoben
+
+- Teilnahme-Export: Gruppenzeile über der Kopfzeile, Summe als Zahl
+- Personen-Import weist auf nicht übernommene Firma-Spalte hin, Rückgängig erlischt nach Wiederherstellen und Übernehmen
+- Personen-Import: Rückgängig, gleiche Datei und Gruppen-Hinweis zuverlässig
+- Beim Zusammenführen bleibt die Adresse zusammen und Bemerkungen werden zeilenweise verglichen
+- Import-Bericht als CSV lässt die Zeilennummer bei Hinweisen zur ganzen Liste leer
+- Termine: Person zeigt nie veraltete Termine, neuer Termin ist sofort sichtbar
+- Excel-Import: „Neue Datei füllen“ ist in einer Datei mit Adressen schon vor der Dateiwahl gesperrt
+- Termin: eine Fehlermeldung verschwindet, sobald das Feld wieder den gespeicherten Wert hat
+
 ## [0.10.0] – 04.12.2026
 
 ### Neu
