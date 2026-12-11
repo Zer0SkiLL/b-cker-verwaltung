@@ -539,6 +539,8 @@ export interface Appointment {
   copied_from_id: number | null;
   /** `null` = ohne Gruppe. */
   group_name: string | null;
+  /** Letzter Tag eines mehrtägigen Termins (JJJJ-MM-TT); `null` = eintägig. */
+  end_date: string | null;
 }
 
 export interface AppointmentInput {
@@ -553,6 +555,7 @@ export interface AppointmentInput {
   reservation_confirmed: boolean;
   notes: string | null;
   group_name: string | null;
+  end_date: string | null;
 }
 
 export interface Participant {

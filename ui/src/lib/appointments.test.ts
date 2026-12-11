@@ -33,7 +33,7 @@ function appointment(over: Partial<Appointment> = {}): Appointment {
     reservation_confirmed: false,
     notes: null,
     copied_from_id: null,
-    group_name: null,
+    group_name: null, end_date: null,
     ...over,
   };
 }
@@ -79,6 +79,12 @@ describe('whenLabel', () => {
   test('mit Zeit', () =>
     expect(whenLabel(appointment({ time_from: '10:00', time_to: '12:00' }))).toBe('14.03. 10:00–12:00'));
   test('nur Startzeit', () => expect(whenLabel(appointment({ time_from: '10:00' }))).toBe('14.03. 10:00'));
+  test('mehrtägig im selben Monat', () =>
+    expect(whenLabel(appointment({ end_date: '2027-03-15', time_from: '08:00', time_to: '17:00' }))).toBe('14.–15.03. 08:00–17:00'));
+  test('mehrtägig über das Monatsende', () =>
+    expect(whenLabel(appointment({ date: '2027-03-30', end_date: '2027-04-02', all_day: true }))).toBe('30.03.–02.04. ganztags'));
+  test('mehrtägig über Silvester', () =>
+    expect(whenLabel(appointment({ date: '2027-12-30', end_date: '2028-01-02' }))).toBe('30.12.–02.01.'));
 });
 
 test('splitUndated behält die Reihenfolge', () => {

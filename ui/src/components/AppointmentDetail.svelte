@@ -47,6 +47,7 @@
     const out: FormErrors = {};
     if (old.name && differs('name')) out.name = old.name;
     if (old.date && differs('date')) out.date = old.date;
+    if (old.endDate && differs('date', 'endDate')) out.endDate = old.endDate;
     if (old.time && differs('timeFrom', 'timeTo', 'allDay')) out.time = old.time;
     return out;
   }
@@ -176,6 +177,11 @@
       <label for="appt-date">Datum</label>
       <input id="appt-date" bind:value={form.date} placeholder="TT.MM.JJJJ" inputmode="numeric" autocomplete="off" size="12" disabled={readOnly} />
       {#if errors.date}<span class="error">{errors.date}</span>{/if}
+    </div>
+    <div class="field">
+      <label for="appt-end" title="Nur bei Terminen über mehrere Tage. Eingeordnet wird der Termin beim ersten Tag.">Letzter Tag</label>
+      <input id="appt-end" bind:value={form.endDate} placeholder="TT.MM.JJJJ" inputmode="numeric" autocomplete="off" size="12" disabled={readOnly} />
+      {#if errors.endDate}<span class="error">{errors.endDate}</span>{/if}
     </div>
     <div class="field">
       <label for="appt-from">Von</label>

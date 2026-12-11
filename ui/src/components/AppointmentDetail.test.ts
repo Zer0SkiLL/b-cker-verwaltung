@@ -34,7 +34,7 @@ import AppointmentDetail from './AppointmentDetail.svelte';
 const appt: Appointment = {
   id: 1, year: 2027, name: 'Vorstandssitzung', kind_id: null, date: '2027-03-14', time_from: null,
   time_to: null, all_day: false, recurring: true, location: 'Hotel', reservation_confirmed: false,
-  notes: null, copied_from_id: null, group_name: null,
+  notes: null, copied_from_id: null, group_name: null, end_date: null,
 };
 const none = { reservation: 0, invitation: 0, fee: 0, minutes: 0, checks: 0 };
 function detail(over: Partial<Detail> = {}, a: Partial<Appointment> = {}): Detail {
@@ -89,6 +89,26 @@ test('Datum ausserhalb des Jahres zeigt Meldung', async () => {
   await user.type(date, '01.01.2026');
   await user.tab();
   expect(await screen.findByText('Das Datum liegt nicht im Jahr 2027.')).toBeInTheDocument();
+});
+
+test('Letzter Tag wird gespeichert, eine Meldung dazu steht beim Feld', async () => {
+  const user = userEvent.setup();
+  render(AppointmentDetail, props);
+  const last = await screen.findByLabelText('Letzter Tag');
+  await user.type(last, '15.03.2027');
+  await user.tab();
+  await vi.waitFor(() =>
+    expect(api.updateAppointment).toHaveBeenCalledWith(1, expect.objectContaining({ end_date: '2027-03-15' })),
+  );
+  vi.mocked(api.updateAppointment).mockImplementation(async (_id, input) => {
+    if (input.end_date === '2027-03-01') throw new Error('Der letzte Tag liegt vor dem Datum.');
+    return { ...appt, end_date: input.end_date };
+  });
+  await user.clear(last);
+  await user.type(last, '01.03.2027');
+  await user.tab();
+  expect(await screen.findByText('Der letzte Tag liegt vor dem Datum.')).toBeInTheDocument();
+  vi.mocked(api.updateAppointment).mockImplementation(async () => ({}) as Appointment);
 });
 
 test('ungültiges Datum wird ohne Speichern gemeldet', async () => {
@@ -193,7 +213,7 @@ test('nur lesend: Felder gesperrt, Mails bleiben', async () => {
   const user = userEvent.setup();
   render(AppointmentDetail, { ...props, readOnly: true });
   expect(await screen.findByLabelText('Name')).toBeDisabled();
-  for (const l of ['Art', 'Repetitiv', 'Datum', 'Von', 'Bis', 'Ganztags', 'Ort', 'Reservation bestätigt', 'Bemerkungen']) {
+  for (const l of ['Art', 'Repetitiv', 'Datum', 'Letzter Tag', 'Von', 'Bis', 'Ganztags', 'Ort', 'Reservation bestätigt', 'Bemerkungen']) {
     expect(screen.getByLabelText(l)).toBeDisabled();
   }
   expect(screen.queryByRole('button', { name: 'Termin löschen' })).not.toBeInTheDocument();
@@ -311,22 +331,22 @@ test('Gruppe speichert beim Verlassen des Feldes, Rand-Leerzeichen entfernt', as
   await user.type(await screen.findByLabelText('Gruppe'), ' LAP ');
   expect(api.updateAppointment).not.toHaveBeenCalled();
   await user.tab();
-  expect(api.updateAppointment).toHaveBeenCalledWith(1, expect.objectContaining({ group_name: 'LAP' }));
+  expect(api.updateAppointment).toHaveBeenCalledWith(1, expect.objectContaining({ group_name: 'LAP', end_date: null }));
 });
 
 test('leere Gruppe wird als „ohne Gruppe“ gespeichert', async () => {
-  vi.mocked(api.appointmentDetail).mockResolvedValue(detail({}, { group_name: 'LAP' }));
+  vi.mocked(api.appointmentDetail).mockResolvedValue(detail({}, { group_name: 'LAP', end_date: null }));
   const user = userEvent.setup();
   render(AppointmentDetail, props);
   const field = await screen.findByLabelText('Gruppe');
   expect(field).toHaveValue('LAP');
   await user.clear(field);
   await user.tab();
-  expect(api.updateAppointment).toHaveBeenCalledWith(1, expect.objectContaining({ group_name: null }));
+  expect(api.updateAppointment).toHaveBeenCalledWith(1, expect.objectContaining({ group_name: null, end_date: null }));
 });
 
 test('besteht die Gruppe schon in anderer Schreibweise, zeigt das Feld nach dem Speichern diese', async () => {
-  vi.mocked(api.updateAppointment).mockResolvedValue({ ...appt, group_name: 'LAP' });
+  vi.mocked(api.updateAppointment).mockResolvedValue({ ...appt, group_name: 'LAP', end_date: null });
   const user = userEvent.setup();
   render(AppointmentDetail, props);
   const field = await screen.findByLabelText('Gruppe');

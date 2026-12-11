@@ -347,7 +347,7 @@ test('Neuer Termin legt ihn ohne Gruppe an', async () => {
   await user.type(screen.getByPlaceholderText('Neuer Termin'), 'Neu');
   await user.click(screen.getByRole('button', { name: 'Anlegen' }));
   await vi.waitFor(() =>
-    expect(api.createAppointment).toHaveBeenCalledWith(2027, expect.objectContaining({ name: 'Neu', group_name: null })),
+    expect(api.createAppointment).toHaveBeenCalledWith(2027, expect.objectContaining({ name: 'Neu', group_name: null, end_date: null })),
   );
 });
 

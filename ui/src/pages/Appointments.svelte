@@ -110,6 +110,7 @@
     return {
       name, kind_id: null, date: null, time_from: null, time_to: null, all_day: false,
       recurring: true, location: null, reservation_confirmed: false, notes: null, group_name: null,
+      end_date: null,
     };
   }
 

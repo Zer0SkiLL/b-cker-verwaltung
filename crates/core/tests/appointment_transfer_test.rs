@@ -19,6 +19,7 @@ fn input(name: &str, recurring: bool) -> AppointmentInput {
         reservation_confirmed: false,
         notes: None,
         group_name: None,
+        end_date: None,
     }
 }
 
@@ -36,6 +37,7 @@ fn seed(conn: &Connection) -> i64 {
     let vorstand = AppointmentInput {
         kind_id: Some(kind_id(conn, "Prüfung")),
         date: Some(d(2027, 3, 4)),
+        end_date: Some(d(2027, 3, 5)),
         time_from: Some("18:00".into()),
         time_to: Some("20:00".into()),
         location: Some("Wil".into()),
@@ -77,8 +79,8 @@ fn transfer_copies_recurring_only() {
     assert!(n.recurring);
     assert_eq!(n.location.as_deref(), Some("Wil"));
     assert_eq!(
-        (n.date, &n.time_from, &n.time_to, n.all_day),
-        (None, &None, &None, false)
+        (n.date, n.end_date, &n.time_from, &n.time_to, n.all_day),
+        (None, None, &None, &None, false)
     );
     assert!(!n.reservation_confirmed);
     assert_eq!(n.notes, None);
@@ -237,6 +239,7 @@ fn transfer_copies_group() {
     let conn = test_conn();
     let source = AppointmentInput {
         group_name: Some("LAP".into()),
+        end_date: None,
         ..input("LAP Praxis", true)
     };
     appointments::create(&conn, 2027, &source).unwrap();

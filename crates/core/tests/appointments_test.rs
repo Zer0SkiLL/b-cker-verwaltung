@@ -16,6 +16,7 @@ fn input(name: &str) -> AppointmentInput {
         reservation_confirmed: false,
         notes: None,
         group_name: None,
+        end_date: None,
     }
 }
 
@@ -46,6 +47,64 @@ fn date_must_match_year() {
     let err = appointments::create(&conn, 2027, &i).unwrap_err();
     assert_eq!(validation(err), "Das Datum liegt nicht im Jahr 2027.");
     assert!(appointments::create(&conn, 2026, &i).is_ok());
+}
+
+#[test]
+fn end_date_makes_a_multi_day_appointment_filed_under_its_first_day() {
+    let conn = test_conn();
+    let mut i = input("LAP");
+    i.date = Some(d(2026, 6, 15));
+    i.end_date = Some(d(2026, 6, 16));
+    let a = appointments::create(&conn, 2026, &i).unwrap();
+    assert_eq!(a.date, Some(d(2026, 6, 15)));
+    assert_eq!(a.end_date, Some(d(2026, 6, 16)));
+    assert_eq!(
+        appointments::get(&conn, a.id).unwrap().end_date,
+        Some(d(2026, 6, 16))
+    );
+}
+
+#[test]
+fn end_date_rules() {
+    let conn = test_conn();
+    let mut i = input("LAP");
+    i.end_date = Some(d(2026, 6, 16));
+    let err = appointments::create(&conn, 2026, &i).unwrap_err();
+    assert_eq!(validation(err), "Der letzte Tag braucht ein Datum.");
+
+    i.date = Some(d(2026, 6, 15));
+    i.end_date = Some(d(2026, 6, 14));
+    let err = appointments::create(&conn, 2026, &i).unwrap_err();
+    assert_eq!(validation(err), "Der letzte Tag liegt vor dem Datum.");
+
+    i.end_date = Some(d(2026, 6, 15));
+    let same = appointments::create(&conn, 2026, &i).unwrap();
+    assert_eq!(same.end_date, None, "gleich wie das Datum heisst eintägig");
+}
+
+#[test]
+fn end_date_may_reach_into_next_year_and_year_stays() {
+    let conn = test_conn();
+    let mut i = input("Silvesterkurs");
+    i.date = Some(d(2026, 12, 30));
+    i.end_date = Some(d(2027, 1, 2));
+    let a = appointments::create(&conn, 2026, &i).unwrap();
+    assert_eq!(a.year, 2026);
+    assert_eq!(a.end_date, Some(d(2027, 1, 2)));
+}
+
+#[test]
+fn update_can_clear_end_date() {
+    let conn = test_conn();
+    let mut i = input("LAP");
+    i.date = Some(d(2026, 6, 15));
+    i.end_date = Some(d(2026, 6, 17));
+    let a = appointments::create(&conn, 2026, &i).unwrap();
+    i.end_date = None;
+    assert_eq!(
+        appointments::update(&conn, a.id, &i).unwrap().end_date,
+        None
+    );
 }
 
 #[test]
@@ -180,6 +239,7 @@ fn undated_are_ordered_purely_by_name() {
 fn in_group(name: &str, group: &str) -> AppointmentInput {
     AppointmentInput {
         group_name: Some(group.into()),
+        end_date: None,
         ..input(name)
     }
 }

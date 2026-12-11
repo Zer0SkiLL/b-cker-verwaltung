@@ -26,9 +26,18 @@ function shortDate(iso: string): string {
   return `${day}.${month}.`;
 }
 
+/** „14.–15.03.“ im selben Monat, sonst „30.03.–02.04.“; eintägig nur „14.03.“. */
+function dateSpan(from: string, to: string | null): string {
+  if (!to) return shortDate(from);
+  const [, fromMonth, fromDay] = from.split('-');
+  const [, toMonth] = to.split('-');
+  const start = fromMonth === toMonth ? `${fromDay}.` : shortDate(from);
+  return `${start}–${shortDate(to)}`;
+}
+
 export function whenLabel(a: Appointment): string {
   if (!a.date) return 'Datum offen';
-  const date = shortDate(a.date);
+  const date = dateSpan(a.date, a.end_date);
   if (a.all_day) return `${date} ganztags`;
   if (a.time_from && a.time_to) return `${date} ${a.time_from}–${a.time_to}`;
   if (a.time_from) return `${date} ${a.time_from}`;

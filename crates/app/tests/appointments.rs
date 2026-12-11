@@ -34,6 +34,7 @@ fn input(name: &str) -> AppointmentInput {
         reservation_confirmed: false,
         notes: None,
         group_name: None,
+        end_date: None,
     }
 }
 
@@ -259,6 +260,7 @@ fn group_names_lists_groups_of_all_years() {
     assert!(appointment_group_names(&s).unwrap().is_empty());
     let grouped = |name: &str, group: &str| AppointmentInput {
         group_name: Some(group.into()),
+        end_date: None,
         ..input(name)
     };
     create_appointment(&mut s, 2026, &grouped("A", "LAP")).unwrap();
@@ -274,6 +276,7 @@ fn export_attendance_writes_band_header_and_numeric_total() {
     let mut s = fresh_session(dir.path());
     let grouped = AppointmentInput {
         group_name: Some("LAP".into()),
+        end_date: None,
         ..input("Prüfung")
     };
     let a = create_appointment(&mut s, 2027, &grouped).unwrap();

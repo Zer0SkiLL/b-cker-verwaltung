@@ -16,9 +16,10 @@ export interface AppointmentForm {
   reservationConfirmed: boolean;
   notes: string;
   group: string;
+  endDate: string;
 }
 
-export type FormErrors = Partial<Record<'name' | 'date' | 'time' | 'general', string>>;
+export type FormErrors = Partial<Record<'name' | 'date' | 'endDate' | 'time' | 'general', string>>;
 export type InputResult = { ok: true; input: AppointmentInput } | { ok: false; errors: FormErrors };
 
 export const NAME_ERROR = 'Bitte einen Namen eingeben';
@@ -36,12 +37,13 @@ export function formFrom(a: Appointment): AppointmentForm {
     reservationConfirmed: a.reservation_confirmed,
     notes: a.notes ?? '',
     group: a.group_name ?? '',
+    endDate: formatDate(a.end_date),
   };
 }
 
 export function inputFromAppointment(a: Appointment): AppointmentInput {
-  const { name, kind_id, date, time_from, time_to, all_day, recurring, location, reservation_confirmed, notes, group_name } = a;
-  return { name, kind_id, date, time_from, time_to, all_day, recurring, location, reservation_confirmed, notes, group_name };
+  const { name, kind_id, date, time_from, time_to, all_day, recurring, location, reservation_confirmed, notes, group_name, end_date } = a;
+  return { name, kind_id, date, time_from, time_to, all_day, recurring, location, reservation_confirmed, notes, group_name, end_date };
 }
 
 export function inputFromForm(form: AppointmentForm): InputResult {
@@ -49,6 +51,8 @@ export function inputFromForm(form: AppointmentForm): InputResult {
   if (name === '') return { ok: false, errors: { name: NAME_ERROR } };
   const date = parseDate(form.date);
   if (!date.ok) return { ok: false, errors: { date: date.error } };
+  const endDate = parseDate(form.endDate);
+  if (!endDate.ok) return { ok: false, errors: { endDate: endDate.error } };
   return {
     ok: true,
     input: {
@@ -63,12 +67,14 @@ export function inputFromForm(form: AppointmentForm): InputResult {
       reservation_confirmed: form.reservationConfirmed,
       notes: emptyToNull(form.notes),
       group_name: emptyToNull(form.group),
+      end_date: endDate.iso,
     },
   };
 }
 
 /** Ordnet eine Fehlermeldung aus Rust dem passenden Feld zu. */
 export function errorField(message: string): keyof FormErrors {
+  if (message.includes('letzte Tag')) return 'endDate';
   if (message.includes('Datum')) return 'date';
   if (/zeit/i.test(message)) return 'time';
   return 'general';

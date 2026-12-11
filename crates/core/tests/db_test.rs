@@ -233,8 +233,8 @@ fn read_only_v4_file_opens_with_termine_tables() {
 }
 
 #[test]
-fn schema_version_is_6() {
-    assert_eq!(SCHEMA_VERSION, 6);
+fn schema_version_is_7() {
+    assert_eq!(SCHEMA_VERSION, 7);
 }
 
 #[test]
@@ -290,4 +290,26 @@ fn migration_6_keeps_existing_rows_and_adds_empty_columns() {
         )
         .unwrap();
     assert_eq!(new_columns, (None, None, None));
+}
+
+#[test]
+fn migration_7_keeps_appointments_single_day() {
+    let (_d, path) = tmp_db();
+    let conn = verwaltung_core::db::open_unmigrated(&path, false).unwrap();
+    verwaltung_core::db::migrate_up_to(&conn, 6).unwrap();
+    conn.execute(
+        "INSERT INTO appointments(id, year, name, date, group_name) VALUES (1, 2026, 'LAP', '2026-06-15', 'LAP')",
+        [],
+    )
+    .unwrap();
+    verwaltung_core::db::migrate(&conn).unwrap();
+    assert_eq!(schema_version(&conn).unwrap(), 7);
+    let row: (String, Option<String>, Option<String>) = conn
+        .query_row(
+            "SELECT date, group_name, end_date FROM appointments WHERE id = 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(row, ("2026-06-15".into(), Some("LAP".into()), None));
 }

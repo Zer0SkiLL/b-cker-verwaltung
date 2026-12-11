@@ -264,8 +264,17 @@ fn appointment_sheets_export_rows() {
         reservation_confirmed: true,
         notes: None,
         group_name: Some("Vorstand".into()),
+        end_date: None,
     };
-    let a = appointments::create(&conn, 2026, &input("Vorstand", Some(d(2026, 3, 5)))).unwrap();
+    let a = appointments::create(
+        &conn,
+        2026,
+        &AppointmentInput {
+            end_date: Some(d(2026, 3, 6)),
+            ..input("Vorstand", Some(d(2026, 3, 5)))
+        },
+    )
+    .unwrap();
     participants::add_people(&conn, a.id, &[1]).unwrap();
     checks::add(&conn, a.id, "Saal reservieren").unwrap();
     let (_d, mut wb) = export(&conn);
@@ -280,6 +289,7 @@ fn appointment_sheets_export_rows() {
             "Art",
             "Gruppe",
             "Datum",
+            "Letzter Tag",
             "Von",
             "Bis",
             "Ganztags",
@@ -299,6 +309,7 @@ fn appointment_sheets_export_rows() {
             "Sitzung",
             "Vorstand",
             "05.03.2026",
+            "06.03.2026",
             "",
             "",
             "Ja",

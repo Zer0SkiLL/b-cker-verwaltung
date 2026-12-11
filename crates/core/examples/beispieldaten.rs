@@ -350,6 +350,7 @@ fn termin_jahr(conn: &Connection, year: i32, people: &[i64]) -> Result<()> {
                 reservation_confirmed: t.day.is_some(),
                 notes: None,
                 group_name: t.group.map(Into::into),
+                end_date: None,
             },
         )?;
         let circle = if t.vorstand {
@@ -410,6 +411,7 @@ fn termin_folgejahr(conn: &Connection, year: i32) -> Result<()> {
                 reservation_confirmed: false,
                 notes: None,
                 group_name: appointment.group_name.clone(),
+                end_date: None,
             },
         )?;
         if t.name == "Vorstandssitzung März" {

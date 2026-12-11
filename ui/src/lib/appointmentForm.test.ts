@@ -4,16 +4,32 @@ import type { Appointment } from './types';
 const base: Appointment = {
   id: 1, year: 2027, name: 'Vorstand', kind_id: 4, date: '2027-03-14', time_from: '18:00',
   time_to: '20:00', all_day: false, recurring: true, location: 'Hotel', reservation_confirmed: true,
-  notes: null, copied_from_id: null, group_name: 'LAP',
+  notes: null, copied_from_id: null, group_name: 'LAP', end_date: null,
 };
 
 test('formFrom zeigt das Datum als TT.MM.JJJJ und leere Felder als Text', () => {
   expect(formFrom(base)).toEqual({
     name: 'Vorstand', kindId: '4', recurring: true, date: '14.03.2027', timeFrom: '18:00',
     timeTo: '20:00', allDay: false, location: 'Hotel', reservationConfirmed: true, notes: '',
-    group: 'LAP',
+    group: 'LAP', endDate: '',
   });
   expect(formFrom({ ...base, kind_id: null, date: null }).kindId).toBe('');
+});
+
+test('Letzter Tag: Anzeige TT.MM.JJJJ, leer heisst eintägig, ungültig wird am Feld gemeldet', () => {
+  expect(formFrom({ ...base, end_date: '2027-03-15' }).endDate).toBe('15.03.2027');
+  const r = inputFromForm({ ...formFrom(base), endDate: '15.03.2027' });
+  expect(r.ok && r.input.end_date).toBe('2027-03-15');
+  const empty = inputFromForm({ ...formFrom(base), endDate: '' });
+  expect(empty.ok && empty.input.end_date).toBeNull();
+  const bad = inputFromForm({ ...formFrom(base), endDate: '32.03.2027' });
+  expect(bad).toEqual({ ok: false, errors: { endDate: 'Ungültiges Datum (TT.MM.JJJJ)' } });
+});
+
+test('Meldungen zum letzten Tag gehören zum Feld „Letzter Tag“', () => {
+  expect(errorField('Der letzte Tag braucht ein Datum.')).toBe('endDate');
+  expect(errorField('Der letzte Tag liegt vor dem Datum.')).toBe('endDate');
+  expect(errorField('Das Datum liegt nicht im Jahr 2027.')).toBe('date');
 });
 
 test('inputFromForm wandelt zurück und macht leere Felder zu null', () => {
@@ -26,7 +42,7 @@ test('Gruppe: Rand-Leerzeichen weg, leer heisst ohne Gruppe', () => {
   expect(trimmed.ok && trimmed.input.group_name).toBe('Vorstand');
   const empty = inputFromForm({ ...formFrom(base), group: '   ' });
   expect(empty.ok && empty.input.group_name).toBeNull();
-  expect(formFrom({ ...base, group_name: null }).group).toBe('');
+  expect(formFrom({ ...base, group_name: null, end_date: null }).group).toBe('');
 });
 
 test('Ganztags verwirft die Zeiten', () => {

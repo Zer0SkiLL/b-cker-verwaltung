@@ -21,6 +21,7 @@ fn appointment(conn: &Connection, name: &str) -> i64 {
         reservation_confirmed: false,
         notes: None,
         group_name: None,
+        end_date: None,
     };
     appointments::create(conn, 2026, &input).unwrap().id
 }
@@ -340,6 +341,7 @@ fn placed(
         reservation_confirmed: false,
         notes: None,
         group_name: None,
+        end_date: None,
     };
     appointments::create(conn, year, &input).unwrap().id
 }

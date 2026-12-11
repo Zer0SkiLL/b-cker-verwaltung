@@ -140,7 +140,7 @@ function personAppointment(id: number, year: number, name: string, date: string 
   return {
     appointment: {
       id, year, name, kind_id: null, date, time_from: null, time_to: null, all_day: false, recurring: false,
-      location: null, reservation_confirmed: false, notes: null, copied_from_id: null, group_name: null,
+      location: null, reservation_confirmed: false, notes: null, copied_from_id: null, group_name: null, end_date: null,
     },
     kindName: id === 2 ? 'GV' : null,
     participant: {

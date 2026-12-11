@@ -20,7 +20,7 @@ pub mod transfer;
 const ENTITY: &str = "Termin";
 
 const COLUMNS: &str = "id, year, name, kind_id, date, time_from, time_to, all_day, recurring, \
-                       location, reservation_confirmed, notes, copied_from_id, group_name";
+                       location, reservation_confirmed, notes, copied_from_id, group_name, end_date";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Appointment {
@@ -39,6 +39,8 @@ pub struct Appointment {
     pub copied_from_id: Option<i64>,
     /// Gruppe als Freitext; `None` heisst „ohne Gruppe“.
     pub group_name: Option<String>,
+    /// Letzter Tag eines mehrtägigen Termins; `None` heisst eintägig. Eingeordnet wird nach `date`.
+    pub end_date: Option<NaiveDate>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -54,6 +56,8 @@ pub struct AppointmentInput {
     pub reservation_confirmed: bool,
     pub notes: Option<String>,
     pub group_name: Option<String>,
+    #[serde(default)]
+    pub end_date: Option<NaiveDate>,
 }
 
 /// Geprüfte und bereinigte Teile der Eingabe, bereit zum Speichern.
@@ -62,14 +66,15 @@ struct Checked {
     time_from: Option<String>,
     time_to: Option<String>,
     group_name: Option<String>,
+    end_date: Option<NaiveDate>,
 }
 
 pub fn create(conn: &Connection, year: i32, input: &AppointmentInput) -> Result<Appointment> {
     let c = check(conn, year, None, input)?;
     conn.execute(
         "INSERT INTO appointments(year, name, kind_id, date, time_from, time_to, all_day, \
-         recurring, location, reservation_confirmed, notes, group_name) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+         recurring, location, reservation_confirmed, notes, group_name, end_date) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
         params![
             year,
             c.name,
@@ -83,6 +88,7 @@ pub fn create(conn: &Connection, year: i32, input: &AppointmentInput) -> Result<
             input.reservation_confirmed,
             clean(&input.notes),
             c.group_name,
+            c.end_date,
         ],
     )?;
     get(conn, conn.last_insert_rowid())
@@ -95,7 +101,7 @@ pub fn update(conn: &Connection, id: i64, input: &AppointmentInput) -> Result<Ap
     conn.execute(
         "UPDATE appointments SET name = ?1, kind_id = ?2, date = ?3, time_from = ?4, \
          time_to = ?5, all_day = ?6, recurring = ?7, location = ?8, \
-         reservation_confirmed = ?9, notes = ?10, group_name = ?11 WHERE id = ?12",
+         reservation_confirmed = ?9, notes = ?10, group_name = ?11, end_date = ?12 WHERE id = ?13",
         params![
             c.name,
             input.kind_id,
@@ -108,6 +114,7 @@ pub fn update(conn: &Connection, id: i64, input: &AppointmentInput) -> Result<Ap
             input.reservation_confirmed,
             clean(&input.notes),
             c.group_name,
+            c.end_date,
             id,
         ],
     )?;
@@ -224,12 +231,14 @@ fn check(
             "Das Datum liegt nicht im Jahr {year}."
         )));
     }
+    let end_date = check_end_date(input.date, input.end_date)?;
     if input.all_day {
         return Ok(Checked {
             name,
             time_from: None,
             time_to: None,
             group_name,
+            end_date,
         });
     }
     let time_from = normalize_opt(&input.time_from)?;
@@ -246,7 +255,24 @@ fn check(
         time_from,
         time_to,
         group_name,
+        end_date,
     })
+}
+
+/// Der letzte Tag gilt nur mit Datum und nicht davor; gleich wie das Datum heisst eintägig.
+fn check_end_date(date: Option<NaiveDate>, end: Option<NaiveDate>) -> Result<Option<NaiveDate>> {
+    let Some(end) = end else { return Ok(None) };
+    let Some(date) = date else {
+        return Err(CoreError::Validation(
+            "Der letzte Tag braucht ein Datum.".into(),
+        ));
+    };
+    if end < date {
+        return Err(CoreError::Validation(
+            "Der letzte Tag liegt vor dem Datum.".into(),
+        ));
+    }
+    Ok((end > date).then_some(end))
 }
 
 fn normalize_opt(value: &Option<String>) -> Result<Option<String>> {
@@ -287,5 +313,6 @@ fn from_row(row: &Row) -> rusqlite::Result<Appointment> {
         notes: row.get(11)?,
         copied_from_id: row.get(12)?,
         group_name: row.get(13)?,
+        end_date: row.get(14)?,
     })
 }

@@ -19,7 +19,8 @@ Geben Sie links unter der Liste einen Namen in **Neuer Termin** ein und klicken 
 - **Gruppe:** Damit fassen Sie zusammengehörige Termine zusammen, zum Beispiel alle Lehrabschlussprüfungen unter „LAP“ (siehe den Abschnitt „Gruppen“ weiter unten). Leer heisst: ohne Gruppe.
 - **Repetitiv:** Kreuzen Sie das an, wenn der Termin jedes Jahr wiederkehrt. Solche Termine kommen beim Übertragen ins nächste Jahr mit (siehe unten).
 - **Datum:** im Format TT.MM.JJJJ. Das Datum muss im gewählten Jahr liegen, sonst erscheint „Das Datum liegt nicht im Jahr …“. Ohne Datum steht der Termin unter **Datum offen**.
-- **Von** und **Bis:** die Uhrzeit im Format HH:MM. Die Endzeit darf nicht vor der Startzeit liegen.
+- **Letzter Tag:** nur bei Terminen über mehrere Tage, etwa einer zweitägigen LAP, im Format TT.MM.JJJJ. Der Termin bleibt ein einziger Termin mit einer Teilnehmerliste; eingeordnet wird er überall beim ersten Tag (**Datum**). Die Liste zeigt dann zum Beispiel „14.–15.03.“. Der letzte Tag braucht ein Datum und darf nicht davor liegen. Bleibt das Feld leer, dauert der Termin einen Tag.
+- **Von** und **Bis:** die Uhrzeit im Format HH:MM. Die Endzeit darf nicht vor der Startzeit liegen. Bei mehrtägigen Terminen gilt **Von** für den ersten und **Bis** für den letzten Tag.
 - **Ganztags:** Mit diesem Häkchen entfallen die Uhrzeiten; **Von** und **Bis** werden geleert und gesperrt.
 - **Ort**
 - **Reservation bestätigt:** Haken Sie das ab, sobald der Raum oder Ort reserviert ist. Bis dahin zählt die Reservation als offen.
@@ -86,7 +87,7 @@ Im Abschnitt **Mails** wählen Sie bei **An:**, wer die Mail erhält: **Alle Tei
 Oben rechts steht **Ins Jahr … übertragen** (zum Beispiel **Ins Jahr 2027 übertragen**). Das Programm fragt nach, wie viele Termine übertragen werden, und legt sie im nächsten Jahr an.
 
 - **Übertragen** werden nur Termine mit dem Häkchen **Repetitiv**: mit Name, Art, **Gruppe**, Ort, den Teilnehmern und den Namen der eigenen Kontrollkästchen.
-- **Leer** bleiben alle Häkchen der Teilnehmer, die Kontrollkästchen (nicht abgehakt), Datum, Uhrzeit, Reservation und Bemerkungen. Das Datum tragen Sie im neuen Jahr selbst ein.
+- **Leer** bleiben alle Häkchen der Teilnehmer, die Kontrollkästchen (nicht abgehakt), Datum, letzter Tag, Uhrzeit, Reservation und Bemerkungen. Das Datum tragen Sie im neuen Jahr selbst ein.
 - **Einmalige Termine**, etwa ein Jubiläum, bleiben im alten Jahr.
 
 Sie können jederzeit nochmals auf **Ins Jahr … übertragen** klicken, zum Beispiel nachdem Sie einen weiteren Termin als repetitiv markiert haben. Dann kommt nur dazu, was im neuen Jahr noch fehlt; bereits übertragene Termine bleiben unverändert.

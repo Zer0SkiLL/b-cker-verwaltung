@@ -19,6 +19,7 @@ fn appointment(conn: &Connection, name: &str, date: Option<NaiveDate>, group: Op
         reservation_confirmed: false,
         notes: None,
         group_name: group.map(String::from),
+        end_date: None,
     };
     appointments::create(conn, 2027, &input).unwrap().id
 }
@@ -243,6 +244,7 @@ fn only_people_of_that_year_appear() {
             reservation_confirmed: false,
             notes: None,
             group_name: None,
+            end_date: None,
         },
     )
     .unwrap()

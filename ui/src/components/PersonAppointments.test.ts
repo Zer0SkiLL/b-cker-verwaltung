@@ -13,7 +13,7 @@ function entry(id: number, name: string): PersonAppointment {
   return {
     appointment: {
       id, year: 2027, name, kind_id: null, date: '2027-03-14', time_from: null, time_to: null, all_day: false,
-      recurring: false, location: null, reservation_confirmed: false, notes: null, copied_from_id: null, group_name: null,
+      recurring: false, location: null, reservation_confirmed: false, notes: null, copied_from_id: null, group_name: null, end_date: null,
     },
     kindName: null,
     participant: { id, appointment_id: id, person_id: 1, person_name: 'Anna', invited: true, attended: false, fee_paid: false, minutes_sent: false },
